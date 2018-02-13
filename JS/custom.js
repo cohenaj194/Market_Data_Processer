@@ -1,3 +1,9 @@
+const	config  	= require('../config')
+const 	ua 			= require('universal-analytics')
+const 	uuid 		= require('uuid-by-string')
+const 	ga 			= config.ga
+
+
 function IsJsonString(str) {
 	try {
 		JSON.parse(str);
@@ -107,10 +113,24 @@ function clanCounts(json){
 	return data
 }
 
+function sendPageview(req){
+	var uuid 		= uuid(req.userAgent() + req.headers["accept-language"] + req.headers["x-forwarded-for"])
+	var pageview 	= {}
+	
+	pageview.dp 	= req.href()
+	pageview.ua 	= req.userAgent()
+	pageview.uip 	= req.headers["x-forwarded-for"]
+	
+	ua(ga,uuid,{https: true})
+		.pageview(pageview)
+		.send()
+}
+
 module.exports.IsJsonString 	= IsJsonString
 module.exports.capitalize 		= capitalize
 module.exports.cleanQuery 		= cleanQuery
 module.exports.cleanBody 		= cleanBody
 module.exports.beautifyJSON 	= beautifyJSON
 module.exports.characterCounts 	= characterCounts
-module.exports.clanCounts 	= clanCounts
+module.exports.clanCounts 		= clanCounts
+module.exports.sendPageview 	= sendPageview

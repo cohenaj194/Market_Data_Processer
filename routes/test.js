@@ -6,9 +6,6 @@ module.exports = function(ctx) {
     const db     	= ctx.db
     const server 	= ctx.server
 	const logger 	= ctx.logger
-	const ua 		= ctx.ua
-	const ga 		= ctx.ga
-	const uuid 		= ctx.uuid
 	
 	server.post('/gw2/v1/', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
@@ -46,7 +43,7 @@ module.exports = function(ctx) {
 	
 	// Returns list of ID's available for /:region/:current
 	server.get('/bns/v3/market/:region/:current', (req, res, next) => {
-		ua(ga,uuid(req.userAgent() + req.headers["accept-language"] + req.headers["x-forwarded-for"]),{https: true}).pageview({dp: req.href(), ua:req.userAgent(), uip:req.headers["x-forwarded-for"]}).send()
+		custom.sendPageview(req)
         let limit = parseInt(req.query.limit, 10) || 20000;
         let	skip  = parseInt(req.query.skip, 10) || 0;
 		let	beautify  = req.query.beautify || "human";
