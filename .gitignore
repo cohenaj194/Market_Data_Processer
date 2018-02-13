@@ -1,0 +1,6 @@
+# Folders to ignore
+/node_modules
+/logs
+
+# Files to ignore
+data.json

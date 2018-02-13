@@ -1,0 +1,32 @@
+{
+  "name": "Gw2_API_Market_Data",
+  "version": "0.0.1",
+  "description": "Processing market data from Gw2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/Silveress_Gw2/Market_Data_Processer.git"
+  },
+  "keywords": [],
+  "author": "Silveress Golden",
+  "license": "ISC",
+  "scripts": {
+    "start": "nodemon index.js",
+    "startDB": "cd / && C:/Programs/MongoDB/Server/3.4/bin/mongod.exe --dbpath C:/Dev/BnS/db",
+    "startDBServer": "sudo service mongod start",
+    "restartServer": "fuser -k 84/tcp && nohup nodemon index.js",
+    "backupDB": "mongodump --out /data/DB/",
+    "TopologyWasDestroyed": "npm run startDBServer && npm run restartServer"
+  },
+  "devDependencies": {
+    "nodemon": "^1.11.0"
+  },
+  "dependencies": {
+    "json2csv": "^3.11.5",
+    "mongodb": "^2.2.33",
+    "request": "^2.83.0",
+    "restify": "^6.3.4",
+    "universal-analytics": "^0.4.16",
+    "uuid-by-string": "^0.5.2",
+    "winston": "^3.0.0-rc1"
+  }
+}
