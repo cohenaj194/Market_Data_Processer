@@ -114,14 +114,14 @@ function clanCounts(json){
 }
 
 function sendPageview(req){
-	var uuid 		= uuid(req.userAgent() + req.headers["accept-language"] + req.headers["x-forwarded-for"])
+	var currentUuid = uuid(req.userAgent() + req.headers["accept-language"] + req.headers["x-forwarded-for"])
 	var pageview 	= {}
 	
 	pageview.dp 	= req.href()
 	pageview.ua 	= req.userAgent()
 	pageview.uip 	= req.headers["x-forwarded-for"]
 	
-	ua(ga,uuid,{https: true})
+	ua(ga,currentUuid,{https: true})
 		.pageview(pageview)
 		.send()
 }
