@@ -7,7 +7,7 @@ module.exports = function(ctx) {
     const server 	= ctx.server
 	const logger 	= ctx.logger
 	
-	server.post('/gw2/v1/info', (req, res, next) => {
+	server.post('/gw2/v1/input', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
         const data = JSON.parse(req.body)	
 
@@ -49,32 +49,5 @@ module.exports = function(ctx) {
 			.catch(err => res.send(500, err))
 		}
 		next()
-    })
-	
-
-	// Returns list of ID's recorded
-	server.get('/gw2/v1/info/:sorting', (req, res, next) => {
-		custom.sendPageview(req)
-        let limit = parseInt(req.query.limit, 10) || 20000;
-        let	skip  = parseInt(req.query.skip, 10) || 0;
-		let	beautify  = req.query.beautify || "human";
-		var sorting = req.params.sorting.toString().toLowerCase()
-		
-		if(sorting == "base"){
-			db.collection("baseInfo")
-			.find({})
-			.project({ _id: 0})
-			.toArray()
-			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
-		}
-		if(sorting == "all"){
-			db.collection("allInfo")
-			.find({})
-			.project({ _id: 0})
-			.toArray()
-			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
-		}
     })
 }
