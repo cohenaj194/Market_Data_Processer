@@ -3,6 +3,7 @@ const http 		= require('http');
 const https 	= require('https');
 const data 		= require("../data.json");
 const custom 	= require("./custom.js");
+const timer 	= process.argv[2]
 
 var output = {}
 var dataTemp = []
@@ -69,7 +70,7 @@ function isComplete(){
 				method: 'POST',
 				uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/info/',
 				json: JSON.stringify(output),
-				headers: {'auth': data.key}
+				headers: {'auth': data.key, 'timer':timer}
 			},
 			function (error, response, body) {
 				if (error) {return console.error('upload failed:', error);}
