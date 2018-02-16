@@ -39,11 +39,21 @@ module.exports = function(ctx) {
 							result.push(output[i])
 						}
 					}
+					
+					console.log(result.length)
 					return result
 				}
 			)
 			.then(function(result){
-				db.collection("allInfo").insert(result)
+
+				db.collection("allInfo").drop()
+					.then(function(dropped){
+						db.collection("allInfo").insert(result)
+					})
+					.catch(function(dropped){
+						db.collection("allInfo").insert(result)
+					})
+
 				res.send(200, doc.ops[0])
 			})
 			.catch(err => res.send(500, err))
