@@ -26,7 +26,7 @@ module.exports = function(ctx) {
 
 	// Returns list of ID's recorded
 	server.get('/gw2/v1/ids', (req, res, next) => {
-		custom.sendPageview(req)
+		if(req.header("auth") != key){custom.sendPageview(req)}	
         let limit = parseInt(req.query.limit, 10) || 20000;
         let	skip  = parseInt(req.query.skip, 10) || 0;
 		let	beautify  = req.query.beautify || "human";
