@@ -12,7 +12,8 @@ output.ISO = new Date().toISOString()
 
 var optionsIDs = {
 	method: 'GET',
-	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/ids/'
+	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/ids/',
+	headers: {'auth': data.key}
 }
 
 function pullIDs(error, response, body) {
