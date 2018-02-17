@@ -17,6 +17,7 @@ module.exports = function(ctx) {
 
 		db.collection("allInfo")
 			.find({})
+			.sort({id:-1})
 			.project({ _id: 0})
 			.toArray()
 			.then(result => res.send(200, json2csv({ data: result, fields: fields }),{'Content-Type': "text/csv; charset=utf-8"}))
@@ -25,13 +26,14 @@ module.exports = function(ctx) {
         next()
     })
 		server.get('/gw2/v1/output/json/:sorting', (req, res, next) => {
-		custom.sendPageview(req)
         let limit = parseInt(req.query.limit, 10) || 20000;
         let	skip  = parseInt(req.query.skip, 10) || 0;
 		let	beautify  = req.query.beautify || "human";
 		var sorting = req.params.sorting.toString().toLowerCase()
+		let	id  = req.query.id || 273;
 		
 		if(sorting == "base"){
+			custom.sendPageview(req)
 			db.collection("baseInfo")
 			.find({})
 			.project({ _id: 0})
@@ -40,8 +42,30 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "all"){
+			custom.sendPageview(req)
 			db.collection("allInfo")
 			.find({})
+			.project({ _id: 0,lastCustomUpdate:0})
+			.toArray()
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .catch(err => res.send(500, err))
+		}
+		if(sorting == "base2"){
+			console.log(id)
+			id= id-0
+			custom.sendPageview(req)
+			db.collection("baseInfo2")
+			.find({id:id})
+			.project({ _id: 0})
+			.toArray()
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .catch(err => res.send(500, err))
+		}
+		if(sorting == "refreshstats"){
+			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);return next()}
+			db.collection("allInfo")
+			.find({})
+			.sort({lastCustomUpdate:1})
 			.project({ _id: 0})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
