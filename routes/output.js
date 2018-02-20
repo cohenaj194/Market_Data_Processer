@@ -7,17 +7,17 @@ module.exports = function(ctx) {
 	const logger 	= ctx.logger
 	
 	server.get('/gw2/v1/output/csv', (req, res, next) => {
-		custom.sendPageview(req)
+		custom.sendPageview(req) 
 		
 		if(typeof req.query.fields != "undefined"){
 			var	fields  = req.query.fields.split(",")
 		}else{
-			var	fields  = ["id","lastUpdate","buy_quantity","buy_price","sell_quantity","sell_price"];
+			var	fields  = ["id","ISO","buy_quantity","buy_price","sell_quantity","sell_price"];
 		}
 
 		db.collection("allInfo")
 			.find({})
-			.sort({id:-1})
+			.sort({id:1})
 			.project({ _id: 0})
 			.toArray()
 			.then(result => res.send(200, json2csv({ data: result, fields: fields }),{'Content-Type': "text/csv; charset=utf-8"}))
@@ -45,7 +45,8 @@ module.exports = function(ctx) {
 			custom.sendPageview(req)
 			db.collection("allInfo")
 			.find({})
-			.project({ _id: 0})//,lastCustomUpdate:0})
+			.project({ _id: 0,lastCustomUpdate:0})
+			.sort({id:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
@@ -62,7 +63,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "refreshstats"){
-			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);return next()}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastCustomUpdate:1})
