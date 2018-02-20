@@ -7,7 +7,8 @@ const timer 	= process.argv[2]
 
 var output = {}
 var dataTemp = []
-var totalLength = 0
+var requestsTotal = 0
+var requestsFinished = 0
 output.ISO = new Date().toISOString()
 
 var optionsIDs = {
@@ -20,7 +21,9 @@ function pullIDs(error, response, body) {
 	var json = JSON.parse(body)
 	var ids = json[0].id
 	var limiter = 200
-	totalLength = ids.length
+
+	requestsTotal = (ids.length/limiter )+1
+	
 	for(i=0; i< (ids.length/limiter )+1;i++){
 		var currentStart 	= i * limiter
 		
@@ -59,11 +62,13 @@ function processListings(error, response, body){
 			dataTemp.push(temp)
 			isComplete()
 		}
-	} 
+		requestsFinished = requestsFinished +1
+	}
+
 }
 
 function isComplete(){
-	if(dataTemp.length == totalLength){
+	if(requestsTotal == requestsFinished){
 		output.info = dataTemp
 
 		request(
