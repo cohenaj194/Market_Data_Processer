@@ -10,26 +10,28 @@ module.exports = function(ctx) {
 	server.post('/gw2/v1/input', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
         const data = JSON.parse(req.body)	
-
 		if(req.header("timer") == "hourly"){
 			var ISO = data.ISO
+			var updateArray = []
 			for(i=0;i<data.info.length;i++){
 				var id = data.info[i].id
 				delete data.info[i].id
 				data.info[i].ISO = ISO
 
-				db.collection("baseInfo2")
-					.update(
-						{id:id},
-						{ $addToSet: { data: data.info[i] } },
-						{ upsert: true }
-					)
-					.catch(err => console.log(err))
-					
-				if(i == data.info.length-1){
-					res.send(200, {"result":"Success"})
+				var updateParameter = { updateOne :
+					{
+						"filter" : { "id" : id },
+						"update" : { $addToSet : { "data" : data.info[i] } },
+						"upsert" : true
+					}
 				}
+
+				updateArray.push(updateParameter)
 			}
+			db.collection("baseInfo2").bulkWrite(updateArray,{ ordered : false })
+				.then(result => console.log("Hourly complete"))
+				.then(result => res.send(200, {"result":"Success"}))
+				.catch(err => console.log(err))
 		}
 		
 		if(req.header("timer") == "five"){
