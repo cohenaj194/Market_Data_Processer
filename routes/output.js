@@ -45,7 +45,7 @@ module.exports = function(ctx) {
 			custom.sendPageview(req)
 			db.collection("allInfo")
 			.find({})
-			.project({ _id: 0,lastCustomUpdate:0})
+			.project({ _id: 0})//,lastCustomUpdate:0})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))

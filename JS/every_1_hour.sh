@@ -1,7 +1,7 @@
 #!/bin/bash
 
-echo "Get: IDs"
-node getIDs.js
+# Offset from the BnS Scripts
+sleep 10m
 
 wait
 echo "Get: Prices"

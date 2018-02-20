@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# Offset from the BnS Scripts
+sleep 2m
+
 echo "Get: IDs"
 node getIDs.js
 
