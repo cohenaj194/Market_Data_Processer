@@ -7,7 +7,7 @@ module.exports = function(ctx) {
 	const logger 	= ctx.logger
 	
 	server.get('/gw2/v1/output/csv', (req, res, next) => {
-		custom.sendPageview(req) 
+		if(req.header("auth") != key){custom.sendPageview(req)}
 		
 		if(typeof req.query.fields != "undefined"){
 			var	fields  = req.query.fields.split(",")
@@ -27,7 +27,8 @@ module.exports = function(ctx) {
     })
 	
 	server.get('/gw2/v1/output/json', (req, res, next) => {
-		custom.sendPageview(req) 
+		if(req.header("auth") != key){custom.sendPageview(req)}
+		
 		let	beautify  = req.query.beautify || "human";
 		
 		db.collection("allInfo")
@@ -50,7 +51,7 @@ module.exports = function(ctx) {
 		let	id  = req.query.id || 273;
 		
 		if(sorting == "base"){
-			custom.sendPageview(req)
+			if(req.header("auth") != key){custom.sendPageview(req)}
 			db.collection("baseInfo")
 			.find({})
 			.project({ _id: 0})
@@ -59,7 +60,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "all"){
-			custom.sendPageview(req)
+			if(req.header("auth") != key){custom.sendPageview(req)}
 			db.collection("allInfo")
 			.find({})
 			.project({ _id: 0,lastCustomUpdate:0})
@@ -71,7 +72,7 @@ module.exports = function(ctx) {
 		if(sorting == "base2"){
 			console.log(id)
 			id= id-0
-			custom.sendPageview(req)
+			if(req.header("auth") != key){custom.sendPageview(req)}
 			db.collection("baseInfo2")
 			.find({id:id})
 			.project({ _id: 0})

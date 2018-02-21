@@ -4,7 +4,10 @@
 sleep 2m
 
 echo "Get: IDs"
-node getIDs.js
+node getIDs.js &
+
+echo "Get: IDs"
+node setCache.js &
 
 wait
 echo "Get: Prices"
