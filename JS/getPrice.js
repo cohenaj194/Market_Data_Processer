@@ -22,7 +22,7 @@ function pullIDs(error, response, body) {
 	var ids = json[0].id
 	var limiter = 200
 
-	requestsTotal = (ids.length/limiter )+1
+	requestsTotal = Math.trunc(ids.length/limiter)
 	
 	for(i=0; i< (ids.length/limiter )+1;i++){
 		var currentStart 	= i * limiter
@@ -60,14 +60,17 @@ function processListings(error, response, body){
 			temp.sell_price 		= json[i].sells.unit_price
 			
 			dataTemp.push(temp)
-			isComplete()
+			
 		}
+		isComplete()
 		requestsFinished = requestsFinished +1
 	}
 
 }
 
 function isComplete(){
+	//console.log(requestsTotal + " " + requestsFinished)
+	
 	if(requestsTotal == requestsFinished){
 		output.info = dataTemp
 
@@ -83,6 +86,7 @@ function isComplete(){
 			}
 		)
 	}
+	
 }
 
 request(optionsIDs,pullIDs,console.log("\b"))
