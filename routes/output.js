@@ -22,7 +22,10 @@ module.exports = function(ctx) {
 			.sort({id:1})
 			.project({ _id: 0})
 			.toArray()
-			.then(result => res.send(200, json2csv({ data: result, fields: fields }),{'Content-Type': "text/csv; charset=utf-8"}))
+			.then(function (json){
+				return json2csv({ data: json, fields: fields });
+			})
+			.then(csv => res.send(200,csv,{'Content-Type': "text/csv; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		
         next()
