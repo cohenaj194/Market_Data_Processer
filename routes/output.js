@@ -1,5 +1,7 @@
 const json2csv 	= require('json2csv');
 const custom 	= require("../JS/custom.js");
+const data 		= require("../data.json");
+const key 		= data.key
 
 module.exports = function(ctx) {
 	const db     	= ctx.db
