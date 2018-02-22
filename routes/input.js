@@ -7,6 +7,30 @@ module.exports = function(ctx) {
     const server 	= ctx.server
 	const logger 	= ctx.logger
 	
+	
+	server.post('/gw2/v1/items', (req, res, next) => {
+		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
+		const data = JSON.parse(req.body)
+		logger.log("info","Updating Items")
+		//console.log(data)
+		
+		for(i=0; i< data.length; i++){
+			if(i == data.length -1){
+				db.collection("allInfo").update({ "id" : data[i].id -0},{$set: data[i]},{ upsert: true })
+					.then(function(json){
+						logger.log("info","Updated Items")
+						return json
+					})
+					.then(doc => res.send(200, doc.ops[0]))
+					.catch(err => res.send(500, err))
+			}else{
+				db.collection("allInfo").update({ "id" : data[i].id -0},{$set: data[i]},{ upsert: true })
+			}
+		}
+		
+    })
+	
+	
 	server.post('/gw2/v1/input', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
         const data = JSON.parse(req.body)	

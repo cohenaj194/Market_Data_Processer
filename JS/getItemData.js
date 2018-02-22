@@ -4,18 +4,13 @@ const https 	= require('https');
 const data 		= require("../data.json");
 const custom 	= require("./custom.js");
 const gpvlu 	= "GPVLU=" + data.GPVLU
-const format 	= process.argv[2]
+var format 	= process.argv[2]
 
 var epochTime 	= new Date();
 var ids 		= []
-
-// To slow down requests, too fast and it doesent return values, lower = slower
-http.globalAgent.maxSockets = 2;
-https.globalAgent.maxSockets = 2;
-
-if(epochTime.getHours() == 0 && 32 <= epochTime.getMinutes() && epochTime.getMinutes() < 37){
-	format = "full"
-}
+var itemDataBulk = []
+var totalLength = 0
+var completed = 0
 
 var getItemsOptions ={
 	method: 'GET',
@@ -26,6 +21,7 @@ var getItemsOptions ={
 request(getItemsOptions,pullingItems)
 
 function pullingItems(error, response, body) {
+	//console.log(body)
 	if (error) {return console.error('Download failed:', error);}
 	
 	var body = JSON.parse(body)
@@ -44,46 +40,85 @@ function pullingItems(error, response, body) {
 }
 
 function itemDataController(){
-	for (i=0; i< ids.length;i++){
+	var limiter = 200
+
+	totalLength = Math.trunc(ids.length/limiter)
+	
+	
+	for (i=0; i< (ids.length/limiter )+1;i++){
+		
+		var currentStart 	= i * limiter
+		
+		if( (currentStart + limiter) > ids.length){
+			var currentEnd 		= ids.length
+		}else{
+			var currentEnd 		= (i * limiter) + limiter
+		}
+
+		var tmpArray 		= []
+		for(j= currentStart; j< currentEnd; j++){
+			tmpArray.push(ids[j])
+		}
+		var urlIDs = tmpArray.join()
+		
+		
 		var optionsItemData = {
 			method: 'GET',
-			url:'https://api.guildwars2.com/v2/items/'+ ids[i]
+			url:'https://api.guildwars2.com/v2/items?ids='+ urlIDs
 		}	
 		request(optionsItemData,pullingItemData)
 	}
 }
 	
 function pullingItemData(error, response, body) {
-	if(custom.IsJsonString(body) && JSON.parse(body).id > 0){
+	if (error) {return console.error('Download failed:', error);}
+	if(custom.IsJsonString(body)){
 		var json = JSON.parse(body)
 
-		var itemData = {}
+		for(i=0;i<json.length;i++){
+			var itemData = {}
 		
-		itemData.id = json.id
-		itemData.name = json.name
-		itemData.img = json.icon
-		itemData.type = json.type
-		itemData.rarity = json.rarity
-		itemData.vendor_value = json.vendor_value
-		itemData.chat_link = json.chat_link
-		itemData.description = json.description
-		itemData.default_skin = json.default_skin
+			itemData.id = json[i].id
+			itemData.name = json[i].name
+			itemData.img = json[i].icon
+			itemData.type = json[i].type
+			itemData.rarity = json[i].rarity
+			itemData.vendor_value = json[i].vendor_value
+			itemData.chat_link = json[i].chat_link
+			itemData.description = json[i].description
+			itemData.default_skin = json[i].default_skin
+			
+			if(itemData.description ==""){
+				delete itemData.description
+			}
+			
+			itemDataBulk.push(itemData)
+		}
 		
-		
-		
-		
-		
-		var itemData = JSON.stringify(itemData)
-		var itemData = "[" + itemData + "]"
-		request(
-		{
-			method: 'POST',
-			uri: 'http://127.0.0.1:'+ data.port +'/bns/v3/items/',
-			json: itemData,
-			headers: {'auth': data.key}
-		},
-		function (error, response, body) {if (error) {return console.error('upload failed:', error);}}
-	)
+		onComplete()
+		completed = completed +1
 		
 	}
 }
+
+function onComplete(){
+	if((totalLength +1) == completed){
+
+	console.log("Success")
+	
+		request(
+			{
+				method: 'POST',
+				uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items',
+				json: JSON.stringify(itemDataBulk),
+				headers: {'auth': data.key, "contents": "dataInfo"}
+			},
+			function (error, response, body) {if (error) {return console.error('upload failed:', error);}}
+		)
+		
+	}
+	
+}
+
+
+
