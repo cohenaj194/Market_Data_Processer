@@ -37,13 +37,14 @@ module.exports = function(ctx) {
 		var priceData = data.info
 		var ISO = data.ISO
 		
-
+		logger.log("info","Merging: Searching")
 		db.collection("allInfo")
 		.find({})
 		.toArray()
 		// Merge the two results
 		.then(
 			function (fromDB){
+				logger.log("info","Merging: Start")
 				var result = []
 				var currentTime = new Date().toISOString()
 				
@@ -58,7 +59,7 @@ module.exports = function(ctx) {
 
 					result.push(mergedObject)
 				}
-				console.log("Merged")
+				logger.log("info","Merging: End")
 				return result
 			}
 		)
@@ -93,15 +94,16 @@ module.exports = function(ctx) {
 
 				updateArray.push(updateParameter)
 			}
+			logger.log("info","Prices: Start Input")
 			db.collection("baseInfo2").bulkWrite(updateArray,{ ordered : false })
-				.then(logOfBatch => console.log("Hourly complete"))
+				.then(logOfBatch => logger.log("info","Prices: End Input"))
 				.then(misc => createStats(result2))
 				.catch(err => console.log(err))
 				
 		}	
 		
 		function createStats(output){
-			console.log("starting stats")
+			logger.log("info","Stats: Start")
 			// Sorting it so oldest/newly added items first
 			var result = output.sort(function(a, b) {return (a.lastCustomUpdate < b.lastCustomUpdate) ? -1 : ((a.lastCustomUpdate > b.lastCustomUpdate) ? 1 : 0);});
 			
@@ -387,7 +389,7 @@ module.exports = function(ctx) {
 					)
 					.catch(err => console.log(err))
 			}
-			console.log("finished stats")
+			logger.log("info","Stats: End")
 		}
 
 		next()

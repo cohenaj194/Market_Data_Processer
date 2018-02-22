@@ -14,7 +14,7 @@ module.exports = function(ctx) {
 		if(typeof req.query.fields != "undefined"){
 			var	fields  = req.query.fields.split(",")
 		}else{
-			var	fields  = ["id","ISO","buy_quantity","buy_price","sell_quantity","sell_price"];
+			var	fields  = ["id","name","ISO","buy_quantity","buy_price","sell_quantity","sell_price"];
 		}
 
 		db.collection("allInfo")
@@ -56,7 +56,7 @@ module.exports = function(ctx) {
 		let	id  = req.query.id || 273;
 		
 		if(sorting == "base"){
-			if(req.header("auth") != key){custom.sendPageview(req)}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo")
 			.find({})
 			.project({ _id: 0})
@@ -65,7 +65,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "all"){
-			if(req.header("auth") != key){custom.sendPageview(req)}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.project({ _id: 0,lastCustomUpdate:0})
@@ -77,7 +77,7 @@ module.exports = function(ctx) {
 		if(sorting == "base2"){
 			console.log(id)
 			id= id-0
-			if(req.header("auth") != key){custom.sendPageview(req)}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo2")
 			.find({id:id})
 			.project({ _id: 0})
@@ -86,7 +86,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "refreshstats"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);return next()}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastCustomUpdate:1})
@@ -96,7 +96,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "refreshstats2"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);return next()}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastCustomUpdate:1})
