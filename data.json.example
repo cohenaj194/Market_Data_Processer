@@ -1,0 +1,9 @@
+{
+	"key":"SetCustomKeyHere",
+	
+	"port":85,
+	"ga":"if you want to use it put your Google Analytics ID here",
+	"env":"development",
+	
+	"db":"Name this to whatever, personally I use something like Gw2db001"
+}
