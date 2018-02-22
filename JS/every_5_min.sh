@@ -14,4 +14,4 @@ node getItemData.js &
 
 wait
 echo "Get: Prices"
-node getPrice.js five &
+node getPrice.js &
