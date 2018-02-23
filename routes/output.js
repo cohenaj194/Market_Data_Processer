@@ -53,7 +53,7 @@ module.exports = function(ctx) {
         let	skip  = parseInt(req.query.skip, 10) || 0;
 		let	beautify  = req.query.beautify || "human";
 		var sorting = req.params.sorting.toString().toLowerCase()
-		let	id  = req.query.id || 273;
+		let	id  = req.query.id || 24;
 		
 		if(sorting == "base"){
 			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
