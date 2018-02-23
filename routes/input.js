@@ -37,9 +37,35 @@ module.exports = function(ctx) {
 		var priceData = data.info
 		var ISO = data.ISO
 		res.send(200,"success")
-		addHourlyData(data.info)
 		
+		addCurrentPrices(data.info)
 
+		function addCurrentPrices (input){
+			logger.log("info","Prices: Current - Start")
+			var updateArray = []
+			for(i=0; i<input.length;i++){
+				input[i].ISO = ISO
+
+				if(typeof input[i].id != "undefined"){
+					var updateParameter = { updateOne :
+						{
+							"filter" : { "id" : input[i].id -0 },
+							"update" : {$set: input[i],$setOnInsert: { lastCustomUpdate: new Date().toISOString()}},
+							"upsert" : true
+						}
+					}
+					updateArray.push(updateParameter)
+				}				
+			}
+
+			db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+					.then(misc => logger.log("info","Prices: Current - End"))
+					.then(misc => addHourlyData(data.info))
+					.catch(err => logger.log("error","addCurrentPrices: "+err))
+			
+		}
+		
+		
 		// Adds the hourlt data to thye archive
 		function addHourlyData(output){
 			logger.log("info","Prices: Historical - Start")
@@ -72,45 +98,11 @@ module.exports = function(ctx) {
 			
 			db.collection("baseInfo2").bulkWrite(updateArray,{ ordered : false })
 				.then(misc => logger.log("info","Prices: Historical - End"))
-				.then(misc => addCurrentPrices(data.info))
+				.then(misc => statsController())
 				.catch(err => logger.log("error",err))	
 		}
 		
-		function addCurrentPrices (input){
-			logger.log("info","Prices: Current - Start")
-			var updateArray = []
-			for(i=0; i<input.length;i++){
-				// reform teh array
-				//var id = input[i].id
-				//delete input[i].id
-				
-				input[i].ISO = ISO
-				//input[i].lastCustomUpdate  = ISO
-
-				if(typeof input[i].id != "undefined"){
-					//if(typeof input[i].lastCustomUpdate == "undefined"){
-					//		input[i].lastCustomUpdate = new Date(1).toISOString()
-					//	}
-					
-					var updateParameter = { updateOne :
-						{
-							"filter" : { "id" : input[i].id -0 },
-							"update" : {$set: input[i],$setOnInsert: { lastCustomUpdate: new Date().toISOString()}},
-							"upsert" : true
-						}
-					}
-					updateArray.push(updateParameter)
-				}
-				
-				
-			}
-
-			db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
-					.then(misc => logger.log("info","Prices: Current - End"))
-					.then(misc => statsController())
-					.catch(err => logger.log("error","addCurrentPrices: "+err))
-			
-		}
+		
 		
 		function statsController(){
 			logger.log("info","Stats: Search - Start")
