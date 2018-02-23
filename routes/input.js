@@ -155,7 +155,7 @@ module.exports = function(ctx) {
 						{ "data.ISO": { $gte: oneYearAgo } }
 					]}
 				)
-				.sort({"data.ISO":1})
+				.sort({"data.ISO":-1})
 				.project({ _id: 0}).toArray()
 					.then(output =>  processStats(output,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearAgo))
 					.catch(err => logger.log("error",err))
@@ -172,10 +172,12 @@ module.exports = function(ctx) {
 			
 			dataDump.id = input[0].id
 			
-			dataDump.buy_price = data[i].buy_price
-			dataDump.sell_price = data[i].sell_price
-			dataDump.buy_quantity = data[i].buy_quantity
-			dataDump.sell_quantity = data[i].sell_quantity
+			
+			dataDump.buy_price = data[0].buy_price
+			dataDump.sell_price = data[0].sell_price
+			dataDump.buy_quantity = data[0].buy_quantity
+			dataDump.sell_quantity = data[0].sell_quantity
+			dataDump.ISO = ISO
 			
 			dataDump.day_buy_min = 999999999999
 			dataDump.day_buy_max = 0		
