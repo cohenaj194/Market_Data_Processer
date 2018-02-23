@@ -1,6 +1,6 @@
 {
   "name": "Gw2_API_Market_Data",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Processing market data from Gw2",
   "repository": {
     "type": "git",
@@ -11,7 +11,7 @@
   "license": "MIT",
   "scripts": {
     "start": "nodemon index.js",
-	"startDBWindowsDev": "C:/Programs/MongoDB/Server/3.4/bin/mongod.exe --dbpath C:/Dev/BnS/db",
+    "startDBWindowsDev": "C:/Programs/MongoDB/Server/3.4/bin/mongod.exe --dbpath C:/Dev/BnS/db",
     "startDBWindows": "C:/Program Files/MongoDB/Server/3.4/bin/mongod.exe",
     "firstRun": "npm install && start cmd.exe @cmd /k \"npm run startDBWindows\"  && start cmd.exe @cmd /k \"nodemon index.js\"  && npm run firstSetUp && npm run firstScript",
     "firstSetUp": "mkdir logs && copy data.json.example data.json",
