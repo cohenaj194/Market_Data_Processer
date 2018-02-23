@@ -172,6 +172,11 @@ module.exports = function(ctx) {
 			
 			dataDump.id = input[0].id
 			
+			dataDump.buy_price = data[i].buy_price
+			dataDump.sell_price = data[i].sell_price
+			dataDump.buy_quantity = data[i].buy_quantity
+			dataDump.sell_quantity = data[i].sell_quantity
+			
 			dataDump.day_buy_min = 999999999999
 			dataDump.day_buy_max = 0		
 			dataDump.day_sell_min = 999999999999
