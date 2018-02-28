@@ -36,6 +36,7 @@ module.exports = function(ctx) {
 					.then(doc => res.send(200, doc.ops[0]))
 					.catch(err => logger.log("error","addItemData: "+err))
 		}else{
+			logger.log("info","Items: Update - End")
 			res.send(200, "success")
 		}
 		
