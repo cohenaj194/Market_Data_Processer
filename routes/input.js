@@ -11,23 +11,31 @@ module.exports = function(ctx) {
 	server.post('/gw2/v1/items', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
 		const data = JSON.parse(req.body)
-		logger.log("info","Updating Items")
+		logger.log("info","Items: Update - Start")
 		//console.log(data)
 		
+		var updateArray = []
 		for(i=0; i< data.length; i++){
-			if(i == data.length -1){
-				db.collection("allInfo").update({ "id" : data[i].id -0},{$set: data[i]},{ upsert: true })
-					.then(function(json){
-						logger.log("info","Updated Items")
-						return json
-					})
-					.then(doc => res.send(200, doc.ops[0]))
-					.catch(err => res.send(500, err))
-			}else{
-				db.collection("allInfo").update({ "id" : data[i].id -0},{$set: data[i]},{ upsert: true })
-			}
+			input[i].lastUpdate = ISO
+
+			if(typeof input[i].id != "undefined"){
+				var updateParameter = { updateOne :
+					{
+						"filter" : { "id" : data[i].id -0 },
+						"update" : {$set: data[i]},
+						"upsert" : true
+					}
+				}
+				updateArray.push(updateParameter)
+			}				
 		}
 		
+		db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+					.then(misc => logger.log("info","Items: Update - End"))
+					.then(doc => res.send(200, doc.ops[0]))
+					.catch(err => logger.log("error","addItemData: "+err))
+		
+		next();
     })
 	
 	
