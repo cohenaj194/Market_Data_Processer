@@ -16,9 +16,9 @@ module.exports = function(ctx) {
 		
 		var updateArray = []
 		for(i=0; i< data.length; i++){
-			input[i].lastUpdate = ISO
+			data[i].lastUpdate = ISO
 
-			if(typeof input[i].id != "undefined"){
+			if(typeof data[i].id != "undefined"){
 				var updateParameter = { updateOne :
 					{
 						"filter" : { "id" : data[i].id -0 },
