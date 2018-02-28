@@ -30,10 +30,15 @@ module.exports = function(ctx) {
 			}				
 		}
 		
-		db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+		if(updateArray.length >0){
+			db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","Items: Update - End"))
 					.then(doc => res.send(200, doc.ops[0]))
 					.catch(err => logger.log("error","addItemData: "+err))
+		}else{
+			res.send(200, "success")
+		}
+		
 		
 		next();
     })
