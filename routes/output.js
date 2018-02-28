@@ -14,7 +14,7 @@ module.exports = function(ctx) {
 		if(typeof req.query.fields != "undefined"){
 			var	fields  = req.query.fields.split(",")
 		}else{
-			var	fields  = ["id","name","ISO","buy_quantity","buy_price","sell_quantity","sell_price"];
+			var	fields  = ["id","name","lastUpdate","buy_quantity","buy_price","sell_quantity","sell_price"];
 		}
 
 		db.collection("allInfo")
