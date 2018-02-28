@@ -77,7 +77,7 @@ module.exports = function(ctx) {
 		if(sorting == "base2"){
 			console.log(id)
 			id= id-0
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo2")
 			.find({id:id})
 			.project({ _id: 0})
@@ -96,11 +96,11 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "refreshstats2"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastCustomUpdate:1})
-			.project({ _id: 0, id:1, name:1})
+			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))

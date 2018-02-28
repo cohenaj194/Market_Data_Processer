@@ -44,13 +44,13 @@ module.exports = function(ctx) {
 			logger.log("info","Prices: Current - Start")
 			var updateArray = []
 			for(i=0; i<input.length;i++){
-				input[i].ISO = ISO
+				input[i].lastUpdate = ISO
 
 				if(typeof input[i].id != "undefined"){
 					var updateParameter = { updateOne :
 						{
 							"filter" : { "id" : input[i].id -0 },
-							"update" : {$set: input[i],$setOnInsert: { lastCustomUpdate: new Date().toISOString()}},
+							"update" : {$set: input[i]},
 							"upsert" : true
 						}
 					}
@@ -60,31 +60,50 @@ module.exports = function(ctx) {
 
 			db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","Prices: Current - End"))
-					.then(misc => addHourlyData(data.info))
+					.then(misc => processingController())
 					.catch(err => logger.log("error","addCurrentPrices: "+err))
 			
 		}
 		
 		
-		// Adds the hourlt data to thye archive
-		function addHourlyData(output){
+		function processingController(){
+			logger.log("info","Processing: Search - Start")
+			db.collection("allInfo").find({}).toArray()
+				.then(
+					function(output){
+						var stats = output.sort(function(a, b) {return (a.lastStatsUpdate < b.lastStatsUpdate) ? -1 : ((a.lastStatsUpdate > b.lastStatsUpdate) ? 1 : 0);});
+						var hourAgo = new Date();
+						hourAgo.setHours(hourAgo.getHours() -1);
+						for(i=0; i < output.length;i++){
+							if(output[i].lastUpdate < hourAgo.toISOString()){
+								delete output[i]
+							}
+						}
+						
+						var result = output.sort(function(a, b) {return (a.lastHourlyUpdate < b.lastHourlyUpdate) ? -1 : ((a.lastHourlyUpdate > b.lastHourlyUpdate) ? 1 : 0);});
+						logger.log("info","Processing: Search - End")
+						addHourlyData(result,output.length,stats)
+					}
+				)
+				.catch(err => logger.log("error","processingController: "+ err))
+		}
+		
+		
+		// Adds the ly data to the archive, stats passes through
+		function addHourlyData(result,totalLength,stats){			
 			logger.log("info","Prices: Historical - Start")
-			
-			var result = output.sort(function(a, b) {return (a.lastCustomUpdate < b.lastCustomUpdate) ? -1 : ((a.lastCustomUpdate > b.lastCustomUpdate) ? 1 : 0);});
 			var updateArray = []
+			var updateArray2 = []
 			
-			for(i=0; i<(result.length/12)+1;i++){
+			for(i=0; i<(totalLength/12)+1;i++){
 				
 				var historyTemp = {}
-				//historyTemp.id = result[i].id-0
 				historyTemp.buy_quantity = result[i].buy_quantity
 				historyTemp.buy_price = result[i].buy_price
 				historyTemp.sell_quantity = result[i].sell_quantity
 				historyTemp.sell_price = result[i].sell_price
 				historyTemp.ISO  = ISO
-				//historyTemp.lastCustomUpdate  = ISO
 				
-
 				var updateParameter = { updateOne :
 					{
 						"filter" : { "id" : result[i].id-0 },
@@ -92,51 +111,43 @@ module.exports = function(ctx) {
 						"upsert" : true
 					}
 				}
-
 				updateArray.push(updateParameter)
+				
+				var updateParameter2 = { updateOne :
+					{
+						"filter" : { "id" : result[i].id-0 },
+						"update" : {$set: {lastHourlyUpdate:new Date().toISOString()}},
+						"upsert" : true
+					}
+				}
+				updateArray2.push(updateParameter2)
 			}
 			
 			db.collection("baseInfo2").bulkWrite(updateArray,{ ordered : false })
 				.then(misc => logger.log("info","Prices: Historical - End"))
-				.then(misc => statsController())
+				.then(misc => createStats(stats))
 				.catch(err => logger.log("error",err))	
+				
+				
+			db.collection("allInfo").bulkWrite(updateArray2,{ ordered : false })
+					.then(misc => logger.log("info","Prices: Historical - Updated lastHourlyUpdate"))
+					.catch(err => logger.log("error","Updated lastHourlyUpdate: "+err))
+	
 		}
 		
 		
 		
-		function statsController(){
-			logger.log("info","Stats: Search - Start")
-			db.collection("allInfo").find({}).toArray()
-				.then(
-					function(output){
-						for(i=0; i < output.length;i++){
-							
-							if(typeof output[i].lastCustomUpdate == "undefined"){
-								output[i].lastCustomUpdate = new Date(1).toISOString()
-							}
-						}
-						logger.log("info","Stats: Search - End")
-						createStats(output)
-					}
-				)
-				.catch(err => logger.log("error","statsController: "+ err))
-		}
-		
-		
-		function createStats(output){
+		function createStats(result){
 			logger.log("info","Stats: Processing - Start")
-			
-			// Sorting it so oldest/newly added items first
-			var result = output.sort(function(a, b) {return (a.lastCustomUpdate < b.lastCustomUpdate) ? -1 : ((a.lastCustomUpdate > b.lastCustomUpdate) ? 1 : 0);});
 
 			var currentDate = new Date()
-			
+
 			var oneDayAgo = new Date();
-			oneDayAgo.setDate(currentDate.getDay() - 1);
+			oneDayAgo.setDate(currentDate.getDate() - 1);
 			oneDayAgo = oneDayAgo.toISOString()	
 			
 			var oneWeekAgo = new Date();
-			oneWeekAgo.setDate(currentDate.getDay() - 7);
+			oneWeekAgo.setDate(currentDate.getDate() - 7);
 			oneWeekAgo = oneWeekAgo.toISOString()	
 			
 			var oneMonthAgo = new Date();
@@ -144,7 +155,7 @@ module.exports = function(ctx) {
 			oneMonthAgo = oneMonthAgo.toISOString()	
 			
 			var oneYearAgo = new Date();
-			oneYearAgo.setFullYear(currentDate.getYear() - 1);
+			oneYearAgo.setFullYear(currentDate.getFullYear() - 1);
 			oneYearAgo = oneYearAgo.toISOString()
 
 			var updateArray = []
@@ -171,11 +182,7 @@ module.exports = function(ctx) {
 			var dataDump = {}
 			
 			dataDump.id = input[0].id
-			
-			dataDump.buy_price = data[i].buy_price
-			dataDump.sell_price = data[i].sell_price
-			dataDump.buy_quantity = data[i].buy_quantity
-			dataDump.sell_quantity = data[i].sell_quantity
+
 			
 			dataDump.day_buy_min = 999999999999
 			dataDump.day_buy_max = 0		
@@ -415,10 +422,10 @@ module.exports = function(ctx) {
 			delete dataDump.year_buy_quantity_total
 			delete dataDump.year_sell_quantity_total
 			
-			dataDump.lastCustomUpdate = new Date().toISOString()
-
-			db.collection("allInfo").update({id:dataDump.id-0},dataDump,{ upsert: true })
-
+			dataDump.lastStatsUpdate = new Date().toISOString()
+			
+			db.collection("allInfo").update({id:dataDump.id-0},{$set: dataDump},{ upsert: true })
+		//*/
 		}
 
 		next()

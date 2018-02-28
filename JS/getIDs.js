@@ -25,7 +25,7 @@ function pullPage(error, response, body) {
 	for(i=0; i<json.length;i++){
 		result.ids.push(json[i])
 	}
-
+	//console.log(result)
 	request(
 		{
 			method: 'POST',

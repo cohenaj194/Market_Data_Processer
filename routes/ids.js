@@ -7,36 +7,40 @@ module.exports = function(ctx) {
     const server 	= ctx.server
 	const logger 	= ctx.logger
 	
+	// Puts teh IDS into the db
 	server.post('/gw2/v1/ids', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
-        const data = JSON.parse(req.body)	
+		logger.log("info","IDs: Update - Start")
 		
-		db.collection("ids")
-			.update(
-				{},
-				{ $addToSet: { id: { $each: data.ids } } },
-				{ upsert: true }
-			)
-			.then(doc => res.send(200, doc.ops[0]))
-			.catch(err => res.send(500, err))
-	
+		const data = JSON.parse(req.body)	
+		
+		var updateArray = []
+		for(i=0;i<data.ids.length;i++){
+			var updateParameter = { 
+				updateOne :
+				{
+					"filter" : { "id" : data.ids[i] -0 },
+					"update" : {
+						$set: {id:data.ids[i]},
+						$setOnInsert: { 
+							firstAdded: new Date().toISOString(),
+							lastUpdate: new Date().toISOString(),
+							lastHourlyUpdate:new Date(1).toISOString(),
+							lastStatsUpdate:new Date(1).toISOString()
+							
+						}
+					},
+					"upsert" : true
+				}
+			}
+			updateArray.push(updateParameter)
+		}
+
+		db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+					.then(misc => logger.log("info","IDs: Update - End"))
+					.then(misc => res.send(200, "Success"))
+					.catch(err => logger.log("error","IDs: "+err))
+
 		next()
-    })
-	
-
-	// Returns list of ID's recorded
-	server.get('/gw2/v1/ids', (req, res, next) => {
-		if(req.header("auth") != key){custom.sendPageview(req)}	
-        let limit = parseInt(req.query.limit, 10) || 20000;
-        let	skip  = parseInt(req.query.skip, 10) || 0;
-		let	beautify  = req.query.beautify || "human";
-		
-		db.collection("ids")
-			.find({})
-			.project({ _id: 0})
-			.toArray()
-			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
-
     })
 }
