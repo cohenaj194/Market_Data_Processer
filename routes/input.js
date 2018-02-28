@@ -16,7 +16,7 @@ module.exports = function(ctx) {
 		
 		var updateArray = []
 		for(i=0; i< data.length; i++){
-			data[i].lastUpdate = ISO
+			data[i].lastUpdate = new Date().toISOString()
 
 			if(typeof data[i].id != "undefined"){
 				var updateParameter = { updateOne :
@@ -33,7 +33,7 @@ module.exports = function(ctx) {
 		if(updateArray.length >0){
 			db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","Items: Update - End"))
-					.then(doc => res.send(200, doc.ops[0]))
+					.then(misc => res.send(200, "Success"))
 					.catch(err => logger.log("error","addItemData: "+err))
 		}else{
 			logger.log("info","Items: Update - End")
