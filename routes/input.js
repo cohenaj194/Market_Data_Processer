@@ -1,6 +1,7 @@
 const data 		= require("../data.json");
 const custom 	= require("../JS/custom.js");
 const key 		= data.key
+const statsKey 	= data.stats
 
 module.exports = function(ctx) {
     const db     	= ctx.db
@@ -74,18 +75,19 @@ module.exports = function(ctx) {
 
 			db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","Prices: Current - End"))
-					.then(misc => processingController())
+					.then(function(misc){if(statsKey == true){hourlyController()}})
 					.catch(err => logger.log("error","addCurrentPrices: "+err))
 			
 		}
 		
-		
-		function processingController(){
-			logger.log("info","Processing: Search - Start")
-			db.collection("allInfo").find({}).toArray()
+		function hourlyController(){
+			logger.log("info","Prices: Historical - Search - Start")
+			db.collection("allInfo").find({})
+				.project({ _id: 0, id:1,lastHourlyUpdate:1,lastUpdate:1,buy_quantity:1,buy_price:1,sell_quantity:1,sell_price:1})
+				.sort({lastHourlyUpdate:1})
+				.toArray()
 				.then(
 					function(output){
-						var stats = output.sort(function(a, b) {return (a.lastStatsUpdate < b.lastStatsUpdate) ? -1 : ((a.lastStatsUpdate > b.lastStatsUpdate) ? 1 : 0);});
 						var hourAgo = new Date();
 						hourAgo.setHours(hourAgo.getHours() -1);
 						for(i=0; i < output.length;i++){
@@ -94,17 +96,15 @@ module.exports = function(ctx) {
 							}
 						}
 						
-						var result = output.sort(function(a, b) {return (a.lastHourlyUpdate < b.lastHourlyUpdate) ? -1 : ((a.lastHourlyUpdate > b.lastHourlyUpdate) ? 1 : 0);});
-						logger.log("info","Processing: Search - End")
-						addHourlyData(result,output.length,stats)
+						logger.log("info","Prices: Historical - Search - End")
+						addHourlyData(output,output.length)
+
 					}
 				)
-				.catch(err => logger.log("error","processingController: "+ err))
+				.catch(err => logger.log("error","hourlyController: "+ err))
 		}
 		
-		
-		// Adds the ly data to the archive, stats passes through
-		function addHourlyData(result,totalLength,stats){			
+		function addHourlyData(result,totalLength){			
 			logger.log("info","Prices: Historical - Start")
 			var updateArray = []
 			var updateArray2 = []
@@ -139,7 +139,7 @@ module.exports = function(ctx) {
 			
 			db.collection("baseInfo2").bulkWrite(updateArray,{ ordered : false })
 				.then(misc => logger.log("info","Prices: Historical - End"))
-				.then(misc => createStats(stats))
+				.then(misc => statsController())
 				.catch(err => logger.log("error",err))	
 				
 				
@@ -149,7 +149,20 @@ module.exports = function(ctx) {
 	
 		}
 		
-		
+		function statsController(){
+			logger.log("info","Stats: Search - Start")
+			db.collection("allInfo").find({})
+				.project({ _id: 0, id:1,lastStatsUpdate:1})
+				.sort({lastStatsUpdate:1})
+				.toArray()
+				.then(
+					function(output){
+						logger.log("info","Stats: Search - End")
+						createStats(output)
+					}
+				)
+				.catch(err => logger.log("error","statsController: "+ err))
+		}
 		
 		function createStats(result){
 			logger.log("info","Stats: Processing - Start")

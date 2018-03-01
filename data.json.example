@@ -4,6 +4,7 @@
 	"port":85,
 	"ga":"if you want to use it put your Google Analytics ID here",
 	"env":"development",
+	"stats":true,
 	
 	"db":"Name this to whatever, personally I use something like Gw2db001"
 }
