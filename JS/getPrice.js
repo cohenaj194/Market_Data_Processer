@@ -12,7 +12,7 @@ output.ISO = new Date().toISOString()
 
 var optionsIDs = {
 	method: 'GET',
-	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/output/json/refreshstats2',
+	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2',
 	headers: {'auth': data.key}
 }
 

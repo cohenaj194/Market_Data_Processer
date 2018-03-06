@@ -8,7 +8,7 @@ module.exports = function(ctx) {
     const server 	= ctx.server
 	const logger 	= ctx.logger
 	
-	server.get('/gw2/v1/output/csv', (req, res, next) => {
+	server.get('/gw2/v1/items/csv', (req, res, next) => {
 		if(req.header("auth") != key){custom.sendPageview(req)}
 		
 		if(typeof req.query.fields != "undefined"){
@@ -31,7 +31,7 @@ module.exports = function(ctx) {
         next()
     })
 	
-	server.get('/gw2/v1/output/json', (req, res, next) => {
+	server.get('/gw2/v1/items/json', (req, res, next) => {
 		if(req.header("auth") != key){custom.sendPageview(req)}
 		
 		let	beautify  = req.query.beautify || "human";
@@ -48,7 +48,7 @@ module.exports = function(ctx) {
     })
 	
 		// personal use stuff
-		server.get('/gw2/v1/output/json/:sorting', (req, res, next) => {
+		server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
         let limit = parseInt(req.query.limit, 10) || 20000;
         let	skip  = parseInt(req.query.skip, 10) || 0;
 		let	beautify  = req.query.beautify || "human";

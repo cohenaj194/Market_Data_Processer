@@ -14,7 +14,7 @@ var completed = 0
 
 var getItemsOptions ={
 	method: 'GET',
-	uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/output/json/refreshstats2?beautify=min',
+	uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2?beautify=min',
 	headers: {'auth': data.key}
 }
 
