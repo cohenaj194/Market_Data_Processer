@@ -89,7 +89,7 @@ module.exports = function(ctx) {
 			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
-			.sort({lastCustomUpdate:1})
+			.sort({lastUpdate:1})
 			.project({ _id: 0})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
@@ -99,7 +99,7 @@ module.exports = function(ctx) {
 			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
-			.sort({lastCustomUpdate:1})
+			.sort({lastUpdate:1})
 			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
