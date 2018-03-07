@@ -68,7 +68,15 @@ server.listen(config.port, () => {
             logger.log("error", 'An error occurred while attempting to connect to MongoDB', err)
             process.exit(1)
         }
-			
+		
+		db.collection("allInfo").createIndex( { "id": 1 } );   
+		db.collection("allInfo").createIndex( { "lastHourlyUpdate": 1 } ); 
+		db.collection("allInfo").createIndex( { "lastStatsUpdate": 1 } );
+		db.collection("allInfo").createIndex( { "lastUpdate": 1 } ); 
+		db.collection("baseInfo2").createIndex( { "id": 1 } );   
+		db.collection("baseInfo2").createIndex( { "data.ISO": 1 } );  
+		db.collection("recipeInfo").createIndex( { "id": 1 } );
+		
 		logger.log("info",
             '%s v%s ready to accept connections on port %s in %s environment.',
             server.name,
@@ -76,6 +84,8 @@ server.listen(config.port, () => {
             config.port,
             config.env
         )
+		
+		
 
         require('./routeController.js')({ db, server, ObjectId, logger, ua, ga, uuid})
 
