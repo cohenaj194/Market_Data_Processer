@@ -69,7 +69,10 @@ module.exports = function(ctx) {
 				{
 					"filter" : { "id" : data[i].id -0 },
 					"update" : {
-						$set: data[i]
+						$set: data[i],
+						$setOnInsert: { 
+							firstAdded: new Date().toISOString()
+						}
 					},
 					"upsert" : true
 				}
