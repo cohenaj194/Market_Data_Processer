@@ -55,7 +55,7 @@ module.exports = function(ctx) {
 		next()
     })
 	
-	server.post('/gw2/v1/recipes/offical', (req, res, next) => {
+	server.post('/gw2/v1/recipes/input', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
 		logger.log("info","Recipe: Adding Data - Start")
 		
@@ -92,7 +92,7 @@ module.exports = function(ctx) {
 		if(typeof req.query.fields != "undefined"){
 			var	fields  = req.query.fields.split(",")
 		}else{
-			var	fields  = ["id","name","lastUpdate","buy_quantity","buy_price","sell_quantity","sell_price"];
+			var	fields  = ["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"];
 		}
 
 		db.collection("recipeInfo")

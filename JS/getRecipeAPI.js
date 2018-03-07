@@ -88,7 +88,7 @@ function isComplete(){
 		request(
 			{
 				method: 'POST',
-				uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/recipes/offical',
+				uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/recipes/input',
 				json: JSON.stringify(dataTemp),
 				headers: {'auth': data.key}
 			},
