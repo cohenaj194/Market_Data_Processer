@@ -26,9 +26,9 @@ function pullIDs(error, response, body) {
 	var limiter = 200
 	
 	for(i=0;i<json.length;i++){
-		if(typeof json[i].createdBy == "undefined"){
+		//if(typeof json[i].createdBy == "undefined"){
 			ids.push(json[i].id)
-		}
+		//}
 	}
 
 	requestsTotal = Math.trunc(ids.length/limiter)
