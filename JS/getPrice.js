@@ -12,7 +12,7 @@ output.ISO = new Date().toISOString()
 
 var optionsIDs = {
 	method: 'GET',
-	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2',
+	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2?beautify=min',
 	headers: {'auth': data.key}
 }
 
@@ -52,6 +52,7 @@ function pullIDs(error, response, body) {
 }
 
 function processListings(error, response, body){
+	requestsFinished = requestsFinished +1
 	var json = JSON.parse(body)
 	if(typeof json.length != "undefined"){
 		for(i=0;i<json.length;i++){
@@ -66,7 +67,6 @@ function processListings(error, response, body){
 			
 		}
 		isComplete()
-		requestsFinished = requestsFinished +1
 	}
 
 }

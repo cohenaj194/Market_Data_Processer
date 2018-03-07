@@ -49,8 +49,6 @@ module.exports = function(ctx) {
 	
 		// personal use stuff
 		server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
-        let limit = parseInt(req.query.limit, 10) || 20000;
-        let	skip  = parseInt(req.query.skip, 10) || 0;
 		let	beautify  = req.query.beautify || "human";
 		var sorting = req.params.sorting.toString().toLowerCase()
 		let	id  = req.query.id || 24;
