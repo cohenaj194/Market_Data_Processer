@@ -19,7 +19,7 @@ function pullPage(error, response, body) {
 	request(
 		{
 			method: 'POST',
-			uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/recipes/ids?beautify=min',
+			uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/recipes/ids',
 			json: JSON.stringify(result),
 			headers: {'auth': data.key}
 		},
