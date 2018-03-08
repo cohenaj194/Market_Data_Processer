@@ -1,3 +1,4 @@
+const json2csv 	= require('json2csv');
 const data 		= require("../data.json");
 const custom 	= require("../JS/custom.js");
 const key 		= data.key

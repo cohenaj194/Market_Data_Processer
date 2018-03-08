@@ -110,31 +110,32 @@ module.exports = function(ctx) {
 			var updateArray2 = []
 			
 			for(i=0; i<(totalLength/12)+1;i++){
-				
-				var historyTemp = {}
-				historyTemp.buy_quantity = result[i].buy_quantity
-				historyTemp.buy_price = result[i].buy_price
-				historyTemp.sell_quantity = result[i].sell_quantity
-				historyTemp.sell_price = result[i].sell_price
-				historyTemp.ISO  = ISO
-				
-				var updateParameter = { updateOne :
-					{
-						"filter" : { "id" : result[i].id-0 },
-						"update" : { $addToSet : { "data" : historyTemp } },
-						"upsert" : true
+				if( typeof result[i] != "undefined"){
+					var historyTemp = {}
+					historyTemp.buy_quantity = result[i].buy_quantity
+					historyTemp.buy_price = result[i].buy_price
+					historyTemp.sell_quantity = result[i].sell_quantity
+					historyTemp.sell_price = result[i].sell_price
+					historyTemp.ISO  = ISO
+					
+					var updateParameter = { updateOne :
+						{
+							"filter" : { "id" : result[i].id-0 },
+							"update" : { $addToSet : { "data" : historyTemp } },
+							"upsert" : true
+						}
 					}
-				}
-				updateArray.push(updateParameter)
-				
-				var updateParameter2 = { updateOne :
-					{
-						"filter" : { "id" : result[i].id-0 },
-						"update" : {$set: {lastHourlyUpdate:new Date().toISOString()}},
-						"upsert" : true
+					updateArray.push(updateParameter)
+					
+					var updateParameter2 = { updateOne :
+						{
+							"filter" : { "id" : result[i].id-0 },
+							"update" : {$set: {lastHourlyUpdate:new Date().toISOString()}},
+							"upsert" : true
+						}
 					}
+					updateArray2.push(updateParameter2)
 				}
-				updateArray2.push(updateParameter2)
 			}
 			
 			db.collection("baseInfo2").bulkWrite(updateArray,{ ordered : false })
@@ -186,7 +187,7 @@ module.exports = function(ctx) {
 			oneYearAgo = oneYearAgo.toISOString()
 
 			var updateArray = []
-			for(i=0; i<(result.length/288);i++){
+			for(i=0; i<(result.length/12);i++){
 				db.collection("baseInfo2").find(
 					{$and:[
 						{id:result[i].id},

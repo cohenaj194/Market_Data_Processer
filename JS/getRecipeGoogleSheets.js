@@ -36,12 +36,10 @@ function pullingRecipes(error, response, body) {
 		
 		for(j=0;j<index.length;j++){
 			temp[index[j].header] =  json[i][index[j].index]
+			if(index[j].header != "createdBy"){
+				temp[index[j].header] = temp[index[j].header] -0
+			}
 		}	
-		
-		if(typeof temp.id != "undefined"){
-			temp.id = temp.id -0	
-		}
-		
 		
 		recipes.push(temp)	
 	}
