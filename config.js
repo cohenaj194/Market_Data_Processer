@@ -1,18 +1,35 @@
 const data 			= require("./data.json");
 const packageData 	= require("./package.json");
+
+const name 			= packageData.name
+const version 		= packageData.version
 const port 			= data.port
 const https 		= data.https
-const db 			= data.db
-const ga 			= data.ga
 const enviroment 	= data.env
+
+const ga 			= data.ga
+
+const db 			= data.db
+const dbPort 		= data.dbPort
+const dbLocation	= data.dbLocation
+const dbUser		= data.dbUser
+const dbPass		= data.dbPass
+
+if(dbUser == "" || dbPass == "" ){
+	var dbURL = 'mongodb://'+dbLocation+':'+dbPort+'/' + db
+}else{
+	var dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort+'/' + db
+}
+
+
 module.exports = {
-    name: packageData.name,
-    version: packageData.version,
+    name: name,
+    version: version,
     env: process.env.NODE_ENV || enviroment,
     port: process.env.PORT || port,
 	https: process.env.PORT || https,
 	ga: ga,
     db: {
-        uri: 'mongodb://localhost:27017/' + db,
+        uri: dbURL,
     }
 }
