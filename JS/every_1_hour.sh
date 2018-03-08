@@ -1,14 +1,14 @@
 #!/bin/bash
 
 # Offset from the BnS Scripts
-sleep 10m
+#sleep 10m
 
 echo "Get: Recipe IDs"
-node getRecipeIDs.js &
+node getRecipeIDs.js 
 
 wait
 echo "Get: From API"
-node getRecipeAPI.js &
+node getRecipeAPI.js 
 
 echo "Get: From Spreadsheet"
-node getRecipeGoogleSheets.js &
+node getRecipeGoogleSheets.js 
