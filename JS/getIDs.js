@@ -13,8 +13,7 @@ https.globalAgent.maxSockets = 10;
 
 var options = {
 	method: 'GET',
-	url: 'https://api.guildwars2.com/v2/commerce/prices',
-	headers: {'auth': data.key}
+	url: 'https://api.guildwars2.com/v2/commerce/prices'
 }
 
 function pullPage(error, response, body) {
@@ -25,7 +24,7 @@ function pullPage(error, response, body) {
 	for(i=0; i<json.length;i++){
 		result.ids.push(json[i])
 	}
-
+	//console.log(result)
 	request(
 		{
 			method: 'POST',

@@ -3,9 +3,12 @@
 # Offset from the BnS Scripts
 #sleep 10m
 
-#echo "Get: IDs"
-#node setCache.js &
+echo "Get: Recipe IDs"
+node getRecipeIDs.js 
 
-#wait
-#echo "Get: Prices"
-#node getPrice.js hourly &
+wait
+echo "Get: From API"
+node getRecipeAPI.js 
+
+echo "Get: From Spreadsheet"
+node getRecipeGoogleSheets.js 

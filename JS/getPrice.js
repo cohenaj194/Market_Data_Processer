@@ -12,14 +12,18 @@ output.ISO = new Date().toISOString()
 
 var optionsIDs = {
 	method: 'GET',
-	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/ids/',
+	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2?beautify=min',
 	headers: {'auth': data.key}
 }
 
 function pullIDs(error, response, body) {
 	var json = JSON.parse(body)
-	var ids = json[0].id
+	var ids = []
 	var limiter = 200
+	
+	for(i=0;i<json.length;i++){
+		ids.push(json[i].id)
+	}
 
 	requestsTotal = Math.trunc(ids.length/limiter)
 	
@@ -48,6 +52,7 @@ function pullIDs(error, response, body) {
 }
 
 function processListings(error, response, body){
+	requestsFinished = requestsFinished +1
 	var json = JSON.parse(body)
 	if(typeof json.length != "undefined"){
 		for(i=0;i<json.length;i++){
@@ -62,14 +67,11 @@ function processListings(error, response, body){
 			
 		}
 		isComplete()
-		requestsFinished = requestsFinished +1
 	}
 
 }
 
-function isComplete(){
-	//console.log(requestsTotal + " " + requestsFinished)
-	
+function isComplete(){	
 	if(requestsTotal == requestsFinished){
 		output.info = dataTemp
 
