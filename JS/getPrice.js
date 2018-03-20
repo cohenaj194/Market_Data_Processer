@@ -58,6 +58,7 @@ function processListings(error, response, body){
 		for(i=0;i<json.length;i++){
 			var temp = {}
 			temp.id 				= json[i].id
+			temp.marketable			= true
 			temp.buy_quantity 		= json[i].buys.quantity
 			temp.buy_price 			= json[i].buys.unit_price
 			temp.sell_quantity 		= json[i].sells.quantity
