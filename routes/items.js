@@ -11,11 +11,9 @@ module.exports = function(ctx) {
 	server.get('/gw2/v1/items/csv', (req, res, next) => {
 		if(req.header("auth") != key){custom.sendPageview(req)}
 		
-		if(typeof req.query.fields != "undefined"){
-			var	fields  = req.query.fields.split(",")
-		}else{
-			var	fields  = ["id","name","lastUpdate","buy_quantity","buy_price","sell_quantity","sell_price"];
-		}
+		var fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price"
+		var fields = fields.split(",")
+		var decimal = req.query.decimal || "."
 
 		db.collection("allInfo")
 			.find({})
@@ -23,7 +21,37 @@ module.exports = function(ctx) {
 			.project({ _id: 0})
 			.toArray()
 			.then(function (json){
+				
+			try {
+				if(decimal != "."){
+					var convertedArray = []
+					for(i=0;i<json.length;i++){
+						var jsonString = JSON.stringify(json[i])
+						jsonString.replace(/./g , decimal);
+						//console.log(jsonString)
+						jsonSnippet = JSON.parse(jsonString)
+						convertedArray.push(jsonSnippet)
+					}
+					json = convertedArray
+				}
+			//	var jsonString = JSON.stringify(json)
+			//	jsonString.replace(/./g , decimal);
+			//	json = JSON.parse(jsonString)
+			}
+			catch(err) {
+				console.log(err)
+			}
+				
+			try {
 				return json2csv({ data: json, fields: fields });
+			}
+			catch(err) {
+				console.log(err)
+			}
+				
+				
+				////json.replace(/./g , decimal);
+				//return json2csv({ data: json, fields: fields });
 			})
 			.then(csv => res.send(200,csv,{'Content-Type': "text/csv; charset=utf-8"}))
             .catch(err => res.send(500, err))
