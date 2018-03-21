@@ -12,6 +12,7 @@ var output = {}
 var dataTemp = []
 var requestsTotal = 0
 var requestsFinished = 0
+var itemIDs = []
 output.ISO = new Date().toISOString()
 
 var optionsIDs = {
@@ -75,6 +76,10 @@ function processListings(error, response, body){
 					var counter = j+1
 					temp["item_"+counter+"_id"] = json[i].ingredients[j].item_id
 					temp["item_"+counter+"_quantity"] = json[i].ingredients[j].count
+					
+					if(itemIDs.indexOf(json[i].ingredients[j].item_id) == -1){
+						itemIDs.push(json[i].ingredients[j].item_id)
+					}
 				}
 			}
 			dataTemp.push(temp)
@@ -85,6 +90,7 @@ function processListings(error, response, body){
 
 function isComplete(){	
 	if(requestsTotal == requestsFinished){	
+	
 		request(
 			{
 				method: 'POST',
@@ -96,6 +102,22 @@ function isComplete(){
 				if (error) {return console.error('upload failed:', error);}
 			}
 		)
+		
+		result = {}
+		result.ids = itemIDs
+		
+		request(
+		{
+			method: 'POST',
+			uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/ids/',
+			json: JSON.stringify(result),
+			headers: {'auth': data.key}
+		},
+		function (error, response, body) {
+			if (error) {return console.error('upload failed:', error);}
+		}
+	)
+		
 		
 	}
 	

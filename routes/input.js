@@ -152,7 +152,7 @@ module.exports = function(ctx) {
 		
 		function statsController(){
 			logger.log("info","Stats: Search - Start")
-			db.collection("allInfo").find({})
+			db.collection("allInfo").find({marketable: true})
 				.project({ _id: 0, id:1,lastStatsUpdate:1})
 				.sort({lastStatsUpdate:1})
 				.toArray()

@@ -11,7 +11,7 @@ module.exports = function(ctx) {
 	server.post('/gw2/v1/ids', (req, res, next) => {
 		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
 		logger.log("info","IDs: Update - Start")
-		
+
 		const data = JSON.parse(req.body)	
 		
 		var updateArray = []

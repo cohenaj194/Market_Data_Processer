@@ -3,6 +3,7 @@ const data 		= require("../data.json");
 const custom 	= require("./custom.js");
 
 var recipes 	= []
+var IDs			= []
 
 var optionsPull = {
 	method: 'GET',
@@ -23,6 +24,7 @@ function pullingRecipes(error, response, body) {
 				temp.header = searchTerm
 				temp.index = i
 				index.push(temp)
+				
 			}
 		}
 		for(j=0; j<indexArray.length;j++){
@@ -39,6 +41,18 @@ function pullingRecipes(error, response, body) {
 			if(index[j].header != "createdBy"){
 				temp[index[j].header] = temp[index[j].header] -0
 			}
+			
+			if(
+				index[j].header == "id" ||
+				index[j].header == "item_1_id" ||
+				index[j].header == "item_2_id" ||
+				index[j].header == "item_3_id" ||
+				index[j].header == "item_4_id"
+			){
+				if(IDs.indexOf(json[i][index[j].index]) == -1 && json[i][index[j].index] != "#N/A"){
+					IDs.push(json[i][index[j].index])
+				}		
+			}	
 		}	
 		
 		recipes.push(temp)	
@@ -49,6 +63,22 @@ function pullingRecipes(error, response, body) {
 			method: 'POST',
 			uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/recipes/input',
 			json: JSON.stringify(recipes),
+			headers: {'auth': data.key}
+		},
+		function (error, response, body) {
+			if (error) {return console.error('upload failed:', error);}
+		}
+	)
+	
+	
+	result = {}
+	result.ids = IDs
+
+	request(
+		{
+			method: 'POST',
+			uri: 'http://127.0.0.1:'+ data.port +'/gw2/v1/ids/',
+			json: JSON.stringify(result),
 			headers: {'auth': data.key}
 		},
 		function (error, response, body) {
