@@ -159,7 +159,7 @@ module.exports = function(ctx) {
 			db.collection("allInfo")
 			.find({})
 			.sort({lastUpdate:1})
-			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1})
+			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1,statID:1,statName:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
