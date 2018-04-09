@@ -74,8 +74,6 @@ module.exports = function(ctx) {
 			for(i=0;i<fields.length;i++){
 				projection[fields[i]] =1
 			}
-			console.log(fields)
-			console.log(projection)
 		}
 		
 		var filter = {}
@@ -93,7 +91,6 @@ module.exports = function(ctx) {
 				}
 			}
 			filter = fieldObject
-			console.log(filter)
 		}
 		
 		db.collection("allInfo")
@@ -134,7 +131,6 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "base2"){
-			console.log(id)
 			id= id-0
 			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo2")
@@ -155,11 +151,11 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting == "refreshstats2"){
-			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastUpdate:1})
-			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1,statID:1,statName:1})
+			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1,statID:1,statName:1,upgrade1:1,upgradeName:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))

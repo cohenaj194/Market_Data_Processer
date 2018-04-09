@@ -12,6 +12,8 @@ node setCache.js
 wait
 echo "Get: Info"
 node getItemData.js 
+node getItemStats.js 
+node getItemUpgrade.js 
 
 wait
 echo "Get: Prices"

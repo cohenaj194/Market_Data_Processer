@@ -3,7 +3,6 @@ const http 		= require('http');
 const https 	= require('https');
 const data 		= require("../data.json");
 const custom 	= require("./custom.js");
-const gpvlu 	= "GPVLU=" + data.GPVLU
 var format 	= process.argv[2]
 
 var epochTime 	= new Date();
@@ -12,10 +11,6 @@ var itemDataBulk = []
 var totalLength = 0
 var completed = 0
 
-var ids2 		= []
-var itemDataBulk2 = []
-var totalLength2 = 0
-var completed2 = 0
 
 var getItemsOptions ={
 	method: 'GET',
@@ -34,18 +29,11 @@ function pullingItems(error, response, body) {
 		if (typeof body[i].name == 'undefined' && typeof format == 'undefined'){
 			ids.push(body[i].id)
 		}
-		if (typeof body[i].statName == 'undefined' && typeof body[i].statID != 'undefined' && typeof format == 'undefined' && ids2.indexOf(body[i].statID) == -1){
-			ids2.push(body[i].statID)
-		}
 		if (typeof format != 'undefined'){
 			ids.push(body[i].id)
-			if(typeof body[i].statID != 'undefined'  && ids2.indexOf(body[i].statID) == -1){
-				ids2.push(body[i].statID)
-			}
 		}
 	}
-	//itemDataController()
-	itemStatController()
+	itemDataController()
 }
 
 function itemDataController(){
@@ -77,38 +65,7 @@ function itemDataController(){
 		request(optionsItemData,pullingItemData)
 	}
 }
-function itemStatController(){
-	var limiter = 200
 
-	totalLength2 = Math.trunc(ids2.length/limiter)
-	
-	
-	for (i=0; i< (ids2.length/limiter )+1;i++){
-		
-		var currentStart 	= i * limiter
-		
-		if( (currentStart + limiter) > ids2.length){
-			var currentEnd 		= ids2.length
-		}else{
-			var currentEnd 		= (i * limiter) + limiter
-		}
-
-		var tmpArray 		= []
-		for(j= currentStart; j< currentEnd; j++){
-			tmpArray.push(ids2[j])
-		}
-		var urlIDs = tmpArray.join()
-		
-		
-		var optionsStatData = {
-			method: 'GET',
-			url:'https://api.guildwars2.com/v2/itemstats?ids='+ urlIDs
-		}	
-		request(optionsStatData,pullingStatData)
-	}
-}
-
-var test = 0
 function pullingItemData(error, response, body) {
 	if (error) {return console.error('Download failed:', error);}
 	if(custom.IsJsonString(body)){
@@ -117,7 +74,6 @@ function pullingItemData(error, response, body) {
 		for(i=0;i<json.length;i++){
 
 				var itemData = {}
-				test = test +1
 
 				itemData.id = json[i].id
 				itemData.name = json[i].name
@@ -134,13 +90,6 @@ function pullingItemData(error, response, body) {
 					itemData.weaponType = json[i].details.type
 					itemData.upgrade1 = json[i].details.suffix_item_id
 					itemData.upgrade2 = json[i].details.secondary_suffix_item_id
-					
-					if(typeof json[i].details.infix_upgrade != "undefined"){
-						itemData.statID = json[i].details.infix_upgrade.id - 0
-						if(ids2.indexOf(itemData.statID) != -1){
-							itemData.statName = statIDtoName(itemData.statID)
-						}
-					}
 				}
 				
 				for (var propName in itemData) { 
@@ -159,32 +108,11 @@ function pullingItemData(error, response, body) {
 	}
 }
 
-function pullingStatData(error, response, body) {
-	if (error) {return console.error('Download failed:', error);}
-	if(custom.IsJsonString(body)){
-		var json = JSON.parse(body)
-
-		for(i=0;i<json.length;i++){
-			var itemData = {}
-			itemData.statID = json[i].id
-			itemData.statName = json[i].name
-			
-			
-			itemDataBulk2.push(itemData)
-		}
-		
-		onCompleteStats()
-		completed2 = completed2 +1
-		
-	}
-}
 
 function onComplete(){
 	if((totalLength +1) == completed){
 
 	console.log("Success")
-	console.log(totalLength *200)
-	console.log(test)
 	
 		request(
 			{
@@ -198,19 +126,4 @@ function onComplete(){
 		
 	}
 	
-}
-function statIDtoName(id){
-	var statName = "ErrorSilver"
-	for(i = 0;i<itemDataBulk2.length;i++){
-		if(itemDataBulk2[i].statID ==  id){
-			statName = itemDataBulk2[i].statName 
-		}
-	}
-	return statName
-}
-
-function onCompleteStats(){
-	if((totalLength2 +1) == completed2){
-		itemDataController()
-	}
 }
