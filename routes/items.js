@@ -64,9 +64,42 @@ module.exports = function(ctx) {
 		
 		let	beautify  = req.query.beautify || "human";
 		
+		var projection = {}
+		projection._id = 0
+		projection.lastCustomUpdate = 0
+		
+		if(typeof req.query.fields != "undefined"){
+			var fields = req.query.fields.split(",")
+			delete projection.lastCustomUpdate
+			for(i=0;i<fields.length;i++){
+				projection[fields[i]] =1
+			}
+			console.log(fields)
+			console.log(projection)
+		}
+		
+		var filter = {}
+		
+		if(typeof req.query.filter != "undefined"){
+			var filterQuery = req.query.filter
+			var fields = filterQuery.split(',')
+			
+			var fieldObject = {};
+			if( typeof fields === 'object'){
+				for(i=0;i<fields.length;i++){
+					var field = fields[i]
+					var c = field.split(':');
+					fieldObject[c[0]] = c[1].charAt(0).toUpperCase() + c[1].slice(1);
+				}
+			}
+			filter = fieldObject
+			console.log(filter)
+		}
+		
 		db.collection("allInfo")
-			.find({})
-			.project({ _id: 0,lastCustomUpdate:0})
+			.find(filter)
+			.project(projection)
+			//.project({ _id: 0,lastCustomUpdate:0})
 			.sort({id:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))

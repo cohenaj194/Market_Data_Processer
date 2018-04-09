@@ -21,7 +21,7 @@ module.exports = function(ctx) {
 				{
 					"filter" : { "id" : data.ids[i] -0 },
 					"update" : {
-						$set: {id:data.ids[i]},
+						$set: {id:data.ids[i] -0},
 						$setOnInsert: { 
 							firstAdded: new Date().toISOString(),
 							lastUpdate: new Date().toISOString(),

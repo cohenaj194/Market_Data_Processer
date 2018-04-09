@@ -77,9 +77,9 @@ function pullingItemData(error, response, body) {
 
 		for(i=0;i<json.length;i++){
 			var itemData = {}
-		
 			itemData.id = json[i].id
 			itemData.name = json[i].name
+			itemData.level = json[i].level
 			itemData.img = json[i].icon
 			itemData.type = json[i].type
 			itemData.rarity = json[i].rarity
@@ -87,9 +87,19 @@ function pullingItemData(error, response, body) {
 			itemData.chat_link = json[i].chat_link
 			itemData.description = json[i].description
 			itemData.default_skin = json[i].default_skin
+			if(typeof json[i].details != "undefined"){
+				if(typeof json[i].details.infix_upgrade != "undefined"){
+					itemData.statID = json[i].details.infix_upgrade.id - 0
+				}
+				itemData.weaponType = json[i].details.type
+				itemData.upgrade1 = json[i].details.suffix_item_id
+				itemData.upgrade2 = json[i].details.secondary_suffix_item_id
+			}
 			
-			if(itemData.description ==""){
-				delete itemData.description
+			for (var propName in itemData) { 
+				if (itemData[propName] === null || itemData[propName] === undefined || itemData[propName] == "") {
+					delete itemData[propName];
+				}
 			}
 			
 			itemDataBulk.push(itemData)

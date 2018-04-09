@@ -49,7 +49,7 @@ function pullingRecipes(error, response, body) {
 				index[j].header == "item_3_id" ||
 				index[j].header == "item_4_id"
 			){
-				if(IDs.indexOf(json[i][index[j].index]) == -1 && json[i][index[j].index] != "#N/A"){
+				if(IDs.indexOf(json[i][index[j].index]) == -1 && json[i][index[j].index] != "#N/A" && json[i][index[j].index] > 0){
 					IDs.push(json[i][index[j].index])
 				}		
 			}	
