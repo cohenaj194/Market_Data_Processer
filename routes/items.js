@@ -1,19 +1,19 @@
 const json2csv 	= require('json2csv');
 const custom 	= require("../JS/custom.js");
 const data 		= require("../data.json");
-const key 		= data.key
+const key 		= data.key;
 
 module.exports = function(ctx) {
-	const db     	= ctx.db
-    const server 	= ctx.server
-	const logger 	= ctx.logger
+	const db     	= ctx.db;
+    const server 	= ctx.server;
+	const logger 	= ctx.logger;
 	
 	server.get('/gw2/v1/items/csv', (req, res, next) => {
-		if(req.header("auth") != key){custom.sendPageview(req)}
+		if(req.header("auth") !== key){custom.sendPageview(req)}
 		
-		var fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price"
-		var fields = fields.split(",")
-		var decimal = req.query.decimal || "."
+		var fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
+		fields = fields.split(",");
+		var decimal = req.query.decimal || ".";
 
 		db.collection("allInfo")
 			.find({})
@@ -23,13 +23,13 @@ module.exports = function(ctx) {
 			.then(function (json){
 				
 			try {
-				if(decimal != "."){
-					var convertedArray = []
+				if(decimal !== "."){
+					var convertedArray = [];
 					for(i=0;i<json.length;i++){
-						var jsonString = JSON.stringify(json[i])
+						var jsonString = JSON.stringify(json[i]);
 						jsonString.replace(/./g , decimal);
 						//console.log(jsonString)
-						jsonSnippet = JSON.parse(jsonString)
+						jsonSnippet = JSON.parse(jsonString);
 						convertedArray.push(jsonSnippet)
 					}
 					json = convertedArray
@@ -54,38 +54,38 @@ module.exports = function(ctx) {
 				//return json2csv({ data: json, fields: fields });
 			})
 			.then(csv => res.send(200,csv,{'Content-Type': "text/csv; charset=utf-8"}))
-            .catch(err => res.send(500, err))
+            .catch(err => res.send(500, err));
 		
         next()
-    })
+    });
 	
 	server.get('/gw2/v1/items/json', (req, res, next) => {
-		if(req.header("auth") != key){custom.sendPageview(req)}
+		if(req.header("auth") !== key){custom.sendPageview(req)}
 		
 		let	beautify  = req.query.beautify || "human";
 		
-		var projection = {}
-		projection._id = 0
-		projection.lastCustomUpdate = 0
-		
-		if(typeof req.query.fields != "undefined"){
-			var fields = req.query.fields.split(",")
-			delete projection.lastCustomUpdate
+		var projection = {};
+		projection._id = 0;
+		projection.lastCustomUpdate = 0;
+        var fields = "";
+		if(typeof req.query.fields !== "undefined"){
+			fields = req.query.fields.split(",");
+			delete projection.lastCustomUpdate;
 			for(i=0;i<fields.length;i++){
 				projection[fields[i]] =1
 			}
 		}
 		
-		var filter = {}
+		var filter = {};
 		
-		if(typeof req.query.filter != "undefined"){
-			var filterQuery = req.query.filter
-			var fields = filterQuery.split(',')
+		if(typeof req.query.filter !== "undefined"){
+			var filterQuery = req.query.filter;
+			fields = filterQuery.split(',');
 			
 			var fieldObject = {};
 			if( typeof fields === 'object'){
 				for(i=0;i<fields.length;i++){
-					var field = fields[i]
+					var field = fields[i];
 					var c = field.split(':');
 					fieldObject[c[0]] = c[1].charAt(0).toUpperCase() + c[1].slice(1);
 				}
@@ -100,19 +100,19 @@ module.exports = function(ctx) {
 			.sort({id:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
+            .catch(err => res.send(500, err));
 		
         next()
-    })
+    });
 	
 		// personal use stuff
 		server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
 		let	beautify  = req.query.beautify || "human";
-		var sorting = req.params.sorting.toString().toLowerCase()
+		var sorting = req.params.sorting.toString().toLowerCase();
 		let	id  = req.query.id || 24;
 		
-		if(sorting == "base"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+		if(sorting === "base"){
+			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo")
 			.find({})
 			.project({ _id: 0})
@@ -120,8 +120,8 @@ module.exports = function(ctx) {
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
-		if(sorting == "all"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+		if(sorting === "all"){
+			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.project({ _id: 0,lastCustomUpdate:0})
@@ -130,8 +130,8 @@ module.exports = function(ctx) {
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
-		if(sorting == "base2"){
-			id= id-0
+		if(sorting === "base2"){
+			id= id-0;
 			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo2")
 			.find({id:id})
@@ -140,8 +140,8 @@ module.exports = function(ctx) {
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
-		if(sorting == "refreshstats"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+		if(sorting === "refreshstats"){
+			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastUpdate:1})
@@ -150,8 +150,8 @@ module.exports = function(ctx) {
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
-		if(sorting == "refreshstats2"){
-			if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+		if(sorting === "refreshstats2"){
+			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastUpdate:1})
@@ -161,4 +161,4 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
     })
-}
+};

@@ -1,19 +1,19 @@
 const data 		= require("../data.json");
-const key 		= data.key
+const key 		= data.key;
 
 module.exports = function(ctx) {
-    const db     	= ctx.db
-    const server 	= ctx.server
-	const logger 	= ctx.logger
+    const db     	= ctx.db;
+    const server 	= ctx.server;
+	const logger 	= ctx.logger;
 	
 	// Puts teh IDS into the db
 	server.post('/gw2/v1/ids', (req, res, next) => {
-		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
-		logger.log("info","IDs: Update - Start")
+		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
+		logger.log("info","IDs: Update - Start");
 
-		const data = JSON.parse(req.body)	
+		const data = JSON.parse(req.body);
 		
-		var updateArray = []
+		var updateArray = [];
 		for(i=0;i<data.ids.length;i++){
 			var updateParameter = { 
 				updateOne :
@@ -31,15 +31,15 @@ module.exports = function(ctx) {
 					},
 					"upsert" : true
 				}
-			}
+			};
 			updateArray.push(updateParameter)
 		}
 
 		db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","IDs: Update - End"))
 					.then(misc => res.send(200, "Success"))
-					.catch(err => logger.log("error","IDs: "+err))
+					.catch(err => logger.log("error","IDs: "+err));
 
 		next()
     })
-}
+};

@@ -1,8 +1,8 @@
 const request 	= require('request');
 const data 		= require("../data.json");
 
-var recipes 	= []
-var IDs			= []
+var recipes 	= [];
+var IDs			= [];
 
 var optionsPull = {
 	method: 'GET',
@@ -10,18 +10,18 @@ var optionsPull = {
 };
 
 function pullingRecipes(error, response, body) {
-	var body2 = JSON.parse(body)
-	var json = body2.values
+	var body2 = JSON.parse(body);
+	var json = body2.values;
 	
-	const indexArray =["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"]
-	var index =[]
+	const indexArray =["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"];
+	var index =[];
 
 	for(i=0;i<json[0].length;i++){
 		function addToIndex(searchTerm){
-			if(json[0][i] == searchTerm){
-				var temp = {}
-				temp.header = searchTerm
-				temp.index = i
+			if(json[0][i] === searchTerm){
+				var temp = {};
+				temp.header = searchTerm;
+				temp.index = i;
 				index.push(temp)
 				
 			}
@@ -33,22 +33,22 @@ function pullingRecipes(error, response, body) {
 	}
 	
 	for (i=1; i<  json.length; i++){
-		var temp = {}
+		var temp = {};
 		
 		for(j=0;j<index.length;j++){
-			temp[index[j].header] =  json[i][index[j].index]
-			if(index[j].header != "createdBy"){
+			temp[index[j].header] =  json[i][index[j].index];
+			if(index[j].header !== "createdBy"){
 				temp[index[j].header] = temp[index[j].header] -0
 			}
 			
 			if(
-				index[j].header == "id" ||
-				index[j].header == "item_1_id" ||
-				index[j].header == "item_2_id" ||
-				index[j].header == "item_3_id" ||
-				index[j].header == "item_4_id"
+				index[j].header === "id" ||
+				index[j].header === "item_1_id" ||
+				index[j].header === "item_2_id" ||
+				index[j].header === "item_3_id" ||
+				index[j].header === "item_4_id"
 			){
-				if(IDs.indexOf(json[i][index[j].index]) == -1 && json[i][index[j].index] != "#N/A" && json[i][index[j].index] > 0){
+				if(IDs.indexOf(json[i][index[j].index]) === -1 && json[i][index[j].index] !== "#N/A" && json[i][index[j].index] > 0){
 					IDs.push(json[i][index[j].index])
 				}		
 			}	
@@ -67,11 +67,11 @@ function pullingRecipes(error, response, body) {
 		function (error, response, body) {
 			if (error) {return console.error('upload failed:', error);}
 		}
-	)
+	);
 	
 	
-	result = {}
-	result.ids = IDs
+	result = {};
+	result.ids = IDs;
 
 	request(
 		{
@@ -86,4 +86,4 @@ function pullingRecipes(error, response, body) {
 	)
 }
 
-request(optionsPull,pullingRecipes)
+request(optionsPull,pullingRecipes);

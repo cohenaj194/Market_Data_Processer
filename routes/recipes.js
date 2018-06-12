@@ -1,21 +1,21 @@
 const json2csv 	= require('json2csv');
 const data 		= require("../data.json");
 const custom 	= require("../JS/custom.js");
-const key 		= data.key
+const key 		= data.key;
 
 module.exports = function(ctx) {
-    const db     	= ctx.db
-    const server 	= ctx.server
-	const logger 	= ctx.logger
+    const db     	= ctx.db;
+    const server 	= ctx.server;
+	const logger 	= ctx.logger;
 	
 	// Puts the recipe IDS into the db
 	server.post('/gw2/v1/recipes/ids', (req, res, next) => {
-		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
-		logger.log("info","Recipe: Adding IDs - Start")
+		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
+		logger.log("info","Recipe: Adding IDs - Start");
 		
-		const data = JSON.parse(req.body)	
+		const data = JSON.parse(req.body);
 
-		var updateArray = []
+		var updateArray = [];
 		for(i=0;i<data.ids.length;i++){
 			var updateParameter = { 
 				updateOne :
@@ -29,20 +29,20 @@ module.exports = function(ctx) {
 					},
 					"upsert" : true
 				}
-			}
+			};
 			updateArray.push(updateParameter)
 		}
 
 		db.collection("recipeInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","Recipe: Adding IDs - End"))
 					.then(misc => res.send(200, "Success"))
-					.catch(err => logger.log("error","Recipe: "+err))
+					.catch(err => logger.log("error","Recipe: "+err));
 
 		next()
-    })
+    });
 	
 	server.get('/gw2/v1/recipes/ids', (req, res, next) => {
-		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
+		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
 		let	beautify  = req.query.beautify || "human";
 		
 		db.collection("recipeInfo")
@@ -51,18 +51,18 @@ module.exports = function(ctx) {
 			.sort({id:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
+            .catch(err => res.send(500, err));
 
 		next()
-    })
+    });
 	
 	server.post('/gw2/v1/recipes/input', (req, res, next) => {
-		if(req.header("auth") != key){res.send(500, "Access denied");return next()}
-		logger.log("info","Recipe: Adding Data - Start")
+		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
+		logger.log("info","Recipe: Adding Data - Start");
 		
-		const data = JSON.parse(req.body)	
+		const data = JSON.parse(req.body);
 
-		var updateArray = []
+		var updateArray = [];
 		
 		for(i=0;i<data.length;i++){
 			var updateParameter = { 
@@ -77,26 +77,26 @@ module.exports = function(ctx) {
 					},
 					"upsert" : true
 				}
-			}
+			};
 			updateArray.push(updateParameter)
 		}
 
 		db.collection("recipeInfo").bulkWrite(updateArray,{ ordered : false })
 					.then(misc => logger.log("info","Recipe: Adding Data - End"))
 					.then(misc => res.send(200, "Success"))
-					.catch(err => logger.log("error","Recipe: "+err))
+					.catch(err => logger.log("error","Recipe: "+err));
 
 		next()
-    })
+    });
 	
 	
 	server.get('/gw2/v1/recipes/csv', (req, res, next) => {
-		if(req.header("auth") != key){custom.sendPageview(req)}
-		
-		if(typeof req.query.fields != "undefined"){
-			var	fields  = req.query.fields.split(",")
+		if(req.header("auth") !== key){custom.sendPageview(req)}
+		var fields = "";
+		if(typeof req.query.fields !== "undefined"){
+			fields  = req.query.fields.split(",")
 		}else{
-			var	fields  = ["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"];
+			fields  = ["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"];
 		}
 
 		db.collection("recipeInfo")
@@ -108,13 +108,13 @@ module.exports = function(ctx) {
 				return json2csv({ data: json, fields: fields });
 			})
 			.then(csv => res.send(200,csv,{'Content-Type': "text/csv; charset=utf-8"}))
-            .catch(err => res.send(500, err))
+            .catch(err => res.send(500, err));
 		
         next()
-    })
+    });
 	
 	server.get('/gw2/v1/recipes/json', (req, res, next) => {
-		if(req.header("auth") != key){custom.sendPageview(req)}
+		if(req.header("auth") !== key){custom.sendPageview(req)}
 		
 		let	beautify  = req.query.beautify || "human";
 		
@@ -124,7 +124,7 @@ module.exports = function(ctx) {
 			.sort({id:1})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
+            .catch(err => res.send(500, err));
 		
         next()
     })
@@ -132,4 +132,4 @@ module.exports = function(ctx) {
 	
 	
 	
-}
+};

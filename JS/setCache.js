@@ -7,22 +7,22 @@ var optionsJSON = {
 	method: 'GET',
 	url: 'https://api.silveress.ie/gw2/v1/items/json',
 	headers: {'auth': data.key}
-}
+};
 var optionsCSV = {
 	method: 'GET',
 	url: 'https://api.silveress.ie/gw2/v1/items/csv',
 	headers: {'auth': data.key}
-}
+};
 var optionsRecipesJSON = {
 	method: 'GET',
 	url: 'https://api.silveress.ie/gw2/v1/recipes/json',
 	headers: {'auth': data.key}
-}
+};
 var optionsRecipesCSV = {
 	method: 'GET',
 	url: 'https://api.silveress.ie/gw2/v1/recipes/csv',
 	headers: {'auth': data.key}
-}
+};
 
 function pullJSON(error, response, body) {
 	console.log("JSON cached")
@@ -45,16 +45,16 @@ function getDirectories(path) {
 
 
 function deleteCache(){
-	var directories = getDirectories("/data/cache/gw2")
+	var directories = getDirectories("/data/cache/gw2");
 
 	directories = directories.filter(function(item) { 
 		return item !== "temp"
-	})
+	});
 
 	for(i=0;i<directories.length;i++){
-		var folder = "/data/cache/gw2/"+directories[i]
+		const folder = "/data/cache/gw2/"+directories[i];
 
-		if(i == directories.length-1){
+		if(i === directories.length-1){
 			rimraf(folder, function () {
 				console.log("Deleted "+folder);
 				request(optionsJSON,pullJSON,console.log("\b"));
@@ -68,4 +68,4 @@ function deleteCache(){
 	}
 }
 
-deleteCache()
+deleteCache();
