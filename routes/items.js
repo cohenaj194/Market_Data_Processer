@@ -83,16 +83,31 @@ module.exports = function(ctx) {
 		if(typeof req.query.filter !== "undefined"){
 			var filterQuery = req.query.filter;
 			fields = filterQuery.split(',');
-			
-			var fieldObject = {};
-			if( typeof fields === 'object'){
-				for(i=0;i<fields.length;i++){
-					var field = fields[i];
-					var c = field.split(':');
-					fieldObject[c[0]] = c[1].charAt(0).toUpperCase() + c[1].slice(1);
-				}
-			}
-			filter = fieldObject
+
+            var fieldObject = {};
+            if( typeof fields === 'object'){
+                for(i=0;i<fields.length;i++){
+                    var field = fields[i];
+                    var c = field.split(':');
+                    var searchTerm = c[1];
+
+                    if(searchTerm === "TRUE" || field === "FALSE"){
+                        if(searchTerm === "TRUE"){
+                            searchTerm = true;
+                        }
+                        if(searchTerm === "FALSE"){
+                            searchTerm = false;
+                        }
+                    }else{
+                        searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
+
+                    }
+
+
+                    fieldObject[c[0]] = searchTerm;
+                }
+            }
+            filter = fieldObject;
 		}
 		
 		db.collection("allInfo")
