@@ -3,17 +3,15 @@
 /**
  * Module Dependencies
  */
-const	config  	= require('./config')
-const	restify 	= require('restify')
-const	mongodb 	= require('mongodb').MongoClient
-const	ObjectId 	= require('mongodb').ObjectID
-const 	ua 			= require('universal-analytics')
-const 	uuid 		= require('uuid-by-string')
-const 	ga 			= config.ga
+const	config  	= require('./config');
+const	restify 	= require('restify');
+const	mongodb 	= require('mongodb').MongoClient;
+const	ObjectId 	= require('mongodb').ObjectID;
+const 	ga 			= config.ga;
 
 // Logging	  
 const { createLogger, format, transports } = require('winston');
-const { combine, timestamp, label, printf } = format;
+const { combine, timestamp, printf } = format;
 const myFormat = printf(info => {return `${info.timestamp} ${info.level + "\t"}: ${info.message}`;});
 	  
 const levels = {error: 0, warn: 1, query: 2,info: 3,http: 4, verbose: 5, debug: 6, silly: 7};
@@ -46,15 +44,15 @@ const logger = createLogger({
 const server = restify.createServer({
     name    : config.name,
     version : config.version
-})
+});
 
 /**
  * Bundled Plugins (http://restify.com/#bundled-plugins)
  */
-server.use(restify.plugins.bodyParser({ mapParams: true }))
-server.use(restify.plugins.acceptParser(server.acceptable))
-server.use(restify.plugins.queryParser({ mapParams: true }))
-server.use(restify.plugins.fullResponse())
+server.use(restify.plugins.bodyParser({ mapParams: true }));
+server.use(restify.plugins.acceptParser(server.acceptable));
+server.use(restify.plugins.queryParser({ mapParams: true }));
+server.use(restify.plugins.fullResponse());
 
 /**
  * Lift Server, Connect to DB & Require Route File
@@ -64,7 +62,7 @@ server.listen(config.port, () => {
     mongodb.connect(config.db.uri, (err, db) => {
 
         if (err) {
-            logger.log("error", 'An error occurred while attempting to connect to MongoDB', err)
+            logger.log("error", 'An error occurred while attempting to connect to MongoDB', err);
             process.exit(1)
         }
 		
@@ -83,12 +81,12 @@ server.listen(config.port, () => {
             config.version,
             config.port,
             config.env
-        )
+        );
 		
 		
 
-        require('./routeController.js')({ db, server, ObjectId, logger, ua, ga, uuid})
+        require('./routeController.js')({ db, server, ObjectId, logger, ga})
 
     })
 
-})
+});

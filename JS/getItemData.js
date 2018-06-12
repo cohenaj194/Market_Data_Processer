@@ -1,7 +1,7 @@
 const request 	= require('request');
 const data 		= require("../data.json");
-const custom 	= require("./custom.js");
-var format 	= process.argv[2];
+const customFunctions 	= require("silveress_custom/Compact/silveress_custom_compact");
+const format 	= process.argv[2];
 
 var ids 		= [];
 var itemDataBulk = [];
@@ -65,7 +65,7 @@ function itemDataController(){
 
 function pullingItemData(error, response, body) {
 	if (error) {return console.error('Download failed:', error);}
-	if(custom.IsJsonString(body)){
+	if(customFunctions.IsJsonString(body)){
 		var json = JSON.parse(body);
 
 		for(i=0;i<json.length;i++){
