@@ -1,6 +1,7 @@
 # Folders to ignore
 /node_modules
 /logs
+/.idea
 
 # Files to ignore
 data.json

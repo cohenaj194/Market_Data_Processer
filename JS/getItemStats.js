@@ -1,13 +1,9 @@
 const request 	= require('request');
-const http 		= require('http');
-const https 	= require('https');
 const data 		= require("../data.json");
 const custom 	= require("./custom.js");
-var format 	= process.argv[2]
 
 
 var serverOutput = []
-var epochTime 	= new Date();
 var ids2 		= []
 var itemDataBulk2 = []
 var totalLength2 = 0

@@ -2,7 +2,6 @@ const request 	= require('request');
 const http 		= require('http');
 const https 	= require('https');
 const data 		= require("../data.json");
-const custom 	= require("./custom.js");
 
 // To slow down requests, too fast and it doesent return values, lower = slower
 http.globalAgent.maxSockets = 10;

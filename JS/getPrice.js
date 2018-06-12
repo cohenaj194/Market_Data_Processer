@@ -1,8 +1,5 @@
 const request 	= require('request');
-const http 		= require('http');
-const https 	= require('https');
 const data 		= require("../data.json");
-const custom 	= require("./custom.js");
 
 var output = {}
 var dataTemp = []

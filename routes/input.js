@@ -1,5 +1,4 @@
 const data 		= require("../data.json");
-const custom 	= require("../JS/custom.js");
 const key 		= data.key
 const statsKey 	= data.stats
 

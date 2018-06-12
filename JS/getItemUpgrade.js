@@ -1,13 +1,9 @@
 const request 	= require('request');
-const http 		= require('http');
-const https 	= require('https');
 const data 		= require("../data.json");
 const custom 	= require("./custom.js");
-var format 	= process.argv[2]
 
 
 var serverOutput = []
-var epochTime 	= new Date();
 var ids2 		= []
 var itemDataBulk2 = []
 var totalLength2 = 0
@@ -25,9 +21,7 @@ request(getItemsOptions,pullingItems)
 function pullingItems(error, response, body) {
 	if (error) {return console.error('Download failed:', error);}
 	var body = JSON.parse(body)
-	
-	
-	var itemCount = body.length
+
 	for (i=0; i< body.length;i++){
 		if (typeof body[i].upgrade1 != 'undefined' && ids2.indexOf(body[i].upgrade1) == -1 && typeof body[i].upgradeName == 'undefined'){
 			ids2.push(body[i].upgrade1)

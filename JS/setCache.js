@@ -1,6 +1,4 @@
 const request 	= require('request');
-const http 		= require('http');
-const https 	= require('https');
 const data 		= require("../data.json");
 const fs 		= require('fs');
 const rimraf 	= require('rimraf');

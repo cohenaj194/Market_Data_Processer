@@ -1,6 +1,5 @@
 const request 	= require('request');
 const data 		= require("../data.json");
-const custom 	= require("./custom.js");
 
 var options = {
 	method: 'GET',
