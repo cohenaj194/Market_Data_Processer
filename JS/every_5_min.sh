@@ -17,5 +17,5 @@ node getItemUpgrade.js
 
 wait
 echo "Get: Prices"
-#node getPrice.js
-#node createStats.js
+node getPrice.js
+node createStats.js

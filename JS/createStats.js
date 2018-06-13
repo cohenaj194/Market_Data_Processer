@@ -117,13 +117,13 @@ mongodb.connect(config.db.uri, async (err, db) => {
     var settingDays = await db.collection("marketData").bulkWrite(marketDataArray,{ ordered : false })
        .then(() => console.log("info","Days: Current - End"))
        .then(() => {return "ok";})
-       .catch(err => console.log("error","addCurrentPrices: "+err));
+       .catch(err => console.log("error","addCurrentPrices: "+err)).then(()=> timerEnd());
 
     if(settingDays ==="ok"){
         var deletingDays = await db.collection("marketData").bulkWrite(marketDataArrayDeletion,{ ordered : false })
             .then(() => console.log("info","Days: Deleting - End"))
             .then(() => {return "ok";})
-            .catch(err => console.log("error","addCurrentPrices: "+err));
+            .catch(err => console.log("error","addCurrentPrices: "+err)).then(()=> timerEnd());
     }
 
     if(deletingDays ==="ok"){
@@ -176,7 +176,7 @@ mongodb.connect(config.db.uri, async (err, db) => {
             .then(() => console.log("info","Days: Main - End " + i))
             .then(() => {return "okMain";})
             .then(() => timerEnd())
-            .catch(err => console.log("error","addCurrentPrices: "+err));
+            .catch(err => console.log("error","addCurrentPrices: "+err)).then(()=> timerEnd());
     }
 
     function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearAgo,id) {
