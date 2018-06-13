@@ -70,7 +70,7 @@ module.exports = function(ctx) {
 					}
 				};
 				updateArray.push(updateParameter);
-
+				input[i].deleteDate = Date.parse(input[i].lastUpdate);
                 var updateParameter2 = { updateOne :
                         {
                             "filter" : { "id" : input[i].id -0 },
@@ -85,14 +85,13 @@ module.exports = function(ctx) {
                 marketDataArray.push(updateParameter2);
 			}
 		}
-        //console.log(updateArray);
 		db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
 				.then(() => logger.log("info","Prices: Current - End"))
 				//.then(function(){if(statsKey === true){hourlyController()}})
 				.catch(err => logger.log("error","addCurrentPrices: "+err));
 
         db.collection("marketData").bulkWrite(marketDataArray,{ ordered : false })
-            .then(() => logger.log("info","Prices: Current - End"))
+            .then(() => logger.log("info","Prices: History - End"))
             //.then(function(){if(statsKey === true){hourlyController()}})
             .catch(err => logger.log("error","addCurrentPrices: "+err));
 
