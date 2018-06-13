@@ -6,8 +6,8 @@
 echo "Get: IDs"
 node getIDs.js 
 
-echo "Set: Cache"
-node setCache.js 
+#echo "Set: Cache"
+#node setCache.js
 
 wait
 echo "Get: Info"
@@ -17,4 +17,5 @@ node getItemUpgrade.js
 
 wait
 echo "Get: Prices"
-node getPrice.js 
+#node getPrice.js
+#node createStats.js
