@@ -21,8 +21,7 @@ function pullingItems(error, response, body) {
 	if (error) {return console.error('Download failed:', error);}
 	
 	var body2 = JSON.parse(body);
-	var itemCount = body.length;
-	for (i=0; i< itemCount;i++){
+	for (i=0; i< body2.length;i++){
 		if (typeof body2[i].name === 'undefined' && typeof format === 'undefined'){
 			ids.push(body2[i].id)
 		}
