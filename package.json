@@ -29,6 +29,7 @@
     "restify": "^6.3.4",
     "rimraf": "^2.6.2",
     "silveress_custom": "^1.4.4",
+    "stats-array": "^0.1.2",
     "universal-analytics": "^0.4.16",
     "uuid-by-string": "^0.5.2",
     "winston": "^3.0.0-rc1"
