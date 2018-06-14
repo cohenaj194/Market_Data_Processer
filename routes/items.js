@@ -162,7 +162,7 @@ module.exports = function(ctx) {
 		}
     });
 
-    server.get('/gw2/v1/items/keys', async(req, res, next) => {
+    server.get('/gw2/v1/items/keys', async(req, res) => {
         if(req.header("auth") !== key){custom.sendPageview(req, ga)}
         const keysOutput = await db.collection("allInfo")
             .find({})
