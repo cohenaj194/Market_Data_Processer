@@ -88,7 +88,7 @@ mongodb.connect(config.db.uri, async (err, db) => {
                     {
                         "filter": {"id": currentItem.id - 0},
                         "update": {
-                           // $setOnInsert: {deleteDate:new Date(constDate)},
+                            $setOnInsert: {id:currentItem.id - 0},
                             $addToSet: {days: {$each: dayArray}}
                         },
                         "upsert": true
@@ -114,20 +114,20 @@ mongodb.connect(config.db.uri, async (err, db) => {
     //console.log(JSON.stringify(marketDataArray))
     db.collection("marketData").createIndex( { "id": 1 } );
 
-    var settingDays = await db.collection("marketData").bulkWrite(marketDataArray,{ ordered : false })
+    var settingDays = await db.collection("marketDataArchive").bulkWrite(marketDataArray,{ ordered : false })
        .then(() => console.log("info","Days: Current - End"))
        .then(() => {return "ok";})
-       .catch(err => console.log("error","addCurrentPrices: "+err)).then(()=> timerEnd());
+       .catch((err) => {console.log("error","addCurrentPrices: "+err); timerEnd()});
 
     if(settingDays ==="ok"){
         var deletingDays = await db.collection("marketData").bulkWrite(marketDataArrayDeletion,{ ordered : false })
             .then(() => console.log("info","Days: Deleting - End"))
             .then(() => {return "ok";})
-            .catch(err => console.log("error","addCurrentPrices: "+err)).then(()=> timerEnd());
+            .catch((err) => {console.log("error","addCurrentPrices: "+err); timerEnd()});
     }
 
     if(deletingDays ==="ok"){
-        const resultAfterDays = await db.collection("marketData").find({}).sort({id:1}).toArray();
+        const resultAfterDays = await db.collection("marketDataArchive").find({}).sort({id:1}).toArray();
 
         var currentDate = new Date();
 
@@ -176,7 +176,7 @@ mongodb.connect(config.db.uri, async (err, db) => {
             .then(() => console.log("info","Days: Main - End " + i))
             .then(() => {return "okMain";})
             .then(() => timerEnd())
-            .catch(err => console.log("error","addCurrentPrices: "+err)).then(()=> timerEnd());
+            .catch((err) => {console.log("error","addCurrentPrices: "+err); timerEnd()});
     }
 
     function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearAgo,id) {

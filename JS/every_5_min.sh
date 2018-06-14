@@ -4,18 +4,17 @@
 #sleep 2m
 
 echo "Get: IDs"
-node getIDs.js 
+node getIDs.js
 
 #echo "Set: Cache"
 #node setCache.js
 
 wait
 echo "Get: Info"
-node getItemData.js 
-node getItemStats.js 
-node getItemUpgrade.js 
+node getItemData.js
+node getItemStats.js
+node getItemUpgrade.js
 
 wait
 echo "Get: Prices"
 node getPrice.js
-node createStats.js
