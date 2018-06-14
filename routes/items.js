@@ -12,10 +12,8 @@ module.exports = function(ctx) {
 	
 	server.get('/gw2/v1/items/csv', (req, res, next) => {
 		if(req.header("auth") !== key){custom.sendPageview(req, ga)}
-		
-		var fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
-		fields = fields.split(",");
-		var decimal = req.query.decimal || ".";
+		const fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
+		const decimal = req.query.decimal || ".";
 
 		db.collection("allInfo")
 			.find({})
@@ -23,37 +21,28 @@ module.exports = function(ctx) {
 			.project({ _id: 0})
 			.toArray()
 			.then(function (json){
-				
-			try {
-				if(decimal !== "."){
-					var convertedArray = [];
-					for(i=0;i<json.length;i++){
-						var jsonString = JSON.stringify(json[i]);
-						jsonString.replace(/./g , decimal);
-						//console.log(jsonString)
-						jsonSnippet = JSON.parse(jsonString);
-						convertedArray.push(jsonSnippet)
+				try {
+					if(decimal !== "."){
+						var convertedArray = [];
+						for(i=0;i<json.length;i++){
+							var jsonString = JSON.stringify(json[i]);
+							jsonString.replace(/./g , decimal);
+							jsonSnippet = JSON.parse(jsonString);
+							convertedArray.push(jsonSnippet)
+						}
+						json = convertedArray
 					}
-					json = convertedArray
 				}
-			//	var jsonString = JSON.stringify(json)
-			//	jsonString.replace(/./g , decimal);
-			//	json = JSON.parse(jsonString)
-			}
-			catch(err) {
-				console.log(err)
-			}
-				
-			try {
-				return json2csv({ data: json, fields: fields });
-			}
-			catch(err) {
-				console.log(err)
-			}
-				
-				
-				////json.replace(/./g , decimal);
-				//return json2csv({ data: json, fields: fields });
+				catch(err) {
+					console.log(err)
+				}
+
+				try {
+					return json2csv({ data: json, fields: fields.split(",") });
+				}
+				catch(err) {
+					console.log(err)
+				}
 			})
 			.then(csv => res.send(200,csv,{'Content-Type': "text/csv; charset=utf-8"}))
             .catch(err => res.send(500, err));
@@ -63,31 +52,31 @@ module.exports = function(ctx) {
 	
 	server.get('/gw2/v1/items/json', (req, res, next) => {
 		if(req.header("auth") !== key){custom.sendPageview(req, ga)}
-		
-		let	beautify  = req.query.beautify || "human";
-		
+		const beautify  = req.query.beautify 	|| "human";
+        const fields 	= req.query.fields 		|| "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
+        const fieldsArray = fields.split(",");
+
 		var projection = {};
 		projection._id = 0;
-		projection.lastCustomUpdate = 0;
-        var fields = "";
-		if(typeof req.query.fields !== "undefined"){
-			fields = req.query.fields.split(",");
-			delete projection.lastCustomUpdate;
-			for(i=0;i<fields.length;i++){
-				projection[fields[i]] =1
-			}
-		}
-		
+
+        for(i=0;i<fieldsArray.length;i++){
+            projection[fieldsArray[i]] =1
+        }
+
+
+
+
+
+
 		var filter = {};
-		
 		if(typeof req.query.filter !== "undefined"){
 			var filterQuery = req.query.filter;
-			fields = filterQuery.split(',');
+			var splitFilter = filterQuery.split(',');
 
             var fieldObject = {};
-            if( typeof fields === 'object'){
-                for(i=0;i<fields.length;i++){
-                    var field = fields[i];
+            if( typeof splitFilter === 'object'){
+                for(i=0;i<splitFilter.length;i++){
+                    var field = splitFilter[i];
                     var c = field.split(':');
                     var searchTerm = c[1];
 
@@ -102,8 +91,6 @@ module.exports = function(ctx) {
                         searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
 
                     }
-
-
                     fieldObject[c[0]] = searchTerm;
                 }
             }
@@ -113,7 +100,6 @@ module.exports = function(ctx) {
 		db.collection("allInfo")
 			.find(filter)
 			.project(projection)
-			//.project({ _id: 0,lastCustomUpdate:0})
 			.sort({id:1})
 			.toArray()
 			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
@@ -175,7 +161,28 @@ module.exports = function(ctx) {
 			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1,statID:1,statName:1,upgrade1:1,upgradeName:1})
 			.toArray()
 			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err))
+            .catch(err => res.send(500, err));
 		}
-    })
+    });
+
+    server.get('/gw2/v1/items/keys', async(req, res, next) => {
+        if(req.header("auth") !== key){custom.sendPageview(req, ga)}
+        const keysOutput = await db.collection("allInfo")
+            .find({})
+			.limit(1000)
+            .sort({id:1})
+            .toArray()
+			.catch(err => res.send(500, err));
+
+        var keys = [];
+		for(i=0;i<keysOutput.length;i++){
+			var itemKeys = Object.keys(keysOutput[i]);
+			for(ii=0;ii<itemKeys.length;ii++){
+				if(keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== "_id"){
+					keys.push(itemKeys[ii]);
+				}
+			}
+		}
+        res.sendRaw(200, customFunctions.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
+	});
 };
