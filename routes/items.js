@@ -63,38 +63,35 @@ module.exports = function(ctx) {
             projection[fieldsArray[i]] =1
         }
 
-
-
-
-
-
-		var filter = {};
+		var filter = {marketable:true};
 		if(typeof req.query.filter !== "undefined"){
+            filter = {};
 			var filterQuery = req.query.filter;
-			var splitFilter = filterQuery.split(',');
+			if(filterQuery.length>= 3) {
+                var splitFilter = filterQuery.split(',');
+                var fieldObject = {};
+                if (typeof splitFilter === 'object') {
+                    for (i = 0; i < splitFilter.length; i++) {
+                        var field = splitFilter[i];
+                        var c = field.split(':');
+                        var searchTerm = c[1];
 
-            var fieldObject = {};
-            if( typeof splitFilter === 'object'){
-                for(i=0;i<splitFilter.length;i++){
-                    var field = splitFilter[i];
-                    var c = field.split(':');
-                    var searchTerm = c[1];
+                        if (searchTerm === "TRUE" || field === "FALSE") {
+                            if (searchTerm === "TRUE") {
+                                searchTerm = true;
+                            }
+                            if (searchTerm === "FALSE") {
+                                searchTerm = false;
+                            }
+                        } else {
+                            searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
 
-                    if(searchTerm === "TRUE" || field === "FALSE"){
-                        if(searchTerm === "TRUE"){
-                            searchTerm = true;
                         }
-                        if(searchTerm === "FALSE"){
-                            searchTerm = false;
-                        }
-                    }else{
-                        searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
-
+                        fieldObject[c[0]] = searchTerm;
                     }
-                    fieldObject[c[0]] = searchTerm;
                 }
+                filter = fieldObject;
             }
-            filter = fieldObject;
 		}
 		
 		db.collection("allInfo")
