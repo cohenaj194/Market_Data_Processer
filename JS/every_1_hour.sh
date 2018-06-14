@@ -11,4 +11,7 @@ echo "Get: From API"
 node getRecipeAPI.js 
 
 echo "Get: From Spreadsheet"
-node getRecipeGoogleSheets.js 
+node getRecipeGoogleSheets.js
+
+echo "Set: DailyStats"
+node createSmallStats.js
