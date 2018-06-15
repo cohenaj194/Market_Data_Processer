@@ -12,83 +12,85 @@ mongodb.connect(config.db.uri, async (err, db) => {
         process.exit(1)
     }
 
-    const result = await db.collection("marketData").find({}).sort({id:1}).toArray();
-   // console.log(result)
+    const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1}).sort({id:1}).toArray();
+
 
     var marketDataArray = [];
     var marketDataArrayDeletion = [];
+    //for(var i=0;i<1;i++){
+    for(var i=0;i<idListRaw.length;i++) {
+        const id = idListRaw[i].id;
+        const result = await db.collection("marketData").find({id: id}).toArray();
+        const currentItem = result[0];
 
-    var todayMidnight = new Date();
-    todayMidnight.setUTCHours(0,0,0,0);
+        var todayMidnight = new Date();
+        todayMidnight.setUTCHours(0, 0, 0, 0);
+        var twoDaysAgo = new Date();
+        twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+        twoDaysAgo.setUTCHours(0, 0, 0, 0);
 
-    var twoDaysAgo = new Date();
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-    twoDaysAgo.setUTCHours(0,0,0,0);
-
-    for(var i=0; i< result.length; i++) {
-        var currentItem = result[i];
         var dayArray = [];
 
-        for(var ii=0;ii<currentItem.fiveMin.length;ii++){
+        for (var ii = 0; ii < currentItem.fiveMin.length; ii++) {
             var itemDate = currentItem.fiveMin[ii].lastUpdate;
 
-            if(typeof itemDate !== "undefined"){
+            if (typeof itemDate !== "undefined") {
                 itemDate = new Date(itemDate);
-                itemDate.setUTCHours(0,0,0,0);
+                itemDate.setUTCHours(0, 0, 0, 0);
 
                 const constDate = itemDate.toISOString();
                 var objIndex = dayArray.findIndex((item => item.date === constDate));
 
-                if(objIndex !== -1 && constDate !== todayMidnight.toISOString()){
-                    dayArray[objIndex].count                    = dayArray[objIndex].count +1;
-                    dayArray[objIndex].buy_quantity_total       = dayArray[objIndex].buy_quantity_total  + currentItem.fiveMin[ii].buy_quantity;
-                    dayArray[objIndex].buy_price_total          = dayArray[objIndex].buy_price_total     + currentItem.fiveMin[ii].buy_price;
-                    dayArray[objIndex].sell_quantity_total      = dayArray[objIndex].sell_quantity_total + currentItem.fiveMin[ii].sell_quantity;
-                    dayArray[objIndex].sell_price_total         = dayArray[objIndex].sell_price_total    + currentItem.fiveMin[ii].sell_price;
+                if (objIndex !== -1 && constDate !== todayMidnight.toISOString()) {
+                    dayArray[objIndex].count = dayArray[objIndex].count + 1;
+                    dayArray[objIndex].buy_quantity_total = dayArray[objIndex].buy_quantity_total + currentItem.fiveMin[ii].buy_quantity;
+                    dayArray[objIndex].buy_price_total = dayArray[objIndex].buy_price_total + currentItem.fiveMin[ii].buy_price;
+                    dayArray[objIndex].sell_quantity_total = dayArray[objIndex].sell_quantity_total + currentItem.fiveMin[ii].sell_quantity;
+                    dayArray[objIndex].sell_price_total = dayArray[objIndex].sell_price_total + currentItem.fiveMin[ii].sell_price;
 
-                    dayArray[objIndex].buy_quantity_max         = (dayArray[objIndex].buy_quantity_max >= currentItem.fiveMin[ii].buy_quantity) ? dayArray[objIndex].buy_quantity_max : currentItem.fiveMin[ii].buy_quantity;
-                    dayArray[objIndex].buy_price_max            = (dayArray[objIndex].buy_price_max >= currentItem.fiveMin[ii].buy_price) ? dayArray[objIndex].buy_price_max : currentItem.fiveMin[ii].buy_price;
-                    dayArray[objIndex].sell_quantity_max        = (dayArray[objIndex].sell_quantity_max >= currentItem.fiveMin[ii].sell_quantity) ? dayArray[objIndex].sell_quantity_max : currentItem.fiveMin[ii].sell_quantity;
-                    dayArray[objIndex].sell_price_max           = (dayArray[objIndex].sell_price_max >= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_max : currentItem.fiveMin[ii].sell_price;
+                    dayArray[objIndex].buy_quantity_max = (dayArray[objIndex].buy_quantity_max >= currentItem.fiveMin[ii].buy_quantity) ? dayArray[objIndex].buy_quantity_max : currentItem.fiveMin[ii].buy_quantity;
+                    dayArray[objIndex].buy_price_max = (dayArray[objIndex].buy_price_max >= currentItem.fiveMin[ii].buy_price) ? dayArray[objIndex].buy_price_max : currentItem.fiveMin[ii].buy_price;
+                    dayArray[objIndex].sell_quantity_max = (dayArray[objIndex].sell_quantity_max >= currentItem.fiveMin[ii].sell_quantity) ? dayArray[objIndex].sell_quantity_max : currentItem.fiveMin[ii].sell_quantity;
+                    dayArray[objIndex].sell_price_max = (dayArray[objIndex].sell_price_max >= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_max : currentItem.fiveMin[ii].sell_price;
 
-                    dayArray[objIndex].buy_quantity_min         = (dayArray[objIndex].buy_quantity_min <= currentItem.fiveMin[ii].buy_quantity) ? dayArray[objIndex].buy_quantity_min : currentItem.fiveMin[ii].buy_quantity;
-                    dayArray[objIndex].buy_price_min            = (dayArray[objIndex].buy_price_min <= currentItem.fiveMin[ii].buy_price) ? dayArray[objIndex].buy_price_min : currentItem.fiveMin[ii].buy_price;
-                    dayArray[objIndex].sell_quantity_min        = (dayArray[objIndex].sell_quantity_min <= currentItem.fiveMin[ii].sell_quantity) ? dayArray[objIndex].sell_quantity_min : currentItem.fiveMin[ii].sell_quantity;
-                    dayArray[objIndex].sell_price_min           = (dayArray[objIndex].sell_price_min <= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_min : currentItem.fiveMin[ii].sell_price;
+                    dayArray[objIndex].buy_quantity_min = (dayArray[objIndex].buy_quantity_min <= currentItem.fiveMin[ii].buy_quantity) ? dayArray[objIndex].buy_quantity_min : currentItem.fiveMin[ii].buy_quantity;
+                    dayArray[objIndex].buy_price_min = (dayArray[objIndex].buy_price_min <= currentItem.fiveMin[ii].buy_price) ? dayArray[objIndex].buy_price_min : currentItem.fiveMin[ii].buy_price;
+                    dayArray[objIndex].sell_quantity_min = (dayArray[objIndex].sell_quantity_min <= currentItem.fiveMin[ii].sell_quantity) ? dayArray[objIndex].sell_quantity_min : currentItem.fiveMin[ii].sell_quantity;
+                    dayArray[objIndex].sell_price_min = (dayArray[objIndex].sell_price_min <= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_min : currentItem.fiveMin[ii].sell_price;
                 }
 
-                if(objIndex === -1 && constDate !== todayMidnight.toISOString()){
+                if (objIndex === -1 && constDate !== todayMidnight.toISOString()) {
                     var tmp = {};
-                    tmp.date                    = constDate;
-                   // tmp.deleteDate              = new Date(constDate);
-                    tmp.count                   = 1;
-                    tmp.buy_quantity_total      = currentItem.fiveMin[ii].buy_quantity;
-                    tmp.buy_price_total         = currentItem.fiveMin[ii].buy_price;
-                    tmp.sell_quantity_total     = currentItem.fiveMin[ii].sell_quantity;
-                    tmp.sell_price_total        = currentItem.fiveMin[ii].sell_price;
+                    tmp.date = constDate;
+                    // tmp.deleteDate              = new Date(constDate);
+                    tmp.count = 1;
+                    tmp.buy_quantity_total = currentItem.fiveMin[ii].buy_quantity;
+                    tmp.buy_price_total = currentItem.fiveMin[ii].buy_price;
+                    tmp.sell_quantity_total = currentItem.fiveMin[ii].sell_quantity;
+                    tmp.sell_price_total = currentItem.fiveMin[ii].sell_price;
 
-                    tmp.buy_quantity_max        = currentItem.fiveMin[ii].buy_quantity;
-                    tmp.buy_price_max           = currentItem.fiveMin[ii].buy_price;
-                    tmp.sell_quantity_max       = currentItem.fiveMin[ii].sell_quantity;
-                    tmp.sell_price_max          = currentItem.fiveMin[ii].sell_price;
+                    tmp.buy_quantity_max = currentItem.fiveMin[ii].buy_quantity;
+                    tmp.buy_price_max = currentItem.fiveMin[ii].buy_price;
+                    tmp.sell_quantity_max = currentItem.fiveMin[ii].sell_quantity;
+                    tmp.sell_price_max = currentItem.fiveMin[ii].sell_price;
 
-                    tmp.buy_quantity_min        = currentItem.fiveMin[ii].buy_quantity;
-                    tmp.buy_price_min           = currentItem.fiveMin[ii].buy_price;
-                    tmp.sell_quantity_min       = currentItem.fiveMin[ii].sell_quantity;
-                    tmp.sell_price_min          = currentItem.fiveMin[ii].sell_price;
+                    tmp.buy_quantity_min = currentItem.fiveMin[ii].buy_quantity;
+                    tmp.buy_price_min = currentItem.fiveMin[ii].buy_price;
+                    tmp.sell_quantity_min = currentItem.fiveMin[ii].sell_quantity;
+                    tmp.sell_price_min = currentItem.fiveMin[ii].sell_price;
 
                     dayArray.push(tmp);
                 }
             }
         }
 
-        if(dayArray.length >0) {
+        if (dayArray.length > 0) {
             var updateParameter = {
                 updateOne:
                     {
                         "filter": {"id": currentItem.id - 0},
                         "update": {
-                            $setOnInsert: {id:currentItem.id - 0},
+                            $setOnInsert: {id: currentItem.id - 0},
                             $addToSet: {days: {$each: dayArray}}
                         },
                         "upsert": true
@@ -104,7 +106,7 @@ mongodb.connect(config.db.uri, async (err, db) => {
                 {
                     "filter": {"id": currentItem.id - 0},
                     "update": {
-                        $pull: { fiveMin: { deleteDate: { $lte: Date.parse(twoDaysAgo) } } }
+                        $pull: {fiveMin: {deleteDate: {$lte: Date.parse(twoDaysAgo)}}}
                     },
                     "upsert": true
                 }
