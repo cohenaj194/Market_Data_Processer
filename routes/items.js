@@ -67,27 +67,29 @@ module.exports = function(ctx) {
 		if(typeof req.query.filter !== "undefined"){
             filter = {};
 			var filterQuery = req.query.filter;
-			if(filterQuery.length>= 3) {
+			if(filterQuery.length>= 3 && filterQuery.indexOf(":") !== -1) {
                 var splitFilter = filterQuery.split(',');
                 var fieldObject = {};
                 if (typeof splitFilter === 'object') {
                     for (i = 0; i < splitFilter.length; i++) {
-                        var field = splitFilter[i];
-                        var c = field.split(':');
-                        var searchTerm = c[1];
+                    	if(splitFilter[i].length >= 3) {
+                            var field = splitFilter[i];
+                            var c = field.split(':');
+                            var searchTerm = c[1];
 
-                        if (searchTerm === "TRUE" || field === "FALSE") {
-                            if (searchTerm === "TRUE") {
-                                searchTerm = true;
-                            }
-                            if (searchTerm === "FALSE") {
-                                searchTerm = false;
-                            }
-                        } else {
-                            searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
+                            if (searchTerm === "TRUE" || field === "FALSE") {
+                                if (searchTerm === "TRUE") {
+                                    searchTerm = true;
+                                }
+                                if (searchTerm === "FALSE") {
+                                    searchTerm = false;
+                                }
+                            } else {
+                                searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
 
+                            }
+                            fieldObject[c[0]] = searchTerm;
                         }
-                        fieldObject[c[0]] = searchTerm;
                     }
                 }
                 filter = fieldObject;
