@@ -76,6 +76,7 @@ server.listen(config.port, () => {
 		db.collection("recipeInfo").createIndex( { "id": 1 } );
 
         db.collection("marketData").createIndex( { "id": 1 } );
+        db.collection("marketDataArchive").createIndex( { "id": 1 } );
 		
 		logger.log("info",
             '%s v%s ready to accept connections on port %s in %s environment.',

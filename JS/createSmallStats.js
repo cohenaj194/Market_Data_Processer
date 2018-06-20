@@ -27,14 +27,20 @@ mongodb.connect(config.db.uri, async (err, db) => {
         const id = idListRaw[i].id;
         const itemDaily = await db.collection("marketData").find({id:id}).toArray();
         if(typeof itemDaily[0] !== "undefined") {
-            const dataSnapshots = itemDaily[0].fiveMin;
+            var dataSnapshots = itemDaily[0].fiveMin;
             var data = {
                 id: id,
                 day_buy: [],
                 day_sell: [],
                 day_buy_quantity: [],
                 day_sell_quantity: [],
+                sell_velocity:0,
+                buy_velocity:0
             };
+
+            dataSnapshots.sort(function (a, b) {
+                return a.deleteDate - b.deleteDate;
+            });
 
             for (ii = 0; ii < dataSnapshots.length; ii++) {
                 const infoDate = dataSnapshots[ii].deleteDate;
@@ -43,6 +49,16 @@ mongodb.connect(config.db.uri, async (err, db) => {
                     data.day_sell.push(dataSnapshots[ii].sell_price);
                     data.day_buy_quantity.push(dataSnapshots[ii].buy_quantity);
                     data.day_sell_quantity.push(dataSnapshots[ii].sell_quantity);
+
+                    if(typeof dataSnapshots[ii-1] !== "undefined") {
+                        if (dataSnapshots[ii].sell_quantity < dataSnapshots[ii - 1].sell_quantity) {
+                            data.sell_velocity = data.sell_velocity + (dataSnapshots[ii - 1].sell_quantity - dataSnapshots[ii].sell_quantity)
+                        }
+                        if (dataSnapshots[ii].buy_quantity < dataSnapshots[ii - 1].buy_quantity) {
+                            data.buy_velocity = data.buy_velocity + (dataSnapshots[ii - 1].buy_quantity - dataSnapshots[ii].buy_quantity)
+                        }
+                    }
+
                 }
             }
 
