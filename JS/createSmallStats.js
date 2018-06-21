@@ -6,12 +6,13 @@ const   StatsArray  = require('stats-array');
 
 console.log("info","Days: Current - Start");
 
-mongodb.connect(config.db.uri, async (err, db) => {
+mongodb.connect(config.db.uri, async (err, client) => {
 
     if (err) {
         logger.log("error", 'An error occurred while attempting to connect to MongoDB', err);
         process.exit(1)
     }
+    const db = client.db(config.db.database);
     const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1}).sort({id:1}).toArray();
 
     var now =  Date.parse(new Date());
