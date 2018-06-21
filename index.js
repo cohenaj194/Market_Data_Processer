@@ -57,15 +57,15 @@ server.use(restify.plugins.fullResponse());
 /**
  * Lift Server, Connect to DB & Require Route File
  */
-server.listen(config.port, () => {
-    // establish connection to mongodb atlas
-    mongodb.connect(config.db.uri, (err, db) => {
 
+server.listen(config.port, () => {
+    mongodb.connect(config.db.uri, (err, client) => {
         if (err) {
             logger.log("error", 'An error occurred while attempting to connect to MongoDB', err);
             process.exit(1)
         }
-		
+        const db = client.db(config.db.database);
+
 		// Creates teh indexes to speed up all db operations
 		db.collection("allInfo").createIndex( { "id": 1 } );   
 		db.collection("allInfo").createIndex( { "lastHourlyUpdate": 1 } ); 
@@ -85,11 +85,8 @@ server.listen(config.port, () => {
             config.port,
             config.env
         );
-		
-		
 
         require('./routeController.js')({ db, server, ObjectId, logger, ga})
-
     })
 
 });

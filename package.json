@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "json2csv": "^3.11.5",
-    "mongodb": "^2.2.33",
+    "mongodb": "^3.0.10",
     "npm": "^5.7.1",
     "request": "^2.83.0",
     "restify": "^6.3.4",

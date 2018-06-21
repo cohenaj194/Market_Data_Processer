@@ -16,9 +16,9 @@ const dbUser		= data.dbUser
 const dbPass		= data.dbPass
 
 if(dbUser == "" || dbPass == "" ){
-	var dbURL = 'mongodb://'+dbLocation+':'+dbPort+'/' + db
+	var dbURL = 'mongodb://'+dbLocation+':'+dbPort
 }else{
-	var dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort+'/' + db
+	var dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort
 }
 
 
@@ -31,5 +31,6 @@ module.exports = {
 	ga: ga,
     db: {
         uri: dbURL,
+        database:db
     }
 }
