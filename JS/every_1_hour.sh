@@ -15,3 +15,8 @@ node getRecipeGoogleSheets.js
 
 echo "Set: DailyStats"
 node createSmallStats.js
+
+wait
+node compress5MinToDay.js
+wait
+node createOverallStats.js
