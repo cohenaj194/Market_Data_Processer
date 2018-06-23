@@ -39,7 +39,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
 
         const id = sortedIDs[i].id;
         const itemDaily = await db.collection("marketData").find({id:id}).toArray();
-        if(typeof itemDaily[0] !== "undefined") {
+        if(typeof itemDaily[0] !== "undefined" && typeof itemDaily[0].fiveMin !== "undefined") {
             var dataSnapshots = itemDaily[0].fiveMin;
             var data = {
                 id: id,
