@@ -2,7 +2,6 @@ console.time("Info Days");
 
 const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
-const   StatsArray  = require('stats-array');
 
 console.log("info","Days: Current - Start");
 
@@ -13,19 +12,31 @@ mongodb.connect(config.db.uri, async (err, client) => {
         process.exit(1)
     }
     const db = client.db(config.db.database);
-    const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1}).sort({id:1}).toArray();
+    const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastSmallUpdate:1}).sort({id:1}).toArray();
 
     var now =  Date.parse(new Date());
     var oneDayAgo = new Date();
     oneDayAgo.setDate(oneDayAgo.getDate() - 1);
     oneDayAgo = Date.parse(oneDayAgo.toISOString());
 
+    var sortedIDs = idListRaw.sort(function(a, b) {
+        var nameA = a.lastSmallUpdate;
+        var nameB = b.lastSmallUpdate;
+        if (nameA < nameB) {
+            return -1;
+        }
+        if (nameA > nameB) {
+            return 1;
+        }
+        return 0;
+    });
 
     var updateArray = [];
     //for(var i=0;i<1;i++){
-    for(var i=0;i<idListRaw.length;i++){
+    for(var i=0;i<(sortedIDs.length/24);i++){
+       // console.log(i + "/"+(sortedIDs.length/24))
 
-        const id = idListRaw[i].id;
+        const id = sortedIDs[i].id;
         const itemDaily = await db.collection("marketData").find({id:id}).toArray();
         if(typeof itemDaily[0] !== "undefined") {
             var dataSnapshots = itemDaily[0].fiveMin;
@@ -82,7 +93,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
             data.day_sell_quantity_max = data.day_sell_quantity.max();
             data.day_sell_quantity_avg = data.day_sell_quantity.mean();
             data.day_sell_quantity_stdev = data.day_sell_quantity.stdDeviation();
-
+            data.lastSmallUpdate = new Date().toISOString();
 
             delete data.day_buy;
             delete data.day_sell;
@@ -99,8 +110,6 @@ mongodb.connect(config.db.uri, async (err, client) => {
                     }
             };
             updateArray.push(updateParameter);
-
-
         }
     }
 
@@ -110,13 +119,9 @@ mongodb.connect(config.db.uri, async (err, client) => {
         .then(() => timerEnd())
         .catch((err) => {console.log("error","addCurrentPrices: "+err); timerEnd()});
 
-
-    //timerEnd()
-
-
     function timerEnd(){
         console.timeEnd("Info Days");
-        db.close();
+        client.close();
     }
 });
 
