@@ -2,6 +2,7 @@ console.time("Info Days");
 
 const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
+const   StatsArray  = require('stats-array');
 
 console.log("info","Days: Current - Start");
 
