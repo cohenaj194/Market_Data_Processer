@@ -10,7 +10,7 @@
   "author": "Silveress Golden",
   "license": "MIT",
   "scripts": {
-    "start": "nodemon index.js",
+    "start": "nodemon Gw2_API.js",
     "startDBWindowsDev": "C:/Programs/MongoDB/Server/3.4/bin/mongod.exe --dbpath C:/Dev/BnS/db",
     "startDBWindows": "C:/Program Files/MongoDB/Server/3.4/bin/mongod.exe",
     "firstRun": "npm install && start cmd.exe @cmd /k \"npm run startDBWindows\"  && start cmd.exe @cmd /k \"nodemon index.js\"  && npm run firstSetUp && npm run firstScript",
