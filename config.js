@@ -3,22 +3,21 @@ const packageData 	= require("./package.json");
 
 const name 			= packageData.name
 const version 		= packageData.version
-const port 			= data.port
-const https 		= data.https
-const enviroment 	= data.env
+const port 			= data.port;
+const https 		= data.https;
+const enviroment 	= data.env;
 
-const ga 			= data.ga
+const ga 			= data.ga;
 
-const db 			= data.db
-const dbPort 		= data.dbPort
-const dbLocation	= data.dbLocation
-const dbUser		= data.dbUser
-const dbPass		= data.dbPass
+const db 			= data.db;
+const dbPort 		= data.dbPort;
+const dbLocation	= data.dbLocation;
+const dbUser		= data.dbUser;
+const dbPass		= data.dbPass;
 
-if(dbUser == "" || dbPass == "" ){
-	var dbURL = 'mongodb://'+dbLocation+':'+dbPort
-}else{
-	var dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort
+let dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort;
+if(dbUser === "" || dbPass === "" ){
+	dbURL = 'mongodb://'+dbLocation+':'+dbPort;
 }
 
 
@@ -33,4 +32,4 @@ module.exports = {
         uri: dbURL,
         database:db
     }
-}
+};
