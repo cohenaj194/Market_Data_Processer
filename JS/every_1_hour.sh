@@ -13,10 +13,10 @@ node getRecipeAPI.js
 echo "Get: From Spreadsheet"
 node getRecipeGoogleSheets.js
 
-echo "Set: DailyStats"
-node createSmallStats.js
+#echo "Set: DailyStats"
+#node createSmallStats.js
 
 #wait
-#node compress5MinToDay.js
+#node processingController.js
 #wait
 #node createOverallStats.js
