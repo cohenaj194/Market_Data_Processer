@@ -1,58 +1,64 @@
-console.time("Info Days");
+let startTimer = Date.now();
 
 const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
+const	logger  	= require('../logger');
 
-console.log("info","Days: Current - Start");
+let todayMidnight = new Date();
+todayMidnight.setUTCHours(0, 0, 0, 0);
+let twoDaysAgo = new Date();
+twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+twoDaysAgo.setUTCHours(0, 0, 0, 0);
 
 mongodb.connect(config.db.uri, async (err, client) => {
 
     if (err) {
-        logger.log("error", 'An error occurred while attempting to connect to MongoDB', err);
+        logger.bulkLogger("error", 'An error occurred while attempting to connect to MongoDB: ' + err);
         process.exit(1)
     }
     const db = client.db(config.db.database);
-    const idListRaw =  await db.collection("allInfo").find({marketable:true})
-        .project({id:1,lastStatsUpdate:1})
-        .toArray();
+    const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
 
-    var todayMidnight = new Date();
-    todayMidnight.setUTCHours(0, 0, 0, 0);
-    var twoDaysAgo = new Date();
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-    twoDaysAgo.setUTCHours(0, 0, 0, 0);
+    let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
 
-    var sortedIDs = idListRaw.sort(function(a, b) {
-        var nameA = a.lastStatsUpdate;
-        var nameB = b.lastStatsUpdate;
-        if (nameA < nameB) {
-            return -1;
-        }
-        if (nameA > nameB) {
-            return 1;
-        }
-        return 0;
-    });
+    await compression(client,db, sortedIDs);
+    await cleanup(client, db, sortedIDs);
 
-    for(var i=0;i<(sortedIDs.length/24);i++) {
+    timerEnd(client);
+});
+
+function timerEnd(client){
+    logger.bulkLogger("info", "Days: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    client.close();
+}
+
+async function compression(client, db, sortedIDs) {
+    for (let i = 0; i < Math.floor(sortedIDs.length / 288); i++) {
+        //logger.bulkLogger("info",i + "/" + Math.floor(sortedIDs.length / 288));
         const id = sortedIDs[i].id;
 
-        db.collection("allInfo").update({id: id},{ $set: { lastStatsUpdate: new Date().toISOString() } },{upsert: true});
+        db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {
+            logger.bulkLogger("error", err)
+        });
 
-        const result = await db.collection("marketData").find({id: id}).toArray();
-        if(result.length > 0){
+        const result = await
+        db.collection("marketData").find({id: id}).project({_id: 0, fiveMin: 1, id: 1}).toArray().catch((err) => {
+            logger.bulkLogger("error", err)
+        });
+
+        if (result.length > 0) {
             const currentItem = result[0];
-            var dayArray = [];
+            let dayArray = [];
 
-            for (var ii = 0; ii < currentItem.fiveMin.length; ii++) {
-                var itemDate = currentItem.fiveMin[ii].lastUpdate;
+            for (let ii = 0; ii < currentItem.fiveMin.length; ii++) {
+                let itemDate = currentItem.fiveMin[ii].lastUpdate;
 
                 if (typeof itemDate !== "undefined") {
                     itemDate = new Date(itemDate);
                     itemDate.setUTCHours(0, 0, 0, 0);
 
                     const constDate = itemDate.toISOString();
-                    var objIndex = dayArray.findIndex((item => item.date === constDate));
+                    let objIndex = dayArray.findIndex((item => item.date === constDate));
 
                     if (objIndex !== -1 && constDate !== todayMidnight.toISOString()) {
                         dayArray[objIndex].count = dayArray[objIndex].count + 1;
@@ -72,20 +78,19 @@ mongodb.connect(config.db.uri, async (err, client) => {
                         dayArray[objIndex].sell_price_min = (dayArray[objIndex].sell_price_min <= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_min : currentItem.fiveMin[ii].sell_price;
 
 
-                        if(currentItem.fiveMin[ii].sell_quantity < currentItem.fiveMin[ii-1].sell_quantity){
-                            dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (currentItem.fiveMin[ii-1].sell_quantity - currentItem.fiveMin[ii].sell_quantity)
+                        if (currentItem.fiveMin[ii].sell_quantity < currentItem.fiveMin[ii - 1].sell_quantity) {
+                            dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (currentItem.fiveMin[ii - 1].sell_quantity - currentItem.fiveMin[ii].sell_quantity)
                         }
-                        if(currentItem.fiveMin[ii].buy_quantity < currentItem.fiveMin[ii-1].buy_quantity){
-                            dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (currentItem.fiveMin[ii-1].buy_quantity - currentItem.fiveMin[ii].buy_quantity)
+                        if (currentItem.fiveMin[ii].buy_quantity < currentItem.fiveMin[ii - 1].buy_quantity) {
+                            dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (currentItem.fiveMin[ii - 1].buy_quantity - currentItem.fiveMin[ii].buy_quantity)
                         }
 
                     }
 
                     if (objIndex === -1 && constDate !== todayMidnight.toISOString()) {
-                        var tmp = {};
+                        let tmp = {};
                         tmp.id = id;
                         tmp.date = constDate;
-                        // tmp.deleteDate              = new Date(constDate);
                         tmp.count = 1;
                         tmp.buy_quantity_total = currentItem.fiveMin[ii].buy_quantity;
                         tmp.buy_price_total = currentItem.fiveMin[ii].buy_price;
@@ -111,25 +116,45 @@ mongodb.connect(config.db.uri, async (err, client) => {
             }
 
             if (dayArray.length > 0) {
-                db.collection("marketDataArchive").update(
-                    {id:id},
-                    {
-                        $setOnInsert: {id: id},
-                        $addToSet: {days: {$each: dayArray}}
-                     },
-                    {upsert: true}
+                db.collection("marketDataArchive")
+                    .update(
+                        {id: id},
+                        {
+                            $setOnInsert: {id: id},
+                            $addToSet: {days: {$each: dayArray}}
+                        },
+                        {upsert: true}
                     )
-                    .catch((err)=>{console.log("error",err); timerEnd();}) ;
-                }
+                    .catch((err) => {
+                        logger.bulkLogger("error", err);
+                        timerEnd(client);
+                    });
             }
         }
-
-    timerEnd();
-    function timerEnd(){
-        console.timeEnd("Info Days");
-        client.close();
     }
-});
+}
 
+async function cleanup (client, db, sortedIDs) {
+    let marketDataArrayDeletion = [];
+    for (let i = 0; i < Math.floor(sortedIDs.length / 288); i++) {
+        const id = sortedIDs[i].id;
 
+        let updateParameter3 = {
+            updateOne:
+                {
+                    "filter": {"id": id - 0},
+                    "update": {
+                        $pull: {fiveMin: {deleteDate: {$lte: Date.parse(twoDaysAgo)}}}
+                    },
+                    "upsert": true
+                }
+        };
+        marketDataArrayDeletion.push(updateParameter3);
+    }
 
+    await db.collection("marketData").bulkWrite(marketDataArrayDeletion, {ordered: false})
+        .catch((err) => {
+            logger.bulkLogger("error", "deleteCurrentPrices: " + err);
+            timerEnd(client);
+        });
+}

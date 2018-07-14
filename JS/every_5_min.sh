@@ -18,3 +18,7 @@ node getItemUpgrade.js
 wait
 echo "Get: Prices"
 node getPrice.js
+
+wait
+echo "Process: Days rolling processing"
+node compress5MinToDay.js
