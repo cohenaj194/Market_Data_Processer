@@ -6,3 +6,4 @@
 # Files to ignore
 data.json
 test.*
+package-lock.json
