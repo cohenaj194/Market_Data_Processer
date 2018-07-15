@@ -28,9 +28,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
 
     await compression(client,db, sortedIDs, divider);
     await cleanup(client, db, sortedIDs, divider);
-    console.log("before small stats");
     await smallStats (client, db, sortedIDs, divider);
-    console.log("after small stats");
     await createOverallStats (client, db, sortedIDs, divider);
 
     timerEnd(client);
