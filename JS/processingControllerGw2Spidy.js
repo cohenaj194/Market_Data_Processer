@@ -40,6 +40,7 @@ function timerEnd(client){
 }
 
 async function compression(client, db, sortedIDs, divider) {
+    //for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
         const id = sortedIDs[i].id;
         //logger.bulkLogger("info",i + "/" + Math.floor(sortedIDs.length / divider));
