@@ -1,5 +1,6 @@
 const json2csv 	= require('json2csv');
 const custom 	= require("silveress_custom");
+const customExtra = require("silveress_custom/silveress_custom_extra");
 const data 		= require("../data.json");
 const key 		= data.key;
 
@@ -10,7 +11,7 @@ module.exports = function(ctx) {
     const ga		= ctx.ga;
 	
 	server.get('/gw2/v1/items/csv', (req, res, next) => {
-		if(req.header("auth") !== key){custom.sendPageview(req, ga)}
+		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
 		const fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
 		const decimal = req.query.decimal || ".";
 
@@ -50,7 +51,7 @@ module.exports = function(ctx) {
     });
 	
 	server.get('/gw2/v1/items/json', (req, res, next) => {
-		if(req.header("auth") !== key){custom.sendPageview(req, ga)}
+		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
 		const beautify  = req.query.beautify 	|| "human";
         const fields 	= req.query.fields 		|| "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
         const fieldsArray = fields.split(",");
@@ -113,7 +114,7 @@ module.exports = function(ctx) {
 		let	id  = req.query.id || 24;
 		
 		if(sorting === "base"){
-			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			if(req.header("auth") !== key){res.send(500, "Access denied");customExtra.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo")
 			.find({})
 			.project({ _id: 0})
@@ -122,7 +123,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "all"){
-			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			if(req.header("auth") !== key){res.send(500, "Access denied");customExtra.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.project({ _id: 0,lastCustomUpdate:0})
@@ -133,7 +134,7 @@ module.exports = function(ctx) {
 		}
 		if(sorting === "base2"){
 			id= id-0;
-			//if(req.header("auth") != key){res.send(500, "Access denied");custom.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			//if(req.header("auth") != key){res.send(500, "Access denied");sendPageview.sendPageview(req);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("baseInfo2")
 			.find({id:id})
 			.project({ _id: 0})
@@ -142,7 +143,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "refreshstats"){
-			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			if(req.header("auth") !== key){res.send(500, "Access denied");customExtra.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastUpdate:1})
@@ -152,7 +153,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "refreshstats2"){
-			if(req.header("auth") !== key){res.send(500, "Access denied");custom.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
+			if(req.header("auth") !== key){res.send(500, "Access denied");customExtra.sendPageview(req, ga);logger.log("warn","Unauth Access: " + req.headers["x-forwarded-for"]);return next()}
 			db.collection("allInfo")
 			.find({})
 			.sort({lastUpdate:1})
@@ -164,7 +165,7 @@ module.exports = function(ctx) {
     });
 
     server.get('/gw2/v1/items/keys', async(req, res) => {
-        if(req.header("auth") !== key){custom.sendPageview(req, ga)}
+        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
         const keysOutput = await db.collection("allInfo")
             .find({})
 			.limit(1000)

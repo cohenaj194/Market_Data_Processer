@@ -1,6 +1,7 @@
 const json2csv 	= require('json2csv');
 const data 		= require("../data.json");
 const custom 	= require("silveress_custom");
+const customExtra 	= require("silveress_custom/silveress_custom_extra");
 const key 		= data.key;
 
 module.exports = function(ctx) {
@@ -92,7 +93,7 @@ module.exports = function(ctx) {
 	
 	
 	server.get('/gw2/v1/recipes/csv', (req, res, next) => {
-		if(req.header("auth") !== key){custom.sendPageview(req, ga)}
+		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
 		var fields = "";
 		if(typeof req.query.fields !== "undefined"){
 			fields  = req.query.fields.split(",")
@@ -115,7 +116,7 @@ module.exports = function(ctx) {
     });
 	
 	server.get('/gw2/v1/recipes/json', (req, res, next) => {
-		if(req.header("auth") !== key){custom.sendPageview(req, ga)}
+		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
 		
 		let	beautify  = req.query.beautify || "human";
 		
