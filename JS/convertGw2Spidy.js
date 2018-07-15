@@ -26,7 +26,7 @@ mongodb.connect(config.db.uri, async(err, client) => {
     let ids0 = await mySqlConnection.query('SELECT  `data_id` FROM `gw2spidy`.`item` WHERE tp_name <> ""').then(([rows, fields]) => {
         return rows;
     }).catch((err) => {
-        errorHandler(err, connection)
+        errorHandler(err, mySqlConnection)
     });
 
     let ids = [];
@@ -34,6 +34,34 @@ mongodb.connect(config.db.uri, async(err, client) => {
     for (let i = 0; i < ids0.length; i++) {
         ids.push(ids0[i].data_id)
     }
+
+
+    let updateArray = [];
+    for(let i=0;i<ids.length;i++){
+        let updateParameter = {
+            updateOne :
+                {
+                    "filter" : { "id" : ids[i] -0 },
+                    "update" : {
+                        $set: {id:ids[i] -0},
+                        $setOnInsert: {
+                            firstAdded: new Date().toISOString(),
+                            lastUpdate: new Date().toISOString(),
+                            lastHourlyUpdate:new Date(1).toISOString(),
+                            lastStatsUpdate:new Date(1).toISOString()
+
+                        }
+                    },
+                    "upsert" : true
+                }
+        };
+        updateArray.push(updateParameter)
+    }
+
+    await db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+        .then(() => console.log("info","IDs: Update - End"))
+        .catch(err => console.log("error","IDs: "+err));
+
 
     //let ids = [19721];
 
