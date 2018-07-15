@@ -41,15 +41,10 @@ function timerEnd(client){
 
 async function compression(client, db, sortedIDs, divider) {
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
-        //logger.bulkLogger("info",i + "/" + Math.floor(sortedIDs.length / 288));
+        //logger.bulkLogger("info",i + "/" + Math.floor(sortedIDs.length / divider));
         const id = sortedIDs[i].id;
 
-        db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {
-            logger.bulkLogger("error", err)
-        });
-
-        const result = await
-        db.collection("marketData").find({id: id}).project({_id: 0, fiveMin: 1, id: 1}).toArray().catch((err) => {
+        const result = await db.collection("marketData").find({id: id}).project({_id: 0, fiveMin: 1, id: 1}).toArray().catch((err) => {
             logger.bulkLogger("error", err)
         });
 
@@ -137,6 +132,10 @@ async function compression(client, db, sortedIDs, divider) {
                         timerEnd(client);
                     });
             }
+
+            db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {
+                logger.bulkLogger("error", err)
+            });
         }
     }
 }
