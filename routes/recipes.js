@@ -1,7 +1,6 @@
 const json2csv 	= require('json2csv');
 const data 		= require("../data.json");
 const custom 	= require("silveress_custom");
-const customFunctions 	= require("silveress_custom/Compact/silveress_custom_compact");
 const key 		= data.key;
 
 module.exports = function(ctx) {
@@ -52,7 +51,7 @@ module.exports = function(ctx) {
 			.project({ _id: 0,id:1,createdBy:1})
 			.sort({id:1})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
 
 		next()
@@ -125,7 +124,7 @@ module.exports = function(ctx) {
 			.project({ _id: 0})
 			.sort({id:1})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
 		
         next()

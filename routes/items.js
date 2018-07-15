@@ -1,6 +1,5 @@
 const json2csv 	= require('json2csv');
 const custom 	= require("silveress_custom");
-const customFunctions 	= require("silveress_custom/Compact/silveress_custom_compact");
 const data 		= require("../data.json");
 const key 		= data.key;
 
@@ -101,7 +100,7 @@ module.exports = function(ctx) {
 			.project(projection)
 			.sort({id:1})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
 		
         next()
@@ -119,7 +118,7 @@ module.exports = function(ctx) {
 			.find({})
 			.project({ _id: 0})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "all"){
@@ -129,7 +128,7 @@ module.exports = function(ctx) {
 			.project({ _id: 0,lastCustomUpdate:0})
 			.sort({id:1})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "base2"){
@@ -139,7 +138,7 @@ module.exports = function(ctx) {
 			.find({id:id})
 			.project({ _id: 0})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "refreshstats"){
@@ -149,7 +148,7 @@ module.exports = function(ctx) {
 			.sort({lastUpdate:1})
 			.project({ _id: 0})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err))
 		}
 		if(sorting === "refreshstats2"){
@@ -159,7 +158,7 @@ module.exports = function(ctx) {
 			.sort({lastUpdate:1})
 			.project({ _id: 0, id:1, name:1,lastHourlyUpdate:1,lastStatsUpdate:1,statID:1,statName:1,upgrade1:1,upgradeName:1})
 			.toArray()
-			.then(result => res.sendRaw(200, customFunctions.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
 		}
     });
@@ -182,6 +181,6 @@ module.exports = function(ctx) {
 				}
 			}
 		}
-        res.sendRaw(200, customFunctions.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
+        res.sendRaw(200, custom.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
 	});
 };
