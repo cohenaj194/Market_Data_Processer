@@ -3,7 +3,6 @@ const custom 	= require("silveress_custom");
 module.exports = function(ctx) {
     const db     	= ctx.db;
     const server 	= ctx.server;
-    const ga 		= ctx.ga;
 
     // Returns Name, ID and the img link
     server.get('/gw2/v1/status', (req, res, next) => {
