@@ -4,4 +4,5 @@ module.exports = function(ctx) {
 	require('./routes/items.js')(ctx);
     require('./routes/recipes.js')(ctx);
     require('./routes/inflation.js')(ctx);
+    require('./routes/status.js')(ctx);
 };
