@@ -9,7 +9,7 @@ module.exports = function(ctx) {
 	const logger 	= ctx.logger;
     const ga		= ctx.ga;
 	
-	server.get('/gw2/v1/inflation', (req, res, next) => {
+	server.get('/gw2/v1/history', (req, res, next) => {
 		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
 		let ids0        = req.query.ids         || "";
         let	beautify    = req.query.beautify    || "human";
