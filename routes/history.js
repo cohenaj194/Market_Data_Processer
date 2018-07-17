@@ -33,14 +33,11 @@ module.exports = function(ctx) {
                 _id:0,
                 id:1,
                 "days.date":1,
-                "days.buy_quantity_max":1,
-                "days.buy_price_max":1,
-                "days.sell_quantity_max":1,
-                "days.sell_price_max":1,
-                "days.buy_quantity_min":1,
-                "days.buy_price_min":1,
-                "days.sell_quantity_min":1,
-                "days.sell_price_min":1})
+                "days.count":1,
+                "days.buy_quantity_total":1,
+                "days.buy_price_total":1,
+                "days.sell_quantity_total":1,
+                "days.sell_price_total":1})
             .toArray()
             .then((result)=>{
                 res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"})
