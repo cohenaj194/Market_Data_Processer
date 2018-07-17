@@ -38,8 +38,8 @@ module.exports = function(ctx) {
                 "days.buy_price_total":1,
                 "days.sell_quantity_total":1,
                 "days.sell_price_total":1,
-                "sell_velocity":1,
-                "buy_velocity":1})
+                "days.sell_velocity":1,
+                "days.buy_velocity":1})
             .toArray()
             .then((result)=>{
                 res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"})
