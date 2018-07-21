@@ -44,6 +44,10 @@ mongodb.connect(config.db.uri, async (err, client) => {
                     tmp.colour = "989898"
                 }
                 tmp.id = tmp.id -0;
+
+                tmp.label = {text:tmp.name};
+                delete tmp.name;
+
                 try{
                     tmp.to =  new Date(tmp.to).getTime();
                     tmp.from =  new Date(tmp.from).getTime();
