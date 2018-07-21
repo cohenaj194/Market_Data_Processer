@@ -41,7 +41,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
                     tmp[fields[j].toLowerCase()] = requestData.values[i][j];
                 }
                 if(typeof tmp.colour === "undefined"){
-                    tmp.colour = "989898"
+                    tmp.colour = "#bfbfbf"
                 }
                 tmp.id = tmp.id -0;
 
