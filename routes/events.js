@@ -1,0 +1,26 @@
+const json2csv 	= require('json2csv');
+const custom 	= require("silveress_custom");
+const customExtra = require("silveress_custom/silveress_custom_extra");
+const data 		= require("../data.json");
+const key 		= data.key;
+
+module.exports = function(ctx) {
+	const db     	= ctx.db;
+    const server 	= ctx.server;
+    const ga		= ctx.ga;
+
+	server.get('/gw2/v1/events', (req, res, next) => {
+		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
+		const beautify  = req.query.beautify 	|| "human";
+		
+		db.collection("dateRanges")
+			.find({})
+			.sort({id:1})
+			.project({_id:0, id:0})
+			.toArray()
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .catch(err => res.send(500, err));
+		
+        next()
+    });
+};

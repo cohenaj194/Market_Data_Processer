@@ -5,4 +5,5 @@ module.exports = function(ctx) {
     require('./routes/recipes.js')(ctx);
     require('./routes/history.js')(ctx);
     require('./routes/status.js')(ctx);
+    require('./routes/events')(ctx);
 };
