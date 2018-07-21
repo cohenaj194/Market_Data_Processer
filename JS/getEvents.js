@@ -45,8 +45,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
                 }
                 tmp.id = tmp.id -0;
 
-                tmp.label = {text:tmp.name};
-                delete tmp.name;
+                tmp.name;
 
                 try{
                     tmp.to =  new Date(tmp.to).getTime();
