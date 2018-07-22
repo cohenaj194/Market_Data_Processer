@@ -15,20 +15,53 @@ module.exports = function(ctx) {
 		const fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
 		const decimal = req.query.decimal || ".";
 
+        let filter = {marketable:true};
+        if(typeof req.query.filter !== "undefined"){
+            filter = {};
+            let filterQuery = req.query.filter;
+            if(filterQuery.length>= 3 && filterQuery.indexOf(":") !== -1) {
+                let splitFilter = filterQuery.split(',');
+                let fieldObject = {};
+                if (typeof splitFilter === 'object') {
+                    for (let i = 0; i < splitFilter.length; i++) {
+                        if(splitFilter[i].length >= 3) {
+                            let field = splitFilter[i];
+                            let c = field.split(':');
+                            let searchTerm = c[1];
+
+                            if (searchTerm === "TRUE" || field === "FALSE") {
+                                if (searchTerm === "TRUE") {
+                                    searchTerm = true;
+                                }
+                                if (searchTerm === "FALSE") {
+                                    searchTerm = false;
+                                }
+                            } else {
+                                searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
+
+                            }
+                            fieldObject[c[0]] = searchTerm;
+                        }
+                    }
+                }
+                filter = fieldObject;
+            }
+        }
+
+
 		db.collection("allInfo")
-			.find({})
+			.find(filter)
 			.sort({id:1})
 			.project({ _id: 0})
 			.toArray()
 			.then(function (json){
 				try {
 					if(decimal !== "."){
-						var convertedArray = [];
-						for(i=0;i<json.length;i++){
-							var jsonString = JSON.stringify(json[i]);
+						let convertedArray = [];
+						for(let i=0;i<json.length;i++){
+                            let jsonString = JSON.stringify(json[i]);
 							jsonString.replace(/./g , decimal);
-							jsonSnippet = JSON.parse(jsonString);
-							convertedArray.push(jsonSnippet)
+							convertedArray.push(JSON.parse(jsonString))
 						}
 						json = convertedArray
 					}
