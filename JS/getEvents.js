@@ -1,6 +1,5 @@
 let startTimer = Date.now();
 
-
 const   request 	= require('request');
 const   data 		= require("../data.json");
 const	mongodb 	= require('mongodb').MongoClient;
@@ -11,15 +10,6 @@ let optionsPull = {
     method: 'GET',
     url: "https://sheets.googleapis.com/v4/spreadsheets/1nnbxVbRhOR2YOHYEAlBft_T8uP7veEIkdeAVac4LopY/values/Events?key=" + data.googleSheets
 };
-
-
-
-
-
-
-
-//request(optionsPull,pullingRecipes);
-
 
 
 mongodb.connect(config.db.uri, async (err, client) => {
@@ -43,9 +33,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
                 if(typeof tmp.colour === "undefined"){
                     tmp.colour = "#bfbfbf"
                 }
-                tmp.id = tmp.id -0;
-
-                tmp.name;
+                tmp.id = i;
 
                 try{
                     tmp.to =  new Date(tmp.to).getTime();
@@ -74,9 +62,6 @@ mongodb.connect(config.db.uri, async (err, client) => {
 
         }
     });
-
-
-    //timerEnd(client);
 });
 
 function timerEnd(client){
