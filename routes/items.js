@@ -12,7 +12,7 @@ module.exports = function(ctx) {
 	
 	server.get('/gw2/v1/items/csv', (req, res, next) => {
 		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-		const fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
+		const fields = req.query.fields || "id,name,lastUpdate,buy_price,sell_price";
 		const decimal = req.query.decimal || ".";
 
         let filter = {marketable:true};
