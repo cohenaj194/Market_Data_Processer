@@ -5,7 +5,7 @@ const	config  	= require('../config');
 const	logger  	= require('../logger');
 const   statsFunc   = require('stats-array');
 
-let divider = 1;
+let divider = 288;
 let now =  Date.parse(new Date());
 let todayMidnight = new Date();
 todayMidnight.setUTCHours(0, 0, 0, 0);
@@ -26,13 +26,10 @@ mongodb.connect(config.db.uri, async (err, client) => {
     const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
     let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
 
-    //sortedIDs =[ {id: 19721,lastStatsUpdate: '2018-07-24T20:32:17.897Z' }];
-
-    //console.log(sortedIDs)
     await compression(client,db, sortedIDs, divider);
-    //await cleanup(client, db, sortedIDs, divider);
-    //await smallStats (client, db, sortedIDs, divider);
-    //await createOverallStats (client, db, sortedIDs, divider);
+    await cleanup(client, db, sortedIDs, divider);
+    await smallStats (client, db, sortedIDs, divider);
+    await createOverallStats (client, db, sortedIDs, divider);
 
     timerEnd(client);
 });
@@ -93,12 +90,8 @@ async function compression(client, db, sortedIDs, divider) {
                                     temp.bought = currentItem.fiveMin[ii - 1].buy_quantity - currentItem.fiveMin[ii].buy_quantity;
                                 }
 
-
                                 dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (temp.sold);
                                 dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (temp.bought);
-
-                               // console.log(dayArray[objIndex].sell_value + " " + temp.sold + " " + currentItem.fiveMin[ii].sell_price + " " + temp.sold * currentItem.fiveMin[ii].sell_price)
-                                //console.log(temp.bought * currentItem.fiveMin[ii].buy_price)
 
                                 dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price)/100;
                                 dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price)/100;
@@ -155,7 +148,6 @@ async function compression(client, db, sortedIDs, divider) {
 				}
 
 			}
-//console.log(dayArray)
             if (dayArray.length > 0) {
                 db.collection("marketDataArchive")
                     .update(
@@ -172,9 +164,33 @@ async function compression(client, db, sortedIDs, divider) {
                     });
             }
 
-            //db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => { logger.bulkLogger("error", err)});
+            db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => { logger.bulkLogger("error", err)});
         }
     }
+
+    let yesterday = new Date(new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)).toISOString();
+    let dailyTotalIndex = dailyTotals.findIndex((item => item.date === yesterday));
+    db.collection("marketTotals")
+        .update(
+            {date: yesterday},
+            {
+                $set: {
+                    date: yesterday
+                },
+                $inc: {
+                    counter:1,
+                    bought: Math.floor(dailyTotals[dailyTotalIndex].bought),
+                    sold: Math.floor(dailyTotals[dailyTotalIndex].sold),
+                    boughtValue:Math.floor(dailyTotals[dailyTotalIndex].boughtValue),
+                    soldValue:Math.floor(dailyTotals[dailyTotalIndex].soldValue)
+                }
+            },
+            {upsert: true}
+        )
+        .catch((err) => {
+            logger.bulkLogger("error", err)
+        });
+
 }
 
 async function cleanup (client, db, sortedIDs, divider) {
