@@ -100,8 +100,8 @@ async function compression(client, db, sortedIDs, divider) {
                                // console.log(dayArray[objIndex].sell_value + " " + temp.sold + " " + currentItem.fiveMin[ii].sell_price + " " + temp.sold * currentItem.fiveMin[ii].sell_price)
                                 //console.log(temp.bought * currentItem.fiveMin[ii].buy_price)
 
-                                dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price);
-                                dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price);
+                                dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price)/100;
+                                dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price)/100;
                             }
 
                             if (objIndex === -1) {
