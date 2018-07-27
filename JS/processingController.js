@@ -170,12 +170,14 @@ async function compression(client, db, sortedIDs, divider) {
 
     let yesterday = new Date(new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)).toISOString();
     let dailyTotalIndex = dailyTotals.findIndex((item => item.date === yesterday));
+
     db.collection("marketTotals")
         .update(
             {date: yesterday},
             {
-                $set: {
-                    date: yesterday
+                $setOnInsert: {
+                    date: yesterday,
+                    dateSort: new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)
                 },
                 $inc: {
                     counter:1,
@@ -190,7 +192,6 @@ async function compression(client, db, sortedIDs, divider) {
         .catch((err) => {
             logger.bulkLogger("error", err)
         });
-
 }
 
 async function cleanup (client, db, sortedIDs, divider) {
