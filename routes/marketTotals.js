@@ -1,0 +1,27 @@
+const custom 	= require("silveress_custom");
+const customExtra = require("silveress_custom/silveress_custom_extra");
+const data 		= require("../data.json");
+const key 		= data.key;
+
+module.exports = function(ctx) {
+    const db     	= ctx.db;
+    const server 	= ctx.server;
+    const logger 	= ctx.logger;
+    const ga		= ctx.ga;
+
+    server.get('/gw2/v1/marketTotals', (req, res, next) => {
+        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
+        let	beautify    = req.query.beautify    || "human";
+
+        db.collection('marketTotals')
+            .find({})
+			.sort({dateSort:1})
+            .project({_id:0,dateSort:0, counter:0})
+            .toArray()
+            .then((result)=>{
+                res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"})
+            })
+            .catch((err)=> {logger.log(err);res.send(500,"Error" )});
+        next()
+    });
+};
