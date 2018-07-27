@@ -12,9 +12,26 @@ module.exports = function(ctx) {
     server.get('/gw2/v1/marketTotals', (req, res, next) => {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
         let	beautify    = req.query.beautify    || "human";
+        let startEnd    = req.query.startEnd    || "";
+        let query = {};
 
+        if(startEnd !== ""){
+            let tmp = {};
+            let split = startEnd.split(",");
+
+            tmp.start = new Date(split[0]).setUTCHours(0, 0, 0, 0);
+            tmp.end = new Date(split[1]).setUTCHours(0, 0, 0, 0);
+
+            query.$and = [];
+ 			if(!isNaN(tmp.start)){
+ 				query.$and.push({dateSort: {$gte:tmp.start} });
+ 			}
+            if(!isNaN(tmp.end)){
+                query.$and.push({dateSort: {$lte:tmp.end} });
+            }
+        }
         db.collection('marketTotals')
-            .find({})
+            .find(query)
 			.sort({dateSort:1})
             .project({_id:0,dateSort:0, counter:0})
             .toArray()
