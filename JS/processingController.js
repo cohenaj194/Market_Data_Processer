@@ -45,7 +45,12 @@ function timerEnd(client){
 }
 async function convert(client, db, sortedIDs, divider) {
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
-        console.log("info", i + "/" + Math.floor(sortedIDs.length / divider) + "  " + Date.now()-startTimer);
+        let timeSinceStart = Date.now() - startTimer;
+        let timePerItem = timeSinceStart/i;
+        let eta = (sortedIDs.length -i) * timePerItem;
+        let etaMin = (eta)/60000;
+        console.log(i + "/" + sortedIDs.length + "\t Elapsed:"+  (timeSinceStart)/1000 + "s \t ETA:" + (eta)/1000 +"s \t ETA Min: " + etaMin);
+        //console.log("info", i + "/" + Math.floor(sortedIDs.length / divider) + "  " + Date.now()-startTimer);
         const id = sortedIDs[i].id;
         const result = await db.collection("marketDataArchive").find({id: id}).toArray().catch((err) => {logger.bulkLogger("error", err)})
         //console.log(result)
