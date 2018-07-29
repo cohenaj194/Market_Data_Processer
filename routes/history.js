@@ -12,9 +12,11 @@ module.exports = function(ctx) {
 	server.get('/gw2/v1/history', (req, res, next) => {
 		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
 		let ids0        = req.query.ids         || "";
+        let start        = req.query.start         || "";
+        let end        = req.query.end         || "";
         let	beautify    = req.query.beautify    || "human";
-        let ids = [];
 
+        let ids = [];
         if(ids0 !== ""){
             ids = ids0.split(",");
         }else{
@@ -22,12 +24,24 @@ module.exports = function(ctx) {
             return next();
         }
 
-        let query = {$or:[]};
+        let idQuery = {$or:[]};
         for(let i=0;i<ids.length;i++){
-            query.$or.push({ "id": ids[i] -0})
+            idQuery.$or.push({ "id": ids[i] -0})
         }
 
-        db.collection('marketDataArchive')
+        let dateQuery = {$or:[]};
+        if(start !== ""){
+            dateQuery.$or.push({date: {$gte:new Date(start).toISOString()} })
+        }
+        if(end !== ""){
+            dateQuery.$or.push({date: {$lte:new Date(end).toISOString()} })
+        }
+        let query = {$and: [idQuery]};
+        if(dateQuery.$or.length !== 0){
+            query.$and.push(dateQuery)
+        }
+
+        db.collection('marketDataArchiveNew')
             .find(query)
             .project({
                 _id:0})
