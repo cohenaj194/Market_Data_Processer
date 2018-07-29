@@ -25,13 +25,11 @@ mongodb.connect(config.db.uri, async (err, client) => {
     const db = client.db(config.db.database);
     const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
     let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
-//console.log(sortedIDs)
-    sortedIDs = [{id: 19721,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
 
-    db.collection("marketDataArchiveNew").createIndex( { "id": 1 ,date:1} );
+    //sortedIDs = [{id: 19721,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
 
-    //await convert(client,db, sortedIDs, divider);
-    await compression(client,db, sortedIDs, divider);
+    await convert(client,db, sortedIDs, divider);
+    //await compression(client,db, sortedIDs, divider);
     //await cleanup(client, db, sortedIDs, divider);
     //await smallStats (client, db, sortedIDs, divider);
     //await createOverallStats (client, db, sortedIDs, divider);
