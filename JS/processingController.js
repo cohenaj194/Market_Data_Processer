@@ -65,6 +65,7 @@ async function compression(client, db, sortedIDs, divider) {
 
                     const constDate = itemDate.toISOString();
                     let objIndex = dayArray.findIndex((item => item.date === constDate));
+                    let temp = {sold: 0, bought: 0};
 
                     if (objIndex !== -1) {
                         dayArray[objIndex].count = dayArray[objIndex].count + 1;
@@ -85,12 +86,18 @@ async function compression(client, db, sortedIDs, divider) {
 
 
                         if (currentItem.fiveMin[ii].sell_quantity < currentItem.fiveMin[ii - 1].sell_quantity) {
-                            dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (currentItem.fiveMin[ii - 1].sell_quantity - currentItem.fiveMin[ii].sell_quantity)
+                            temp.sold = currentItem.fiveMin[ii - 1].sell_quantity - currentItem.fiveMin[ii].sell_quantity;
+
                         }
                         if (currentItem.fiveMin[ii].buy_quantity < currentItem.fiveMin[ii - 1].buy_quantity) {
-                            dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (currentItem.fiveMin[ii - 1].buy_quantity - currentItem.fiveMin[ii].buy_quantity)
+                            temp.bought = currentItem.fiveMin[ii - 1].buy_quantity - currentItem.fiveMin[ii].buy_quantity;
                         }
 
+                        dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (temp.sold);
+                        dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (temp.bought);
+
+                        dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price);
+                        dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price);
                     }
 
                     if (objIndex === -1) {
@@ -116,12 +123,13 @@ async function compression(client, db, sortedIDs, divider) {
                         tmp.sell_velocity = 0;
                         tmp.buy_velocity = 0;
 
+                        tmp.sell_value = 0;
+                        tmp.buy_value = 0;
+
                         dayArray.push(tmp);
                     }
                 }
             }
-
-
 
             if (dayArray.length > 0) {
 
