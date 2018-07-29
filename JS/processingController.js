@@ -5,7 +5,7 @@ const	config  	= require('../config');
 const	logger  	= require('../logger');
 const   statsFunc   = require('stats-array');
 
-let divider = 288;
+let divider = 1;
 let now =  Date.parse(new Date());
 let todayMidnight = new Date();
 todayMidnight.setUTCHours(0, 0, 0, 0);
@@ -25,11 +25,16 @@ mongodb.connect(config.db.uri, async (err, client) => {
     const db = client.db(config.db.database);
     const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
     let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
+//console.log(sortedIDs)
+    //sortedIDs = [{id: 19721,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
 
-    await compression(client,db, sortedIDs, divider);
-    await cleanup(client, db, sortedIDs, divider);
-    await smallStats (client, db, sortedIDs, divider);
-    await createOverallStats (client, db, sortedIDs, divider);
+    db.collection("marketDataArchiveNew").createIndex( { "id": 1 ,date:1} );
+
+    await convert(client,db, sortedIDs, divider);
+    //await compression(client,db, sortedIDs, divider);
+    //await cleanup(client, db, sortedIDs, divider);
+    //await smallStats (client, db, sortedIDs, divider);
+    //await createOverallStats (client, db, sortedIDs, divider);
 
     timerEnd(client);
 });
@@ -38,7 +43,35 @@ function timerEnd(client){
     logger.bulkLogger("info", "Days: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
+async function convert(client, db, sortedIDs, divider) {
+    for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
+        console.log("info", i + "/" + Math.floor(sortedIDs.length / divider) + "  " + Date.now()-startTimer);
+        const id = sortedIDs[i].id;
+        const result = await db.collection("marketDataArchive").find({id: id}).toArray().catch((err) => {logger.bulkLogger("error", err)})
+        //console.log(result)
+        if (result.length > 0) {
+            let id = result[0].id;
+            let days = result[0].days;
+            let marketDataMove = [];
+            for(let j=0;j<days.length;j++){
+                let day = days[j];
+                let date = day.date;
+                day.id = id;
 
+                let updateParameter = {
+                    updateOne:
+                        {
+                            "filter": {id: id, date: date},
+                            "update": day,
+                            "upsert": true
+                        }
+                };
+                marketDataMove.push(updateParameter);
+            }
+            await db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+        }
+    }
+}
 async function compression(client, db, sortedIDs, divider) {
     let dailyTotals = [];
 
