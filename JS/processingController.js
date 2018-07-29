@@ -93,8 +93,8 @@ async function compression(client, db, sortedIDs, divider) {
                                 dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (temp.sold);
                                 dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (temp.bought);
 
-                                dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price)/100;
-                                dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price)/100;
+                                dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price);
+                                dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price);
                             }
 
                             if (objIndex === -1) {
