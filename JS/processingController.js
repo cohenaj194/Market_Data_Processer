@@ -41,6 +41,7 @@ function timerEnd(client){
 }
 
 async function compression(client, db, sortedIDs, divider) {
+    let dailyTotals = [];
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
         let timeSinceStart = Date.now() - startTimer;
         let timePerItem = timeSinceStart/i;
@@ -128,6 +129,27 @@ async function compression(client, db, sortedIDs, divider) {
 
                         dayArray.push(tmp);
                     }
+                    let dailyTotalIndex = dailyTotals.findIndex((item => item.date === constDate));
+                    objIndex = dayArray.findIndex((item => item.date === constDate));
+                    if(dailyTotalIndex !== -1){
+                        dailyTotals[dailyTotalIndex].bought = dailyTotals[dailyTotalIndex].bought+ temp.bought;
+                        dailyTotals[dailyTotalIndex].sold = dailyTotals[dailyTotalIndex].sold + temp.sold;
+                        dailyTotals[dailyTotalIndex].boughtValue = dailyTotals[dailyTotalIndex].boughtValue + dayArray[objIndex].buy_value;
+                        dailyTotals[dailyTotalIndex].soldValue = dailyTotals[dailyTotalIndex].soldValue + dayArray[objIndex].sell_value;
+                    }
+
+                    if(dailyTotalIndex === -1){
+                        let tmp = {};
+                        tmp.date = constDate;
+                        tmp.bought = temp.bought;
+                        tmp.sold = temp.sold;
+                        tmp.boughtValue = dayArray[objIndex].buy_value;
+                        tmp.soldValue = dayArray[objIndex].sell_value;
+                        dailyTotals.push(tmp);
+                    }
+
+
+
                 }
             }
 
@@ -154,6 +176,32 @@ async function compression(client, db, sortedIDs, divider) {
             db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
         }
     }
+    let yesterday = new Date(new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)).toISOString();
+    let dailyTotalIndex = dailyTotals.findIndex((item => item.date === yesterday));
+
+    db.collection("marketTotals")
+        .update(
+            {date: yesterday},
+            {
+                $setOnInsert: {
+                    date: yesterday,
+                    dateSort: new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)
+                },
+                $inc: {
+                    counter:1,
+                    bought: Math.floor(dailyTotals[dailyTotalIndex].bought),
+                    sold: Math.floor(dailyTotals[dailyTotalIndex].sold),
+                    boughtValue:Math.floor(dailyTotals[dailyTotalIndex].boughtValue),
+                    soldValue:Math.floor(dailyTotals[dailyTotalIndex].soldValue)
+                }
+            },
+            {upsert: true}
+        )
+        .catch((err) => {
+            logger.bulkLogger("error", err)
+        });
+
+
 }
 
 async function cleanup (client, db, sortedIDs, divider) {
