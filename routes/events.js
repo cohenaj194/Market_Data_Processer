@@ -16,7 +16,7 @@ module.exports = function(ctx) {
 		db.collection("dateRanges")
 			.find({})
 			.sort({id:1})
-			.project({_id:0, id:0})
+			.project({_id:0})
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
