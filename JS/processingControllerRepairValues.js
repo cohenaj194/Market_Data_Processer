@@ -43,18 +43,16 @@ function timerEnd(client){
 
 async function repairValues(client, db, sortedIDs, divider){
     let dates = ["2018-07-23","2018-07-24","2018-07-25"];
+    await db.collection('marketDataArchiveNew').deleteMany({ date: null });
 
     for(let i=0;i<dates.length;i++){
         let date = new Date(new Date(dates[i]).setUTCHours(0, 0, 0, 0)).toISOString();
-        let result = await db.collection("marketDataArchiveNew").find({date: date}).project({_id: 0, id:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
-
-
+        let result = await db.collection("marketDataArchiveNew").find({date: date}).toArray().catch((err) => {logger.bulkLogger("error", err)});
         let updateArray = [];
         for(let j=0;j<result.length;j++){
             if(result[j].id === 19721){
                 console.log(result[j])
             }
-
             result[j].buy_value = Math.floor(result[j].buy_value * 100) || 0;
             result[j].sell_value = Math.floor(result[j].sell_value * 100) || 0;
 
