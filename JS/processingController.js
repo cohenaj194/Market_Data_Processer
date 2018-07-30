@@ -31,7 +31,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
     await cleanup(client, db, sortedIDs, divider);
     await smallStats (client, db, sortedIDs, divider);
     await createOverallStats (client, db, sortedIDs, divider);
-
+    await createTotalStats (client, db, sortedIDs, divider);
     timerEnd(client);
 });
 
@@ -316,9 +316,53 @@ async function smallStats (client, db, sortedIDs, divider) {
         });
 }
 
+async function createTotalStats (client, db, sortedIDs, divider){
+    let today = new Date(new Date(todayMidnight).setUTCHours(0, 0, 0, 0)).toISOString();
+    let yesterday = new Date(new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)).toISOString();
+    let twoDaysAgoNew = new Date(new Date(twoDaysAgo).setUTCHours(0, 0, 0, 0)).toISOString();
 
+    let dataArray = [];
 
+    let resultToday = await db.collection("marketDataArchiveNew").find({date: today}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
+    dataArray.push(processDailyData(today, resultToday));
+    resultToday="";
 
+    let resultYesterday = await db.collection("marketDataArchiveNew").find({date: yesterday}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
+    dataArray.push(processDailyData(yesterday, resultYesterday));
+    resultYesterday="";
+
+    //let resultTwoDaysAgoNew = await db.collection("marketDataArchiveNew").find({date: twoDaysAgoNew}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
+    //dataArray.push(processDailyData(twoDaysAgoNew, resultTwoDaysAgoNew));
+    //resultTwoDaysAgoNew="";
+
+    let updateArray = [];
+    for(let j=0;j<dataArray.length;j++){
+        let updateParameter = {
+            updateOne:
+                {
+                    "filter": {date: dataArray[j].date},
+                    "update": dataArray[j],
+                    "upsert": true
+                }
+        };
+        updateArray.push(updateParameter);
+    }
+    await db.collection("marketTotals").bulkWrite(updateArray, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+
+}
+
+function processDailyData(day, result){
+    let tmp ={date:day, bought:0, boughtValue:0, sold:0, soldValue:0};
+    if(result.length !== 0){
+        for(let i=0;i<result.length;i++){
+            tmp.bought += result[i].buy_velocity || 0;
+            tmp.boughtValue += result[i].buy_value || 0;
+            tmp.sold += result[i].sell_velocity || 0;
+            tmp.soldValue += result[i].sell_value || 0;
+        }
+    }
+    return tmp;
+}
 
 
 function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearAgo,id) {
