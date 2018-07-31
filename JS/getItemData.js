@@ -63,8 +63,9 @@ function itemDataController(){
 }
 
 function pullingItemData(error, response, body) {
+	console.log(response)
 	if (error) {return console.error('Download failed:', error);}
-	if(custom.IsJsonString(body)){
+	if(custom.IsJsonString(body) && !error && response.statusCode === 200){
 		var json = JSON.parse(body);
 
 		for(i=0;i<json.length;i++){
