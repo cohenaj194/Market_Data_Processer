@@ -15,39 +15,10 @@ module.exports = function(ctx) {
 		const fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
 		const decimal = req.query.decimal || ".";
 
-        let filter = {marketable:true};
-        if(typeof req.query.filter !== "undefined"){
-            filter = {};
-            let filterQuery = req.query.filter;
-            if(filterQuery.length>= 3 && filterQuery.indexOf(":") !== -1) {
-                let splitFilter = filterQuery.split(',');
-                let fieldObject = {};
-                if (typeof splitFilter === 'object') {
-                    for (let i = 0; i < splitFilter.length; i++) {
-                        if(splitFilter[i].length >= 3) {
-                            let field = splitFilter[i];
-                            let c = field.split(':');
-                            let searchTerm = c[1];
-
-                            if (searchTerm === "TRUE" || field === "FALSE") {
-                                if (searchTerm === "TRUE") {
-                                    searchTerm = true;
-                                }
-                                if (searchTerm === "FALSE") {
-                                    searchTerm = false;
-                                }
-                            } else {
-                                searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
-
-                            }
-                            fieldObject[c[0]] = searchTerm;
-                        }
-                    }
-                }
-                filter = fieldObject;
-            }
+        let filter = {AccountBound: false, marketable: true};
+        if(typeof req.query.filter !== "undefined") {
+            filter = custom.filterSorter(req.query.filter)
         }
-
 
 		db.collection("allInfo")
 			.find(filter)
@@ -89,46 +60,18 @@ module.exports = function(ctx) {
         const fields 	= req.query.fields 		|| "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
         const fieldsArray = fields.split(",");
 
-		var projection = {};
+        let projection = {};
 		projection._id = 0;
 
-        for(i=0;i<fieldsArray.length;i++){
+        for(let i=0;i<fieldsArray.length;i++){
             projection[fieldsArray[i]] =1
         }
 
-		var filter = {marketable:true};
-		if(typeof req.query.filter !== "undefined"){
-            filter = {};
-			var filterQuery = req.query.filter;
-			if(filterQuery.length>= 3 && filterQuery.indexOf(":") !== -1) {
-                var splitFilter = filterQuery.split(',');
-                var fieldObject = {};
-                if (typeof splitFilter === 'object') {
-                    for (i = 0; i < splitFilter.length; i++) {
-                    	if(splitFilter[i].length >= 3) {
-                            var field = splitFilter[i];
-                            var c = field.split(':');
-                            var searchTerm = c[1];
+        let filter = {AccountBound: false, marketable: true};
+        if(typeof req.query.filter !== "undefined") {
+            filter = custom.filterSorter(req.query.filter)
+        }
 
-                            if (searchTerm === "TRUE" || field === "FALSE") {
-                                if (searchTerm === "TRUE") {
-                                    searchTerm = true;
-                                }
-                                if (searchTerm === "FALSE") {
-                                    searchTerm = false;
-                                }
-                            } else {
-                                searchTerm = c[1].charAt(0).toUpperCase() + c[1].slice(1);
-
-                            }
-                            fieldObject[c[0]] = searchTerm;
-                        }
-                    }
-                }
-                filter = fieldObject;
-            }
-		}
-		
 		db.collection("allInfo")
 			.find(filter)
 			.project(projection)
@@ -136,7 +79,7 @@ module.exports = function(ctx) {
 			.toArray()
 			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
-		
+
         next()
     });
 	
