@@ -149,7 +149,7 @@ async function compression(client, db, sortedIDs, divider) {
                     };
                     marketDataMove.push(updateParameter);
                 }
-                await db.collection("marketDataArchiveNew2").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+                await db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
             }
             db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
         }
