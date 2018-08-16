@@ -3,6 +3,9 @@
 # Offset from the BnS Scripts
 #sleep 2m
 
+# Kill previous scripts
+pkill -f "node processingController.js"
+
 echo "Get: IDs"
 node getIDs.js
 
