@@ -1,45 +1,45 @@
 const request 	= require('request');
 const data 		= require("../data.json");
 
-var output = {};
-var dataTemp = [];
-var requestsTotal = 0;
-var requestsFinished = 0;
+let output = {};
+let dataTemp = [];
+let requestsTotal = 0;
+let requestsFinished = 0;
 output.ISO = new Date().toISOString();
 
-var optionsIDs = {
+let optionsIDs = {
 	method: 'GET',
 	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2?beautify=min',
 	headers: {'auth': data.key}
 };
 
 function pullIDs(error, response, body) {
-	var json = JSON.parse(body);
-	var ids = [];
-	var limiter = 200;
+    let json = JSON.parse(body);
+    let ids = [];
+    let limiter = 200;
 	
-	for(i=0;i<json.length;i++){
+	for(let i=0;i<json.length;i++){
 		ids.push(json[i].id)
 	}
 
 	requestsTotal = Math.trunc(ids.length/limiter);
 	
-	for(i=0; i< (ids.length/limiter )+1;i++){
-		var currentStart 	= i * limiter;
-		var currentEnd = 0;
+	for(let i=0; i< (ids.length/limiter )+1;i++){
+        let currentStart 	= i * limiter;
+        let currentEnd = 0;
 		if( ((i * limiter) + limiter) > ids.length){
 			currentEnd 		= ids.length
 		}else{
 			currentEnd 		= (i * limiter) + limiter
 		}
-		
-		var tmpArray 		= [];
-		for(j= currentStart; j< currentEnd; j++){
+
+        let tmpArray 		= [];
+		for(let j= currentStart; j< currentEnd; j++){
 			tmpArray.push(ids[j])
 		}
-		var urlIDs = tmpArray.join();
-		
-		var optionsListings = {
+        let urlIDs = tmpArray.join();
+
+        let optionsListings = {
 			method: 'GET',
 			url: 'https://api.guildwars2.com/v2/commerce/prices?ids=' + urlIDs
 		};
@@ -50,10 +50,10 @@ function pullIDs(error, response, body) {
 
 function processListings(error, response, body){
 	requestsFinished = requestsFinished +1;
-	var json = JSON.parse(body);
+	let json = JSON.parse(body);
 	if(typeof json.length !== "undefined"){
-		for(i=0;i<json.length;i++){
-			var temp = {};
+		for(let i=0;i<json.length;i++){
+            let temp = {};
 			temp.id 				= json[i].id;
 			temp.marketable			= true;
 			temp.buy_quantity 		= json[i].buys.quantity;
@@ -62,17 +62,14 @@ function processListings(error, response, body){
 			temp.sell_price 		= json[i].sells.unit_price;
 			
 			dataTemp.push(temp)
-			
 		}
 		isComplete()
 	}
-
 }
 
 function isComplete(){	
 	if(requestsTotal === requestsFinished){
 		output.info = dataTemp;
-
 		request(
 			{
 				method: 'POST',
@@ -80,8 +77,9 @@ function isComplete(){
 				json: JSON.stringify(output),
 				headers: {'auth': data.key}
 			},
-			function (error, response, body) {
+			function (error) {
 				if (error) {return console.error('upload failed:', error);}
+				console.timeEnd("runtime")
 			}
 		)
 	}
