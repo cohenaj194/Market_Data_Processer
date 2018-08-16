@@ -3,7 +3,6 @@ let startTimer = Date.now();
 const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
 const	logger  	= require('../logger');
-const   statsFunc   = require('stats-array');
 
 let divider = 288;
 let now =  Date.parse(new Date());
@@ -41,12 +40,13 @@ function timerEnd(client){
 }
 
 async function compression(client, db, sortedIDs, divider) {
-    for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
+    let runCount = Math.floor(sortedIDs.length / divider);
+    for (let i = 0; i < runCount; i++) {
         let timeSinceStart = Date.now() - startTimer;
         let timePerItem = timeSinceStart/i;
-        let eta = (sortedIDs.length -i) * timePerItem;
+        let eta = (runCount -i) * timePerItem;
         let etaMin = (eta)/60000;
-        console.log(i + "/" + sortedIDs.length + "\t Elapsed:"+  (timeSinceStart)/1000 +"s \t ETA:"+ (eta)/1000 +"s \t ETA Min: " + etaMin +"\t ETA Hrs: "+ etaMin/60 );
+        console.log(i + "/" + runCount + "\t Elapsed:"+  (timeSinceStart)/1000 +"s \t ETA:"+ (eta)/1000 +"s \t ETA Min: " + etaMin +"\t ETA Hrs: "+ etaMin/60 );
 
         const id = sortedIDs[i].id;
 
@@ -69,63 +69,61 @@ async function compression(client, db, sortedIDs, divider) {
 						let temp = {sold: 0, bought: 0};
 
 						if (objIndex !== -1) {
-							dayArray[objIndex].count = dayArray[objIndex].count + 1;
-							dayArray[objIndex].buy_quantity_total = dayArray[objIndex].buy_quantity_total + currentItem.fiveMin[ii].buy_quantity;
-							dayArray[objIndex].buy_price_total = dayArray[objIndex].buy_price_total + currentItem.fiveMin[ii].buy_price;
-							dayArray[objIndex].sell_quantity_total = dayArray[objIndex].sell_quantity_total + currentItem.fiveMin[ii].sell_quantity;
-							dayArray[objIndex].sell_price_total = dayArray[objIndex].sell_price_total + currentItem.fiveMin[ii].sell_price;
+							dayArray[objIndex].count                += 1;
+							dayArray[objIndex].buy_quantity_total   += currentItem.fiveMin[ii].buy_quantity;
+							dayArray[objIndex].buy_price_total      += currentItem.fiveMin[ii].buy_price;
+							dayArray[objIndex].sell_quantity_total  += currentItem.fiveMin[ii].sell_quantity;
+							dayArray[objIndex].sell_price_total     += currentItem.fiveMin[ii].sell_price;
 
-							dayArray[objIndex].buy_quantity_max = (dayArray[objIndex].buy_quantity_max >= currentItem.fiveMin[ii].buy_quantity) ? dayArray[objIndex].buy_quantity_max : currentItem.fiveMin[ii].buy_quantity;
-							dayArray[objIndex].buy_price_max = (dayArray[objIndex].buy_price_max >= currentItem.fiveMin[ii].buy_price) ? dayArray[objIndex].buy_price_max : currentItem.fiveMin[ii].buy_price;
-							dayArray[objIndex].sell_quantity_max = (dayArray[objIndex].sell_quantity_max >= currentItem.fiveMin[ii].sell_quantity) ? dayArray[objIndex].sell_quantity_max : currentItem.fiveMin[ii].sell_quantity;
-							dayArray[objIndex].sell_price_max = (dayArray[objIndex].sell_price_max >= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_max : currentItem.fiveMin[ii].sell_price;
+                            dayArray[objIndex].buy_quantity_max     = returnMax(dayArray[objIndex].buy_quantity_max,currentItem.fiveMin[ii].buy_quantity);
+                            dayArray[objIndex].buy_price_max        = returnMax(dayArray[objIndex].buy_price_max,currentItem.fiveMin[ii].buy_price);
+                            dayArray[objIndex].sell_quantity_max    = returnMax(dayArray[objIndex].sell_quantity_max,currentItem.fiveMin[ii].sell_quantity);
+                            dayArray[objIndex].sell_price_max       = returnMax(dayArray[objIndex].sell_price_max,currentItem.fiveMin[ii].sell_price);
 
-							dayArray[objIndex].buy_quantity_min = (dayArray[objIndex].buy_quantity_min <= currentItem.fiveMin[ii].buy_quantity) ? dayArray[objIndex].buy_quantity_min : currentItem.fiveMin[ii].buy_quantity;
-							dayArray[objIndex].buy_price_min = (dayArray[objIndex].buy_price_min <= currentItem.fiveMin[ii].buy_price) ? dayArray[objIndex].buy_price_min : currentItem.fiveMin[ii].buy_price;
-							dayArray[objIndex].sell_quantity_min = (dayArray[objIndex].sell_quantity_min <= currentItem.fiveMin[ii].sell_quantity) ? dayArray[objIndex].sell_quantity_min : currentItem.fiveMin[ii].sell_quantity;
-							dayArray[objIndex].sell_price_min = (dayArray[objIndex].sell_price_min <= currentItem.fiveMin[ii].sell_price) ? dayArray[objIndex].sell_price_min : currentItem.fiveMin[ii].sell_price;
+                            dayArray[objIndex].buy_quantity_min     = returnMin(dayArray[objIndex].buy_quantity_min,currentItem.fiveMin[ii].buy_quantity);
+                            dayArray[objIndex].buy_price_min        = returnMin(dayArray[objIndex].buy_price_min,currentItem.fiveMin[ii].buy_price);
+                            dayArray[objIndex].sell_quantity_min    = returnMin(dayArray[objIndex].sell_quantity_min,currentItem.fiveMin[ii].sell_quantity);
+                            dayArray[objIndex].sell_price_min       = returnMin(dayArray[objIndex].sell_price_min,currentItem.fiveMin[ii].sell_price);
 
-
-							if (currentItem.fiveMin[ii].sell_quantity < currentItem.fiveMin[ii - 1].sell_quantity) {
+                            if (currentItem.fiveMin[ii].sell_quantity < currentItem.fiveMin[ii - 1].sell_quantity) {
 								temp.sold = currentItem.fiveMin[ii - 1].sell_quantity - currentItem.fiveMin[ii].sell_quantity;
-
 							}
 							if (currentItem.fiveMin[ii].buy_quantity < currentItem.fiveMin[ii - 1].buy_quantity) {
 								temp.bought = currentItem.fiveMin[ii - 1].buy_quantity - currentItem.fiveMin[ii].buy_quantity;
 							}
 
-							dayArray[objIndex].sell_velocity = dayArray[objIndex].sell_velocity + (temp.sold);
-							dayArray[objIndex].buy_velocity = dayArray[objIndex].buy_velocity + (temp.bought);
+							dayArray[objIndex].sell_velocity    = dayArray[objIndex].sell_velocity + (temp.sold);
+							dayArray[objIndex].buy_velocity     = dayArray[objIndex].buy_velocity + (temp.bought);
 
-							dayArray[objIndex].sell_value += (temp.sold * currentItem.fiveMin[ii].sell_price);
-							dayArray[objIndex].buy_value += (temp.bought * currentItem.fiveMin[ii].buy_price);
+							dayArray[objIndex].sell_value   += (temp.sold * currentItem.fiveMin[ii].sell_price);
+							dayArray[objIndex].buy_value    += (temp.bought * currentItem.fiveMin[ii].buy_price);
 						}
 
 						if (objIndex === -1) {
 							let tmp = {};
-							tmp.id = id;
-							tmp.date = constDate;
-							tmp.count = 1;
-							tmp.buy_quantity_total = currentItem.fiveMin[ii].buy_quantity;
-							tmp.buy_price_total = currentItem.fiveMin[ii].buy_price;
+							tmp.id                  = id;
+							tmp.date                = constDate;
+							tmp.count               = 1;
+							tmp.buy_quantity_total  = currentItem.fiveMin[ii].buy_quantity;
+							tmp.buy_price_total     = currentItem.fiveMin[ii].buy_price;
 							tmp.sell_quantity_total = currentItem.fiveMin[ii].sell_quantity;
-							tmp.sell_price_total = currentItem.fiveMin[ii].sell_price;
+							tmp.sell_price_total    = currentItem.fiveMin[ii].sell_price;
 
-							tmp.buy_quantity_max = currentItem.fiveMin[ii].buy_quantity;
-							tmp.buy_price_max = currentItem.fiveMin[ii].buy_price;
-							tmp.sell_quantity_max = currentItem.fiveMin[ii].sell_quantity;
-							tmp.sell_price_max = currentItem.fiveMin[ii].sell_price;
+							tmp.buy_quantity_max    = currentItem.fiveMin[ii].buy_quantity;
+							tmp.buy_price_max       = currentItem.fiveMin[ii].buy_price;
+							tmp.sell_quantity_max   = currentItem.fiveMin[ii].sell_quantity;
+							tmp.sell_price_max      = currentItem.fiveMin[ii].sell_price;
 
-							tmp.buy_quantity_min = currentItem.fiveMin[ii].buy_quantity;
-							tmp.buy_price_min = currentItem.fiveMin[ii].buy_price;
-							tmp.sell_quantity_min = currentItem.fiveMin[ii].sell_quantity;
-							tmp.sell_price_min = currentItem.fiveMin[ii].sell_price;
+							tmp.buy_quantity_min    = currentItem.fiveMin[ii].buy_quantity;
+							tmp.buy_price_min       = currentItem.fiveMin[ii].buy_price;
+							tmp.sell_quantity_min   = currentItem.fiveMin[ii].sell_quantity;
+							tmp.sell_price_min      = currentItem.fiveMin[ii].sell_price;
 
-							tmp.sell_velocity = 0;
-							tmp.buy_velocity = 0;
+							tmp.sell_velocity   = 0;
+							tmp.buy_velocity    = 0;
 
-							tmp.sell_value = 0;
-							tmp.buy_value = 0;
+							tmp.sell_value  = 0;
+							tmp.buy_value   = 0;
 
 							dayArray.push(tmp);
 						}
@@ -151,7 +149,7 @@ async function compression(client, db, sortedIDs, divider) {
                     };
                     marketDataMove.push(updateParameter);
                 }
-                await db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+                await db.collection("marketDataArchiveNew2").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
             }
             db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
         }
@@ -271,33 +269,32 @@ async function smallStats (client, db, sortedIDs, divider) {
 
                 }
             }
+            data.day_buy_min = Math.min(...data.day_buy);
+            data.day_buy_max = Math.max(...data.day_buy);
+            data.day_buy_avg = arrayAvg(data.day_buy);
+            data.day_buy_stdev = getSD(data.day_buy,data.day_buy_avg);
 
-            data.day_buy_min = data.day_buy.min();
-            data.day_buy_max = data.day_buy.max();
-            data.day_buy_avg = data.day_buy.mean();
-            data.day_buy_stdev = data.day_buy.stdDeviation();
+            data.day_sell_min = Math.min(...data.day_sell);
+            data.day_sell_max = Math.max(...data.day_sell);
+            data.day_sell_avg = arrayAvg(data.day_sell);
+            data.day_sell_stdev = getSD(data.day_sell,data.day_sell_avg);
 
-            data.day_sell_min = data.day_sell.min();
-            data.day_sell_max = data.day_sell.max();
-            data.day_sell_avg = data.day_sell.mean();
-            data.day_sell_stdev = data.day_sell.stdDeviation();
+            data.day_buy_quantity_min = Math.min(...data.day_buy_quantity);
+            data.day_buy_quantity_max = Math.max(...data.day_buy_quantity);
+            data.day_buy_quantity_avg = arrayAvg(data.day_buy_quantity);
+            data.day_buy_quantity_stdev = getSD(data.day_buy_quantity,data.day_buy_quantity_avg);
 
-            data.day_buy_quantity_min = data.day_buy_quantity.min();
-            data.day_buy_quantity_max = data.day_buy_quantity.max();
-            data.day_buy_quantity_avg = data.day_buy_quantity.mean();
-            data.day_buy_quantity_stdev = data.day_buy_quantity.stdDeviation();
+            data.day_sell_quantity_min = Math.min(...data.day_sell_quantity);
+            data.day_sell_quantity_max = Math.max(...data.day_sell_quantity);
+            data.day_sell_quantity_avg = arrayAvg(data.day_sell_quantity);
+            data.day_sell_quantity_stdev = getSD(data.day_sell_quantity,data.day_sell_quantity_avg);
 
-            data.day_sell_quantity_min = data.day_sell_quantity.min();
-            data.day_sell_quantity_max = data.day_sell_quantity.max();
-            data.day_sell_quantity_avg = data.day_sell_quantity.mean();
-            data.day_sell_quantity_stdev = data.day_sell_quantity.stdDeviation();
             data.lastSmallUpdate = new Date().toISOString();
 
             delete data.day_buy;
             delete data.day_sell;
             delete data.day_buy_quantity;
             delete data.day_sell_quantity;
-
 
             let updateParameter = {
                 updateOne:
@@ -318,24 +315,17 @@ async function smallStats (client, db, sortedIDs, divider) {
         });
 }
 
-async function createTotalStats (client, db, sortedIDs, divider){
+async function createTotalStats (client, db){
     let today = new Date(new Date(todayMidnight).setUTCHours(0, 0, 0, 0)).toISOString();
     let yesterday = new Date(new Date(oneDayAgo).setUTCHours(0, 0, 0, 0)).toISOString();
-    let twoDaysAgoNew = new Date(new Date(twoDaysAgo).setUTCHours(0, 0, 0, 0)).toISOString();
 
     let dataArray = [];
 
     let resultToday = await db.collection("marketDataArchiveNew").find({date: today}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
     dataArray.push(processDailyData(today, resultToday));
-    resultToday="";
 
     let resultYesterday = await db.collection("marketDataArchiveNew").find({date: yesterday}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
     dataArray.push(processDailyData(yesterday, resultYesterday));
-    resultYesterday="";
-
-    //let resultTwoDaysAgoNew = await db.collection("marketDataArchiveNew").find({date: twoDaysAgoNew}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
-    //dataArray.push(processDailyData(twoDaysAgoNew, resultTwoDaysAgoNew));
-    //resultTwoDaysAgoNew="";
 
     let updateArray = [];
     for(let j=0;j<dataArray.length;j++){
@@ -546,4 +536,17 @@ function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearA
 
 function arrayAvg(arr) {
     return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+function getSD(data,m) {
+    return Math.sqrt(data.reduce(function (sq, n) {
+        return sq + Math.pow(n - m, 2);
+    }, 0) / (data.length - 1));
+}
+
+function returnMax(one,two) {
+    return (one >= two) ? one : two;
+}
+
+function returnMin(one,two) {
+    return (one <= two) ? one : two;
 }
