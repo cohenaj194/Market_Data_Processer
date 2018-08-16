@@ -15,10 +15,6 @@ node getItemData.js
 node getItemStats.js
 node getItemUpgrade.js
 
-#wait
-echo "Get: Prices"
-node getPrice.js
-
 wait
 echo "Process: Days rolling processing"
 node processingController.js
