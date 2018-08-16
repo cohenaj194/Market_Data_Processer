@@ -79,7 +79,6 @@ function isComplete(){
 			},
 			function (error) {
 				if (error) {return console.error('upload failed:', error);}
-				console.timeEnd("runtime")
 			}
 		)
 	}
