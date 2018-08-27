@@ -24,7 +24,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
     const db = client.db(config.db.database);
     const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
     let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
-    //sortedIDs = [{id: 19721,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
+    //sortedIDs = [{id: 78779,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
 
     await compression(client,db, sortedIDs, divider);
     await cleanup(client, db, sortedIDs, divider);
@@ -202,12 +202,12 @@ async function createOverallStats (client, db, sortedIDs, divider) {
 
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
         const id = sortedIDs[i].id;
-        const resultAfterDays = await db.collection("marketDataArchive").find({id: id}).sort({id: 1}).toArray().catch((err) => {
+        const resultAfterDays = await db.collection("marketDataArchiveNew").find({id: id}).sort({id: 1}).toArray().catch((err) => {
             logger.bulkLogger("error", err)
         });
 
-        if (typeof resultAfterDays[0] !== "undefined" && typeof resultAfterDays[0].days !== "undefined" ) {
-            let processed = processStats(resultAfterDays[0].days, currentDate, oneDayAgo, oneWeekAgo, oneMonthAgo, oneYearAgo, id);
+        if (typeof resultAfterDays !== "undefined" && resultAfterDays.length !== 0) {
+            let processed = processStats(resultAfterDays, currentDate, oneDayAgo, oneWeekAgo, oneMonthAgo, oneYearAgo, id);
 
             db.collection("allInfo")
                 .update(
@@ -479,8 +479,8 @@ function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearA
     dataDump.week_sell_max =  Math.max.apply(null, dataDump.week_sell);
     dataDump.week_buy_quantity_min =  Math.min.apply(null, dataDump.week_buy_quantity);
     dataDump.week_buy_quantity_max =  Math.max.apply(null, dataDump.week_buy_quantity);
-    dataDump.week_buy_quantity_min =  Math.min.apply(null, dataDump.week_buy_quantity);
-    dataDump.week_buy_quantity_max =  Math.max.apply(null, dataDump.week_buy_quantity);
+    dataDump.week_sell_quantity_min =  Math.min.apply(null, dataDump.week_sell_uantity);
+    dataDump.week_sell_quantity_max =  Math.max.apply(null, dataDump.week_sell_quantity);
     dataDump.week_buy_avg = arrayAvg(dataDump.week_buy_avg);
     dataDump.week_sell_avg = arrayAvg(dataDump.week_sell_avg);
     dataDump.week_buy_quantity_avg = arrayAvg(dataDump.week_buy_quantity_avg);
@@ -498,8 +498,8 @@ function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearA
     dataDump.month_sell_max =  Math.max.apply(null, dataDump.month_sell);
     dataDump.month_buy_quantity_min =  Math.min.apply(null, dataDump.month_buy_quantity);
     dataDump.month_buy_quantity_max =  Math.max.apply(null, dataDump.month_buy_quantity);
-    dataDump.month_buy_quantity_min =  Math.min.apply(null, dataDump.month_buy_quantity);
-    dataDump.month_buy_quantity_max =  Math.max.apply(null, dataDump.month_buy_quantity);
+    dataDump.month_sell_quantity_min =  Math.min.apply(null, dataDump.month_sell_quantity);
+    dataDump.month_sell_quantity_max =  Math.max.apply(null, dataDump.month_sell_quantity);
     dataDump.month_buy_avg = arrayAvg(dataDump.month_buy_avg);
     dataDump.month_sell_avg = arrayAvg(dataDump.month_sell_avg);
     dataDump.month_buy_quantity_avg = arrayAvg(dataDump.month_buy_quantity_avg);
@@ -517,8 +517,8 @@ function processStats(data,currentDate,oneDayAgo,oneWeekAgo,oneMonthAgo,oneYearA
     dataDump.year_sell_max =  Math.max.apply(null, dataDump.year_sell);
     dataDump.year_buy_quantity_min =  Math.min.apply(null, dataDump.year_buy_quantity);
     dataDump.year_buy_quantity_max =  Math.max.apply(null, dataDump.year_buy_quantity);
-    dataDump.year_buy_quantity_min =  Math.min.apply(null, dataDump.year_buy_quantity);
-    dataDump.year_buy_quantity_max =  Math.max.apply(null, dataDump.year_buy_quantity);
+    dataDump.year_sell_quantity_min =  Math.min.apply(null, dataDump.year_sell_quantity);
+    dataDump.year_sell_quantity_max =  Math.max.apply(null, dataDump.year_sell_quantity);
     dataDump.year_buy_avg = arrayAvg(dataDump.year_buy_avg);
     dataDump.year_sell_avg = arrayAvg(dataDump.year_sell_avg);
     dataDump.year_buy_quantity_avg = arrayAvg(dataDump.year_buy_quantity_avg);
