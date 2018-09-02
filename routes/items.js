@@ -82,7 +82,35 @@ module.exports = function(ctx) {
 
         next()
     });
-	
+
+    server.get('/gw2/v1/skins/json', (req, res, next) => {
+        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
+        const beautify  = req.query.beautify 	|| "human";
+        const fields 	= req.query.fields 		|| "id,name,icon";
+        const fieldsArray = fields.split(",");
+
+        let projection = {};
+        projection._id = 0;
+
+        for(let i=0;i<fieldsArray.length;i++){
+            projection[fieldsArray[i]] =1
+        }
+
+        let filter = {};
+        if(typeof req.query.filter !== "undefined") {
+            filter = custom.filterSorter(req.query.filter)
+        }
+
+        db.collection("skins")
+            .find(filter)
+            .project(projection)
+            .sort({id:1})
+            .toArray()
+            .then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .catch(err => res.send(500, err));
+
+        next()
+    });
 		// personal use stuff
 		server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
 		let	beautify  = req.query.beautify || "human";
@@ -144,20 +172,41 @@ module.exports = function(ctx) {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
         const keysOutput = await db.collection("allInfo")
             .find({})
-			.limit(1000)
+            .limit(1000)
             .sort({id:1})
             .toArray()
-			.catch(err => res.send(500, err));
+            .catch(err => res.send(500, err));
 
         var keys = [];
-		for(i=0;i<keysOutput.length;i++){
-			var itemKeys = Object.keys(keysOutput[i]);
-			for(ii=0;ii<itemKeys.length;ii++){
-				if(keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== "_id"){
-					keys.push(itemKeys[ii]);
-				}
-			}
-		}
+        for(i=0;i<keysOutput.length;i++){
+            var itemKeys = Object.keys(keysOutput[i]);
+            for(ii=0;ii<itemKeys.length;ii++){
+                if(keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== "_id"){
+                    keys.push(itemKeys[ii]);
+                }
+            }
+        }
         res.sendRaw(200, custom.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
-	});
+    });
+
+    server.get('/gw2/v1/skins/keys', async(req, res) => {
+        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
+        const keysOutput = await db.collection("skins")
+            .find({})
+            .limit(1000)
+            .sort({id:1})
+            .toArray()
+            .catch(err => res.send(500, err));
+
+        let keys = [];
+        for(let i=0;i<keysOutput.length;i++){
+            let itemKeys = Object.keys(keysOutput[i]);
+            for(let ii=0;ii<itemKeys.length;ii++){
+                if(keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== "_id"){
+                    keys.push(itemKeys[ii]);
+                }
+            }
+        }
+        res.sendRaw(200, custom.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
+    });
 };

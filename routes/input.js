@@ -55,58 +55,85 @@ module.exports = function(ctx) {
 		}
 		next();
     });
-	
-	
-	server.post('/gw2/v1/input', (req, res, next) => {
-		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
-        const data = JSON.parse(req.body);
-		var ISO = data.ISO;
-		res.send(200,"success");
-		
 
-		logger.log("info","Prices: Current - Start");
+
+    server.post('/gw2/v1/input', (req, res, next) => {
+        if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
+        const data = JSON.parse(req.body);
+        var ISO = data.ISO;
+        res.send(200,"success");
+
+
+        logger.log("info","Prices: Current - Start");
 
         var updateArray = [];
         var marketDataArray = [];
         const input = data.info;
 
-		for(i=0; i<input.length;i++){
-			input[i].lastUpdate = ISO;
+        for(i=0; i<input.length;i++){
+            input[i].lastUpdate = ISO;
 
-			if(typeof input[i].id !== "undefined"){
-				var updateParameter = { updateOne :
-					{
-						"filter" : { "id" : input[i].id -0 },
-						"update" : {$set: input[i]},
-						"upsert" : true
-					}
-				};
-				updateArray.push(updateParameter);
-				input[i].deleteDate = Date.parse(input[i].lastUpdate);
+            if(typeof input[i].id !== "undefined"){
+                var updateParameter = { updateOne :
+                        {
+                            "filter" : { "id" : input[i].id -0 },
+                            "update" : {$set: input[i]},
+                            "upsert" : true
+                        }
+                };
+                updateArray.push(updateParameter);
+                input[i].deleteDate = Date.parse(input[i].lastUpdate);
                 var updateParameter2 = { updateOne :
                         {
                             "filter" : { "id" : input[i].id -0 },
                             "update" : {
                                 $set: {id:input[i].id -0},
-                            	$push: { fiveMin: input[i] }
-                            	},
+                                $push: { fiveMin: input[i] }
+                            },
                             "upsert" : true
                         }
                 };
 
                 marketDataArray.push(updateParameter2);
-			}
-		}
-		db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
-				.then(() => logger.log("info","Prices: Current - End"))
-				//.then(function(){if(statsKey === true){hourlyController()}})
-				.catch(err => logger.log("error","addCurrentPrices: "+err));
+            }
+        }
+        db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+            .then(() => logger.log("info","Prices: Current - End"))
+            //.then(function(){if(statsKey === true){hourlyController()}})
+            .catch(err => logger.log("error","addCurrentPrices: "+err));
 
         db.collection("marketData").bulkWrite(marketDataArray,{ ordered : false })
             .then(() => logger.log("info","Prices: History - End"))
             //.then(function(){if(statsKey === true){hourlyController()}})
             .catch(err => logger.log("error","addCurrentPrices: "+err));
 
-		next()
+        next()
+    });
+
+    server.post('/gw2/v1/skins', (req, res, next) => {
+        if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
+        const data = JSON.parse(req.body);
+        res.send(200,"success");
+        logger.log("info","Skins: Start");
+
+        let updateArray = [];
+        for(let i=0; i<data.length;i++){
+            if(typeof data[i].id !== "undefined"){
+                let updateParameter = { updateOne :
+                        {
+                            "filter" : { "id" : data[i].id -0 },
+                            "update" : {$set: data[i]},
+                            "upsert" : true
+                        }
+                };
+                updateArray.push(updateParameter);
+            }
+        }
+
+        db.collection("skins").bulkWrite(updateArray,{ ordered : false })
+            .then(() => logger.log("info","Skins: End"))
+            .catch(err => logger.log("error","addCurrentSkins: "+err));
+
+        next()
     })
 };
