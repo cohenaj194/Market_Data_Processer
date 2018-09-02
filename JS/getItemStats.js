@@ -40,7 +40,11 @@ function pullingItems(error, response, body) {
 function itemStatController(){
 	var limiter = 200;
 
-	totalLength2 = Math.trunc(ids2.length/limiter);
+    if(ids2.length <= limiter){
+        totalLength2 = 1
+    }else{
+        totalLength2 = Math.trunc(ids2.length/limiter);
+    }
 	
 	
 	for (i=0; i< (ids2.length/limiter )+1;i++){

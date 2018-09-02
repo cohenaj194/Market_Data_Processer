@@ -31,9 +31,14 @@ function pullIDs(error, response, body) {
 		//}
 	}
 
-	requestsTotal = Math.trunc(ids.length/limiter);
-	
-	for(i=0; i< (ids.length/limiter )+1;i++){
+    if(ids.length <= limiter){
+        requestsTotal = 1
+    }else{
+        requestsTotal = Math.trunc(ids.length/limiter);
+    }
+
+
+    for(i=0; i< (ids.length/limiter )+1;i++){
 		var currentStart 	= i * limiter;
 		var currentEnd = 0;
 		if( ((i * limiter) + limiter) > ids.length){

@@ -22,9 +22,14 @@ function pullIDs(error, response, body) {
 		ids.push(json[i].id)
 	}
 
-	requestsTotal = Math.trunc(ids.length/limiter);
-	
-	for(let i=0; i< (ids.length/limiter )+1;i++){
+    if(ids.length <= limiter){
+        requestsTotal = 1
+    }else{
+        requestsTotal = Math.trunc(ids.length/limiter);
+    }
+
+
+    for(let i=0; i< (ids.length/limiter )+1;i++){
         let currentStart 	= i * limiter;
         let currentEnd = 0;
 		if( ((i * limiter) + limiter) > ids.length){

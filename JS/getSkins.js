@@ -14,8 +14,12 @@ function pullIDs(error, response, body) {
     let ids = JSON.parse(body);
     let limiter = 200;
 
-	requestsTotal = Math.trunc(ids.length/limiter);
-	
+    if(ids.length <= limiter){
+        requestsTotal = 1
+	}else{
+        requestsTotal = Math.trunc(ids.length/limiter);
+	}
+
 	for(let i=0; i< (ids.length/limiter )+1;i++){
         let currentStart 	= i * limiter;
         let currentEnd = 0;

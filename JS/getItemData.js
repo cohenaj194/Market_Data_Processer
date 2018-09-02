@@ -34,7 +34,11 @@ function pullingItems(error, response, body) {
 function itemDataController() {
     let limiter = 200;
 
-    totalLength = Math.trunc(ids.length / limiter);
+    if(ids.length <= limiter){
+        totalLength = 1
+    }else{
+        totalLength = Math.trunc(ids.length/limiter);
+    }
 
     for (let i = 0; i < (ids.length / limiter) + 1; i++) {
         let currentStart = i * limiter;
