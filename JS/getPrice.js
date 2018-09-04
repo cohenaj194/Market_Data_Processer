@@ -9,18 +9,12 @@ output.ISO = new Date().toISOString();
 
 let optionsIDs = {
 	method: 'GET',
-	url: 'http://127.0.0.1:'+ data.port +'/gw2/v1/items/json/refreshstats2?beautify=min',
-	headers: {'auth': data.key}
+	url: 'https://api.guildwars2.com/v2/commerce/prices'
 };
 
 function pullIDs(error, response, body) {
-    let json = JSON.parse(body);
-    let ids = [];
+    let ids= JSON.parse(body);
     let limiter = 200;
-	
-	for(let i=0;i<json.length;i++){
-		ids.push(json[i].id)
-	}
 
     if(ids.length <= limiter){
         requestsTotal = 1
