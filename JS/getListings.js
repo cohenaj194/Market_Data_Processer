@@ -19,6 +19,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
 
     let ids = await rp("https://api.guildwars2.com/v2/commerce/listings").then((result)=> {return JSON.parse(result);}).catch((err)=>{console.log(err);return [];});
 
+    //ids = [68];
     calls = Math.floor(ids.length/limiter )+1;
     for(let i=0; i< calls;i++) {
         let currentStart = i * limiter;
@@ -66,47 +67,63 @@ function processingData(result,interation, client){
         let snipeItArray        = [];
 
         tmp.id                  = result[j].id;
-        tmp.snatchItBuy         = 0;
-        tmp.snatchItQuantity    = 0;
-        tmp.buyMin              = 0;
+        tmp.marketable			= true;
 
-        if(typeof result[j].sells === "undefined"){
-            console.log(result[j])
+        // regular vars
+        tmp.buy_quantity 		= 0;
+        tmp.buy_price 			= 0;
+        tmp.buy_listings 		= 0;
+        tmp.sell_quantity 		= 0;
+        tmp.sell_price 		    = 0;
+        tmp.sell_listings 		= 0;
+
+        let maxListingsratio    = 0.5;
+        let maxlistingsNumber   = Math.floor((result[j].sells.length)/(1/maxListingsratio))-1;
+        let snipeItQuantityTemp = 0;
+        let snipeItValueTemp    = 0;
+        for(let k=0;k<result[j].sells.length;k++){
+            let sellListings    = result[j].sells;
+            tmp.sell_quantity   += sellListings[k].quantity;
+            tmp.sell_price      += sellListings[k].unit_price;
+            tmp.sell_listings   += sellListings[k].listings;
+
+            if(k<maxlistingsNumber){
+
+                if(k===1){
+                    tmp.snatchIt = {
+                        buy:        sellListings[0].unit_price,
+                        sell:       sellListings[1].unit_price,
+                        quantity:   sellListings[0].quantity
+                    };
+                }
+
+                let temp = {};
+                snipeItQuantityTemp += sellListings[k].quantity;
+                snipeItValueTemp += sellListings[k].quantity * sellListings[k].unit_price;
+
+                temp.buyMin = sellListings[0].unit_price;
+                temp.buyMax = sellListings[k].unit_price;
+                temp.quantity = snipeItQuantityTemp;
+                temp.avgBuyPrice = snipeItValueTemp/snipeItQuantityTemp;
+                temp.sellPrice = sellListings[k].unit_price;
+
+                temp.profit = ((temp.sellPrice * 0.85)*temp.quantity) - snipeItValueTemp;
+                temp.sorting = temp.profit/Math.pow(temp.quantity, 3);
+
+                snipeItArray.push(temp);
+            }
         }
 
-        let maxListingsratio = 0.5;
-        let snipeItQuantityTemp = 0;
-        let snipeItValueTemp = 0;
-        for(let k=0;k<Math.floor((result[j].sells.length)/(1/maxListingsratio))-1;k++){
-            let sellListings    = result[j].sells;
-            if(k===1){
-                tmp.snatchIt = {
-                    buy:        sellListings[0].unit_price,
-                    sell:       sellListings[0].quantity,
-                    quantity:   sellListings[1].unit_price
-                };
-            }
-
-            let temp = {};
-            snipeItQuantityTemp += sellListings[k].quantity;
-            snipeItValueTemp += sellListings[k].quantity * sellListings[k].unit_price;
-
-            temp.buyMin = sellListings[0].unit_price;
-            temp.buyMax = sellListings[k].unit_price;
-            temp.quantity = snipeItQuantityTemp;
-            temp.avgBuyPrice = snipeItValueTemp/snipeItQuantityTemp;
-            temp.sellPrice = sellListings[k].unit_price;
-
-            temp.profit = ((temp.sellPrice * 0.85)*temp.quantity) - snipeItValueTemp;
-            temp.sorting = temp.profit/Math.pow(temp.quantity, 3);
-
-            snipeItArray.push(temp);
+        for(let k=0;k<result[j].buys.length;k++){
+            let sellListings    = result[j].buys;
+            tmp.buy_quantity   += sellListings[k].quantity;
+            tmp.buy_price      += sellListings[k].unit_price;
+            tmp.buy_listings   += sellListings[k].listings;
         }
 
         let profitArrayTmp = sortArray(snipeItArray,"sorting","desc");
 
         if(profitArrayTmp.length >0){
-
             delete profitArrayTmp[0].profit;
             delete profitArrayTmp[0].sorting;
             tmp.snipeIt = profitArrayTmp[0];
