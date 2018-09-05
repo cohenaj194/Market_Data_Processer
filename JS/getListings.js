@@ -1,0 +1,138 @@
+let startTimer = Date.now();
+
+const   rp          = require("request-promise-native");
+const	mongodb 	= require('mongodb').MongoClient;
+const	config  	= require('../config');
+
+let     limiter     = 200;
+let     calls       = 0;
+let     done        = 0;
+let     errorcount  = 0;
+function sortArray(array, sortKey, order) {if(order === "asc"){return array.sort(function (a, b) {return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0);})}if(order === "desc"){return array.sort(function (a, b) {return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0);})}}
+
+mongodb.connect(config.db.uri, async (err, client) => {
+
+    if (err) {
+        console.log("error", 'An error occurred while attempting to connect to MongoDB: ' + err);
+        process.exit(1)
+    }
+
+    let ids = await rp("https://api.guildwars2.com/v2/commerce/listings").then((result)=> {return JSON.parse(result);}).catch((err)=>{console.log(err);return [];});
+
+    calls = Math.floor(ids.length/limiter )+1;
+    for(let i=0; i< calls;i++) {
+        let currentStart = i * limiter;
+        let currentEnd = 0;
+        if (((i * limiter) + limiter) > ids.length) {
+            currentEnd = ids.length
+        } else {
+            currentEnd = (i * limiter) + limiter
+        }
+        let tmpArray = [];
+        for (let j = currentStart; j < currentEnd; j++) {
+            tmpArray.push(ids[j])
+        }
+        let urlIDs = tmpArray.join();
+        let url = 'https://api.guildwars2.com/v2/commerce/listings?ids=' + urlIDs;
+
+        rp(url).then((result) => {
+            let data = [];
+            try{
+                data = JSON.parse(result)
+            }catch(error){
+                errorcount += 1;
+            }
+
+            processingData(data, i, client)
+        }).catch((err) => {
+            done += 1;
+            console.log(err);
+        });
+    }
+});
+
+function timerEnd(client){
+    if(calls === done) {
+        console.log("info", "Days: Time taken " + (Date.now() - startTimer) / 1000 + "s");
+        console.log("errors: "+ errorcount);
+        client.close();
+    }
+}
+
+function processingData(result,interation, client){
+    let updateArray = [];
+    for(let j=0;j<result.length;j++){
+        let tmp = {};
+        let snipeItArray        = [];
+
+        tmp.id                  = result[j].id;
+        tmp.snatchItBuy         = 0;
+        tmp.snatchItQuantity    = 0;
+        tmp.buyMin              = 0;
+
+        if(typeof result[j].sells === "undefined"){
+            console.log(result[j])
+        }
+
+        let maxListingsratio = 0.5;
+        let snipeItQuantityTemp = 0;
+        let snipeItValueTemp = 0;
+        for(let k=0;k<Math.floor((result[j].sells.length)/(1/maxListingsratio))-1;k++){
+            let sellListings    = result[j].sells;
+            if(k===1){
+                tmp.snatchIt = {
+                    buy:        sellListings[0].unit_price,
+                    sell:       sellListings[0].quantity,
+                    quantity:   sellListings[1].unit_price
+                };
+            }
+
+            let temp = {};
+            snipeItQuantityTemp += sellListings[k].quantity;
+            snipeItValueTemp += sellListings[k].quantity * sellListings[k].unit_price;
+
+            temp.buyMin = sellListings[0].unit_price;
+            temp.buyMax = sellListings[k].unit_price;
+            temp.quantity = snipeItQuantityTemp;
+            temp.avgBuyPrice = snipeItValueTemp/snipeItQuantityTemp;
+            temp.sellPrice = sellListings[k].unit_price;
+
+            temp.profit = ((temp.sellPrice * 0.85)*temp.quantity) - snipeItValueTemp;
+            temp.sorting = temp.profit/Math.pow(temp.quantity, 3);
+
+            snipeItArray.push(temp);
+        }
+
+        let profitArrayTmp = sortArray(snipeItArray,"sorting","desc");
+
+        if(profitArrayTmp.length >0){
+
+            delete profitArrayTmp[0].profit;
+            delete profitArrayTmp[0].sorting;
+            tmp.snipeIt = profitArrayTmp[0];
+        }
+
+        updateArray.push({
+            updateOne:
+                {
+                    "filter": {"id": tmp.id},
+                    "update": {$set: tmp},
+                    "upsert": true
+                }
+        })
+    }
+    const db = client.db(config.db.database);
+    if(updateArray.length >0){
+        db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
+            .then(() => {
+                done += 1;
+                console.log("Finished:" + done + "/" + calls);
+                timerEnd(client);
+            })
+            .catch(err => console.log("error","addCurrentPrices: "+err));
+    }else{
+        done += 1;
+        console.log("Finished:" + done + "/" + calls);
+        timerEnd(client);
+    }
+}
