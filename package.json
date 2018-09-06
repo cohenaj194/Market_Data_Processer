@@ -17,7 +17,7 @@
     "firstSetUp": "mkdir logs && copy data.json.example data.json",
     "firstScript": "cd JS && node getIDs.js && node getPrice.js && node getItemData.js",
     "startDBLinux": "sudo service mongod start",
-    "update": "git stash && git checkout master && git pull origin master && npm install"
+    "update": "git stash && git checkout master && git pull origin master && npm install && pm2 restart Gw2_API"
   },
   "devDependencies": {
     "nodemon": "^1.11.0"
