@@ -8,6 +8,8 @@ let     limiter     = 200;
 let     calls       = 0;
 let     done        = 0;
 let     errorcount  = 0;
+let     iso         = new Date().toISOString();
+
 function sortArray(array, sortKey, order) {if(order === "asc"){return array.sort(function (a, b) {return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0);})}if(order === "desc"){return array.sort(function (a, b) {return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0);})}}
 
 mongodb.connect(config.db.uri, async (err, client) => {
@@ -53,7 +55,8 @@ mongodb.connect(config.db.uri, async (err, client) => {
 });
 
 function timerEnd(client){
-    if(calls === done) {
+    console.log("Finished:" + done + "/" + calls);
+    if((calls*2) === done) {
         console.log("info", "Days: Time taken " + (Date.now() - startTimer) / 1000 + "s");
         console.log("errors: "+ errorcount);
         client.close();
@@ -62,12 +65,14 @@ function timerEnd(client){
 
 function processingData(result,interation, client){
     let updateArray = [];
+    let marketDataArray = [];
     for(let j=0;j<result.length;j++){
         let tmp = {};
         let snipeItArray        = [];
 
         tmp.id                  = result[j].id;
         tmp.marketable			= true;
+        tmp.lastUpdate          = iso;
 
         // regular vars
         tmp.buy_quantity 		= 0;
@@ -129,27 +134,68 @@ function processingData(result,interation, client){
             tmp.snipeIt = profitArrayTmp[0];
         }
 
-        updateArray.push({
-            updateOne:
+        updateArray.push(
+            {updateOne:
                 {
                     "filter": {"id": tmp.id},
                     "update": {$set: tmp},
                     "upsert": true
                 }
-        })
+            }
+        );
+
+        let marketDataTmp           = {};
+        marketDataTmp.id            = tmp.id;
+        marketDataTmp.deleteDate    = Date.parse(iso);
+        marketDataTmp.lastUpdate    = tmp.lastUpdate;
+        marketDataTmp.buy_quantity  = tmp.buy_quantity;
+        marketDataTmp.buy_price     = tmp.buy_price;
+        marketDataTmp.sell_quantity = tmp.sell_quantity;
+        marketDataTmp.sell_price    = tmp.sell_price;
+
+        marketDataArray.push(
+            {updateOne:
+                {
+                    "filter": {"id": marketDataTmp.id - 0},
+                    "update": {
+                        $set: {id: marketDataTmp.id - 0},
+                        $push: {fiveMin: marketDataTmp}
+                    },
+                    "upsert": true
+                }
+            }
+        );
     }
     const db = client.db(config.db.database);
     if(updateArray.length >0){
         db.collection("allInfo").bulkWrite(updateArray,{ ordered : false })
             .then(() => {
                 done += 1;
-                console.log("Finished:" + done + "/" + calls);
                 timerEnd(client);
             })
-            .catch(err => console.log("error","addCurrentPrices: "+err));
+            .catch((err) => {
+                done += 1;
+                console.log("error","addCurrentPrices: "+err);
+                timerEnd(client);
+
+            });
     }else{
         done += 1;
-        console.log("Finished:" + done + "/" + calls);
+        timerEnd(client);
+    }
+    if(marketDataArray.length >0){
+        db.collection("marketData").bulkWrite(marketDataArray,{ ordered : false })
+            .then(() => {
+                done += 1;
+                timerEnd(client);
+            })
+            .catch((err) => {
+                done += 1;
+                console.log("error","addFiveMin: "+err);
+                timerEnd(client);
+            })
+    }else{
+        done += 1;
         timerEnd(client);
     }
 }
