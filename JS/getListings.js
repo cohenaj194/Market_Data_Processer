@@ -55,7 +55,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
 });
 
 function timerEnd(client){
-    console.log("Finished:" + done + "/" + calls);
+    console.log("Finished:" + (done/2) + "/" + calls);
     if((calls*2) === done) {
         console.log("info", "Days: Time taken " + (Date.now() - startTimer) / 1000 + "s");
         console.log("errors: "+ errorcount);
