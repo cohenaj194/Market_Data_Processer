@@ -89,7 +89,6 @@ function processingData(result,interation, client){
         for(let k=0;k<result[j].sells.length;k++){
             let sellListings    = result[j].sells;
             tmp.sell_quantity   += sellListings[k].quantity;
-            tmp.sell_price      += sellListings[k].unit_price;
             tmp.sell_listings   += sellListings[k].listings;
 
             if(k<maxlistingsNumber){
@@ -122,8 +121,15 @@ function processingData(result,interation, client){
         for(let k=0;k<result[j].buys.length;k++){
             let sellListings    = result[j].buys;
             tmp.buy_quantity   += sellListings[k].quantity;
-            tmp.buy_price      += sellListings[k].unit_price;
+
             tmp.buy_listings   += sellListings[k].listings;
+        }
+
+        if(result[j].sells.length > 0){
+            tmp.sell_price  = result[j].sells[0].unit_price;
+        }
+        if(result[j].buys.length > 0){
+            tmp.buy_price  = result[j].buys[0].unit_price;
         }
 
         let profitArrayTmp = sortArray(snipeItArray,"sorting","desc");
