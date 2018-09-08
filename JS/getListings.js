@@ -96,6 +96,29 @@ function processingData(result,interation, client){
             tmp.sell_quantity   += sellListings[k].quantity;
             tmp.sell_listings   += sellListings[k].listings;
 
+            if(sellListings[0].unit_price > ownData[0].month_sell_max ){
+                if(typeof sellListings[1] !== "undefined"){
+                    tmp.snatchIt = {
+                        buy:        sellListings[0].unit_price,
+                        sell:       sellListings[1].unit_price,
+                        quantity:   sellListings[0].quantity
+                    };
+                }
+                let temp = {};
+                snipeItQuantityTemp += sellListings[0].quantity;
+                snipeItValueTemp += sellListings[0].quantity * sellListings[0].unit_price;
+
+                temp.buyMin = sellListings[0].unit_price;
+                temp.buyMax = sellListings[0].unit_price;
+                temp.quantity = snipeItQuantityTemp;
+                temp.avgBuyPrice = snipeItValueTemp/snipeItQuantityTemp;
+                temp.sellPrice = sellListings[0].unit_price;
+
+                temp.profit = ((temp.sellPrice * 0.85)*temp.quantity) - snipeItValueTemp;
+                temp.sorting = temp.profit/Math.pow(temp.quantity, 2);
+
+                snipeItArray.push(temp);
+            }
             if(sellListings[k].unit_price <= ownData[0].month_sell_max){
                 maxCount += 1;
                 if(k===1){
