@@ -96,7 +96,7 @@ function processingData(result,interation, client){
             tmp.sell_quantity   += sellListings[k].quantity;
             tmp.sell_listings   += sellListings[k].listings;
 
-            if(sellListings[k].unit_price < ownData[0].month_sell_max){
+            if(sellListings[k].unit_price <= ownData[0].month_sell_max){
                 maxCount += 1;
                 if(k===1){
                     tmp.snatchIt = {
