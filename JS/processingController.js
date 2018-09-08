@@ -4,7 +4,7 @@ const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
 const	logger  	= require('../logger');
 
-let divider = 288;
+let divider = 1;
 let now =  Date.parse(new Date());
 let todayMidnight = new Date();
 todayMidnight.setUTCHours(0, 0, 0, 0);
@@ -149,9 +149,9 @@ async function compression(client, db, sortedIDs, divider) {
                     };
                     marketDataMove.push(updateParameter);
                 }
-                await db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+                db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+                db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
             }
-            db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
         }
     }
 }
@@ -173,12 +173,9 @@ async function cleanup (client, db, sortedIDs, divider) {
         };
         marketDataArrayDeletion.push(updateParameter3);
     }
-
-    await db.collection("marketData").bulkWrite(marketDataArrayDeletion, {ordered: false})
-        .catch((err) => {
-            logger.bulkLogger("error", "deleteCurrentPrices: " + err);
-            timerEnd(client);
-        });
+    if(marketDataArrayDeletion.length >0){
+        db.collection("marketData").bulkWrite(marketDataArrayDeletion, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+    }
 }
 
 async function createOverallStats (client, db, sortedIDs, divider) {
@@ -272,22 +269,22 @@ async function smallStats (client, db, sortedIDs, divider) {
             data.day_buy_min = Math.min(...data.day_buy);
             data.day_buy_max = Math.max(...data.day_buy);
             data.day_buy_avg = arrayAvg(data.day_buy);
-            data.day_buy_stdev = getSD(data.day_buy,data.day_buy_avg);
+            data.day_buy_stdev = getSD(data.day_buy, data.day_buy_avg);
 
             data.day_sell_min = Math.min(...data.day_sell);
             data.day_sell_max = Math.max(...data.day_sell);
             data.day_sell_avg = arrayAvg(data.day_sell);
-            data.day_sell_stdev = getSD(data.day_sell,data.day_sell_avg);
+            data.day_sell_stdev = getSD(data.day_sell, data.day_sell_avg);
 
             data.day_buy_quantity_min = Math.min(...data.day_buy_quantity);
             data.day_buy_quantity_max = Math.max(...data.day_buy_quantity);
             data.day_buy_quantity_avg = arrayAvg(data.day_buy_quantity);
-            data.day_buy_quantity_stdev = getSD(data.day_buy_quantity,data.day_buy_quantity_avg);
+            data.day_buy_quantity_stdev = getSD(data.day_buy_quantity, data.day_buy_quantity_avg);
 
             data.day_sell_quantity_min = Math.min(...data.day_sell_quantity);
             data.day_sell_quantity_max = Math.max(...data.day_sell_quantity);
             data.day_sell_quantity_avg = arrayAvg(data.day_sell_quantity);
-            data.day_sell_quantity_stdev = getSD(data.day_sell_quantity,data.day_sell_quantity_avg);
+            data.day_sell_quantity_stdev = getSD(data.day_sell_quantity, data.day_sell_quantity_avg);
 
             data.lastSmallUpdate = new Date().toISOString();
 
@@ -307,12 +304,14 @@ async function smallStats (client, db, sortedIDs, divider) {
             updateArray.push(updateParameter);
         }
     }
+    if (updateArray.length > 0) {
+        db.collection("allInfo").bulkWrite(updateArray, {ordered: false})
+            .catch((err) => {
+                logger.bulkLogger("error", err);
+                timerEnd(client);
+            });
+    }
 
-    db.collection("allInfo").bulkWrite(updateArray, {ordered: false})
-        .catch((err) => {
-            logger.bulkLogger("error", err);
-            timerEnd(client);
-        });
 }
 
 async function createTotalStats (client, db){
@@ -339,13 +338,13 @@ async function createTotalStats (client, db){
         };
         updateArray.push(updateParameter);
     }
-    await db.collection("marketTotals").bulkWrite(updateArray, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+    db.collection("marketTotals").bulkWrite(updateArray, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
 
 }
 
 function processDailyData(day, result){
     let tmp ={date:day, bought:0, boughtValue:0, sold:0, soldValue:0};
-    if(result.length !== 0){
+    if(typeof result !== "undefined" && result.length !== 0){
         for(let i=0;i<result.length;i++){
             tmp.bought += result[i].buy_velocity || 0;
             tmp.boughtValue += result[i].buy_value || 0;
