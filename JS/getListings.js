@@ -22,7 +22,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
     }
 
     const db = client.db(config.db.database);
-    limitations = await db.collection("allInfo").find({marketable:true}).project({id:1,month_sell_max:1,month_sell_avg:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
+    limitations = await db.collection("allInfo").find({marketable:true}).project({id:1,month_sell_max:1,month_sell_avg:1,week_sell_avg:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
     let ids = await rp("https://api.guildwars2.com/v2/commerce/listings").then((result)=> {return JSON.parse(result);}).catch((err)=>{console.log(err);return [];});
     //ids = [21656];
     totalIDs = ids.length;
@@ -119,7 +119,7 @@ function processingData(result,interation, client){
 
                 snipeItArray.push(temp);
             }
-            if(sellListings[k].unit_price <= ownData[0].month_sell_max && sellListings[k].unit_price < ownData[0].month_sell_avg * 2){
+            if(sellListings[k].unit_price <= ownData[0].month_sell_max && sellListings[k].unit_price < ownData[0].month_sell_avg * 2 && sellListings[k].unit_price < ownData[0].week_sell_avg * 3){
                 maxCount += 1;
                 if(k===1){
                     tmp.snatchIt = {
@@ -170,7 +170,7 @@ function processingData(result,interation, client){
             delete profitArrayTmp[0].sorting;
             tmp.snipeIt = profitArrayTmp[0];
         }
-
+//console.log(tmp)
         updateArray.push(
             {updateOne:
                 {
