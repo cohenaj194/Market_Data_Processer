@@ -9,7 +9,9 @@ let     calls       = 0;
 let     done        = 0;
 let     errorcount  = 0;
 let     iso         = new Date().toISOString();
-
+let     limitations = [];
+let stoppedEarly = 0;
+let totalIDs = 0;
 function sortArray(array, sortKey, order) {if(order === "asc"){return array.sort(function (a, b) {return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0);})}if(order === "desc"){return array.sort(function (a, b) {return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0);})}}
 
 mongodb.connect(config.db.uri, async (err, client) => {
@@ -19,9 +21,11 @@ mongodb.connect(config.db.uri, async (err, client) => {
         process.exit(1)
     }
 
+    const db = client.db(config.db.database);
+    limitations = await db.collection("allInfo").find({marketable:true}).project({id:1,month_sell_max:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
     let ids = await rp("https://api.guildwars2.com/v2/commerce/listings").then((result)=> {return JSON.parse(result);}).catch((err)=>{console.log(err);return [];});
-
-    //ids = [68];
+    //ids = [21656];
+    totalIDs = ids.length;
     calls = Math.floor(ids.length/limiter )+1;
     for(let i=0; i< calls;i++) {
         let currentStart = i * limiter;
@@ -58,6 +62,7 @@ function timerEnd(client){
     console.log("Finished:" + (done/2) + "/" + calls);
     if((calls*2) === done) {
         console.log("info", "Days: Time taken " + (Date.now() - startTimer) / 1000 + "s");
+        console.log("stoppedEarly", stoppedEarly + "/" + totalIDs + "    "+ stoppedEarly/totalIDs);
         console.log("errors: "+ errorcount);
         client.close();
     }
@@ -74,6 +79,7 @@ function processingData(result,interation, client){
         tmp.marketable			= true;
         tmp.lastUpdate          = iso;
 
+        let ownData = limitations.filter(item => item.id === tmp.id);
         // regular vars
         tmp.buy_quantity 		= 0;
         tmp.buy_price 			= 0;
@@ -82,17 +88,16 @@ function processingData(result,interation, client){
         tmp.sell_price 		    = 0;
         tmp.sell_listings 		= 0;
 
-        let maxListingsratio    = 0.5;
-        let maxlistingsNumber   = Math.floor((result[j].sells.length)/(1/maxListingsratio))-1;
         let snipeItQuantityTemp = 0;
         let snipeItValueTemp    = 0;
+        let maxCount = 0;
         for(let k=0;k<result[j].sells.length;k++){
             let sellListings    = result[j].sells;
             tmp.sell_quantity   += sellListings[k].quantity;
             tmp.sell_listings   += sellListings[k].listings;
 
-            if(k<maxlistingsNumber){
-
+            if(sellListings[k].unit_price < ownData[0].month_sell_max){
+                maxCount += 1;
                 if(k===1){
                     tmp.snatchIt = {
                         buy:        sellListings[0].unit_price,
@@ -112,10 +117,13 @@ function processingData(result,interation, client){
                 temp.sellPrice = sellListings[k].unit_price;
 
                 temp.profit = ((temp.sellPrice * 0.85)*temp.quantity) - snipeItValueTemp;
-                temp.sorting = temp.profit/Math.pow(temp.quantity, 3);
+                temp.sorting = temp.profit/Math.pow(temp.quantity, 2);
 
                 snipeItArray.push(temp);
             }
+        }
+        if(maxCount < result[j].sells.length){
+            stoppedEarly += 1
         }
 
         for(let k=0;k<result[j].buys.length;k++){
