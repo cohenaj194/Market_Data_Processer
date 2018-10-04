@@ -4,7 +4,7 @@
 #sleep 2m
 
 echo "Get: IDs"
-node getIDs.js
+#node getIDs.js
 
 #echo "Set: Cache"
 #node setCache.js

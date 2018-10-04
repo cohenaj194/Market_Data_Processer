@@ -7,17 +7,17 @@ const data 		= require("../data.json");
 http.globalAgent.maxSockets = 10;
 https.globalAgent.maxSockets = 10;
 
-var options = {
+let options = {
 	method: 'GET',
-	url: 'https://api.guildwars2.com/v2/commerce/prices'
+	url: 'https://api.guildwars2.com/v2/items'
 };
 
 function pullPage(error, response, body) {
-	result = {};
+	let result = {};
 	result.ids = [];
 
-	var json = JSON.parse(body);
-	for(i=0; i<json.length;i++){
+	let json = JSON.parse(body);
+	for(let i=0; i<json.length;i++){
 		result.ids.push(json[i])
 	}
 	//console.log(result)
