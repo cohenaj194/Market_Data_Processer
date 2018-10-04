@@ -3,9 +3,6 @@
 # Offset from the BnS Scripts
 #sleep 2m
 
-# Kill previous scripts
-pkill -f "node processingController.js"
-
 echo "Get: IDs"
 node getIDs.js
 
@@ -19,5 +16,7 @@ node getItemStats.js
 node getItemUpgrade.js
 
 wait
+# Kill previous scripts
+pkill -f "node processingController.js"
 echo "Process: Days rolling processing"
 node processingController.js

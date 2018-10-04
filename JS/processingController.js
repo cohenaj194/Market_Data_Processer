@@ -46,9 +46,9 @@ async function compression(client, db, sortedIDs, divider) {
         let timePerItem = timeSinceStart/i;
         let eta = (runCount -i) * timePerItem;
         let etaMin = (eta)/60000;
-        console.log(i + "/" + runCount + "\t Elapsed:"+  (timeSinceStart)/1000 +"s \t ETA:"+ (eta)/1000 +"s \t ETA Min: " + etaMin +"\t ETA Hrs: "+ etaMin/60 );
-
-        const id = sortedIDs[i].id;
+		const id = sortedIDs[i].id;
+		
+        console.log(i + "/" + runCount + "\t ID:" + id + "\t Elapsed:"+  (timeSinceStart)/1000 +"s \t ETA:"+ (eta)/1000 +"s \t ETA Min: " + etaMin +"\t ETA Hrs: "+ etaMin/60 );
 
         const result = await db.collection("marketData").find({id: id}).project({_id: 0, fiveMin: 1, id: 1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
 
@@ -130,9 +130,7 @@ async function compression(client, db, sortedIDs, divider) {
 					}
 				}
 			}
-
             if (dayArray.length > 0) {
-
                 let marketDataMove = [];
                 for(let j=0;j<dayArray.length;j++){
                     let day = dayArray[j];
@@ -150,8 +148,8 @@ async function compression(client, db, sortedIDs, divider) {
                     marketDataMove.push(updateParameter);
                 }
                 db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
-                db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
             }
+			db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
         }
     }
 }
