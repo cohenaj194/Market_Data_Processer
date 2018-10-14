@@ -29,7 +29,7 @@
     "request-promise-native": "^1.0.5",
     "restify": "^6.3.4",
     "rimraf": "^2.6.2",
-    "silveress_custom": "^2.0.5",
+    "silveress_custom": "^2.3.0",
     "stats-array": "^0.1.2",
     "universal-analytics": "^0.4.16",
     "uuid-by-string": "^0.5.2",
