@@ -28,17 +28,12 @@ module.exports = function(ctx) {
         for(let i=0;i<ids.length;i++){
             idQuery.$or.push({ "id": ids[i] -0})
         }
-
-        let dateQuery = {$or:[]};
+        let query = {$and: [idQuery]};
         if(start !== ""){
-            dateQuery.$or.push({date: {$gte:new Date(start).toISOString()} })
+            query.$and.push({date: {$gte:new Date(start).toISOString()} })
         }
         if(end !== ""){
-            dateQuery.$or.push({date: {$lte:new Date(end).toISOString()} })
-        }
-        let query = {$and: [idQuery]};
-        if(dateQuery.$or.length !== 0){
-            query.$and.push(dateQuery)
+            query.$and.push({date: {$lte:new Date(end).toISOString()} })
         }
 
         db.collection('marketDataArchiveNew')
