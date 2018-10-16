@@ -69,7 +69,6 @@ function pullingItemData(error, response, body) {
     if (custom.IsJsonString(body)) {
         let json = JSON.parse(body);
         for (let i = 0; i < json.length; i++) {
-
             let itemData = {};
 
             itemData.id = json[i].id;
@@ -111,7 +110,7 @@ function pullingItemData(error, response, body) {
 
 
 function onComplete() {
-    if ((totalLength + 1) === completed) {
+    if ((totalLength) === completed) {
         request(
             {
                 method: 'POST',
