@@ -12,16 +12,11 @@ module.exports = function(ctx) {
 	
 	server.get('/gw2/v1/items/csv', (req, res, next) => {
 		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-		const fields = req.query.fields || "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
+        let sortedQuery = custom.querySorter(req.query,{beautify:false,fields:true,project:false,filter:true, ids:false, start:false, end:false},"items");
 		const decimal = req.query.decimal || ".";
 
-        let filter = {AccountBound: false, marketable: true};
-        if(typeof req.query.filter !== "undefined") {
-            filter = custom.filterSorter(req.query.filter)
-        }
-
 		db.collection("allInfo")
-			.find(filter)
+			.find(sortedQuery.find)
 			.sort({id:1})
 			.project({ _id: 0})
 			.toArray()
@@ -40,9 +35,8 @@ module.exports = function(ctx) {
 				catch(err) {
 					console.log(err)
 				}
-
 				try {
-					return json2csv({ data: json, fields: fields.split(",") });
+					return json2csv({ data: json, fields: sortedQuery.fields.split(",") });
 				}
 				catch(err) {
 					console.log(err)
@@ -56,28 +50,14 @@ module.exports = function(ctx) {
 	
 	server.get('/gw2/v1/items/json', (req, res, next) => {
 		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-		const beautify  = req.query.beautify 	|| "human";
-        const fields 	= req.query.fields 		|| "id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price";
-        const fieldsArray = fields.split(",");
-
-        let projection = {};
-		projection._id = 0;
-
-        for(let i=0;i<fieldsArray.length;i++){
-            projection[fieldsArray[i]] =1
-        }
-
-        let filter = {AccountBound: false, marketable: true};
-        if(typeof req.query.filter !== "undefined") {
-            filter = custom.filterSorter(req.query.filter)
-        }
+        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"items");
 
 		db.collection("allInfo")
-			.find(filter)
-			.project(projection)
+			.find(sortedQuery.find)
+			.project(sortedQuery.project)
 			.sort({id:1})
 			.toArray()
-			.then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+			.then(result => res.sendRaw(200, custom.beautifyJSON(result,sortedQuery.beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
 
         next()
@@ -85,28 +65,14 @@ module.exports = function(ctx) {
 
     server.get('/gw2/v1/skins/json', (req, res, next) => {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-        const beautify  = req.query.beautify 	|| "human";
-        const fields 	= req.query.fields 		|| "id,name,icon";
-        const fieldsArray = fields.split(",");
-
-        let projection = {};
-        projection._id = 0;
-
-        for(let i=0;i<fieldsArray.length;i++){
-            projection[fieldsArray[i]] =1
-        }
-
-        let filter = {};
-        if(typeof req.query.filter !== "undefined") {
-            filter = custom.filterSorter(req.query.filter)
-        }
+        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"skins");
 
         db.collection("skins")
-            .find(filter)
-            .project(projection)
+            .find(sortedQuery.find)
+            .project(sortedQuery.project)
             .sort({id:1})
             .toArray()
-            .then(result => res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .then(result => res.sendRaw(200, custom.beautifyJSON(result,sortedQuery.beautify),{'Content-Type': "application/json; charset=utf-8"}))
             .catch(err => res.send(500, err));
 
         next()
@@ -114,7 +80,7 @@ module.exports = function(ctx) {
 		// personal use stuff
 		server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
 		let	beautify  = req.query.beautify || "human";
-		var sorting = req.params.sorting.toString().toLowerCase();
+		let sorting = req.params.sorting.toString().toLowerCase();
 		let	id  = req.query.id || 24;
 		
 		if(sorting === "base"){
@@ -177,10 +143,10 @@ module.exports = function(ctx) {
             .toArray()
             .catch(err => res.send(500, err));
 
-        var keys = [];
-        for(i=0;i<keysOutput.length;i++){
-            var itemKeys = Object.keys(keysOutput[i]);
-            for(ii=0;ii<itemKeys.length;ii++){
+        let keys = [];
+        for(let i=0;i<keysOutput.length;i++){
+            let itemKeys = Object.keys(keysOutput[i]);
+            for(let ii=0;ii<itemKeys.length;ii++){
                 if(keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== "_id"){
                     keys.push(itemKeys[ii]);
                 }
