@@ -9,7 +9,7 @@ let     calls       = 0;
 let     done        = 0;
 let     errorcount  = 0;
 let     iso         = new Date().toISOString();
-let     limitations = [];
+let     limitations = {};
 let stoppedEarly = 0;
 let totalIDs = 0;
 function sortArray(array, sortKey, order) {if(order === "asc"){return array.sort(function (a, b) {return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0);})}if(order === "desc"){return array.sort(function (a, b) {return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0);})}}
@@ -22,9 +22,12 @@ mongodb.connect(config.db.uri, async (err, client) => {
     }
 
     const db = client.db(config.db.database);
-    limitations = await db.collection("allInfo").find({marketable:true}).project({id:1,month_sell_max:1,month_sell_avg:1,week_sell_avg:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
+    let limitations0 = await db.collection("allInfo").find({marketable:true}).project({id:1,month_sell_max:1,month_sell_avg:1,week_sell_avg:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
+    for(let i=0; i< limitations0.length;i++){
+        limitations[limitations0[i].id] = limitations0[i]
+    }
     let ids = await rp("https://api.guildwars2.com/v2/commerce/listings").then((result)=> {return JSON.parse(result);}).catch((err)=>{console.log(err);return [];});
-    //ids = [21656];
+    //ids = [88914];
     totalIDs = ids.length;
     calls = Math.floor(ids.length/limiter )+1;
     for(let i=0; i< calls;i++) {
@@ -49,10 +52,9 @@ mongodb.connect(config.db.uri, async (err, client) => {
             }catch(error){
                 errorcount += 1;
             }
-
             processingData(data, i, client)
         }).catch((err) => {
-            done += 1;
+            done += 2;
             console.log(err);
         });
     }
@@ -79,7 +81,7 @@ function processingData(result,interation, client){
         tmp.marketable			= true;
         tmp.lastUpdate          = iso;
 
-        let ownData = limitations.filter(item => item.id === tmp.id);
+        let ownData = [limitations[tmp.id]] || [];
         // regular vars
         tmp.buy_quantity 		= 0;
         tmp.buy_price 			= 0;
@@ -96,6 +98,13 @@ function processingData(result,interation, client){
             tmp.sell_quantity   += sellListings[k].quantity;
             tmp.sell_listings   += sellListings[k].listings;
 
+            if(k===0 && typeof sellListings[1] !== "undefined"){
+                tmp.snatchIt = {
+                    buy:        sellListings[0].unit_price,
+                    sell:       sellListings[1].unit_price,
+                    quantity:   sellListings[0].quantity
+                };
+            }
 			if(typeof ownData[0] !== "undefined" && typeof ownData[0].month_sell_max !== "undefined"){
 				if(sellListings[0].unit_price > ownData[0].month_sell_max ){
 					if(typeof sellListings[1] !== "undefined"){
@@ -122,13 +131,6 @@ function processingData(result,interation, client){
 				}
 				if(sellListings[k].unit_price <= ownData[0].month_sell_max && sellListings[k].unit_price < ownData[0].month_sell_avg * 2 && sellListings[k].unit_price < ownData[0].week_sell_avg * 3){
 					maxCount += 1;
-					if(k===1){
-						tmp.snatchIt = {
-							buy:        sellListings[0].unit_price,
-							sell:       sellListings[1].unit_price,
-							quantity:   sellListings[0].quantity
-						};
-					}
 
 					let temp = {};
 					snipeItQuantityTemp += sellListings[k].quantity;
@@ -172,7 +174,6 @@ function processingData(result,interation, client){
             delete profitArrayTmp[0].sorting;
             tmp.snipeIt = profitArrayTmp[0];
         }
-//console.log(tmp)
         updateArray.push(
             {updateOne:
                 {
