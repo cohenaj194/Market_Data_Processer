@@ -4,7 +4,7 @@ const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
 const	logger  	= require('../logger');
 
-let divider = 288;
+let divider = 480;
 let now =  Date.parse(new Date());
 let todayMidnight = new Date();
 todayMidnight.setUTCHours(0, 0, 0, 0);
