@@ -11,7 +11,7 @@ let updateArrayRecipes = [];
 
 controller();
 async function controller() {
-    const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error", err)});
+    const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
 
     let idsDB = {};
