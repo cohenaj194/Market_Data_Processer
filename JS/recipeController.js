@@ -15,7 +15,7 @@ async function controller() {
     const db = client.db(config.db.database);
 
     let idsDB = {};
-    if (patch !== true) {
+    if (patch !== "true") {
         const idsDB0 = await db.collection("recipes").find({}).project({id: 1}).toArray().catch((err) => {console.log("error", err)});
         for (let i = 0; i < idsDB0.length; i++) {idsDB[idsDB0[i].id] = true}
     }else{
