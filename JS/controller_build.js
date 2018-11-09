@@ -52,7 +52,7 @@ async function controller() {
             run += 1;
         }
         if(timegap_min > 1440 && timegap_min % 1440 === 0){
-            scriptController(true)
+            run += 1;
         }
 
         if(run > 0){
@@ -67,6 +67,7 @@ async function controller() {
 function scriptController(newBuild){
     console.log("Updating Scripts, newbuild: ",newBuild );
     runScript('./controller_recipe.js','Finished Recipes',[newBuild]);
+    runScript('./controller_item.js','Finished Items',[newBuild]);
 }
 
 function runScript(scriptPath,successMsg,parms) {
