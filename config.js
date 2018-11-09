@@ -15,7 +15,7 @@ const dbLocation	= data.dbLocation;
 const dbUser		= data.dbUser;
 const dbPass		= data.dbPass;
 
-let dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort;
+let dbURL = 'mongodb://'+dbUser+':'+dbPass+'@'+dbLocation+':'+dbPort +"/admin";
 if(dbUser === "" || dbPass === "" ){
 	dbURL = 'mongodb://'+dbLocation+':'+dbPort;
 }
