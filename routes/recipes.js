@@ -7,42 +7,8 @@ const key 		= data.key;
 module.exports = function(ctx) {
     const db     	= ctx.db;
     const server 	= ctx.server;
-	const logger 	= ctx.logger;
 	const ga		= ctx.ga;
-	
-	// Puts the recipe IDS into the db
-	server.post('/gw2/v1/recipes/ids', (req, res, next) => {
-		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
-		logger.log("info","Recipe: Adding IDs - Start");
-		
-		const data = JSON.parse(req.body);
 
-		var updateArray = [];
-		for(i=0;i<data.ids.length;i++){
-			var updateParameter = { 
-				updateOne :
-				{
-					"filter" : { "id" : data.ids[i] -0 },
-					"update" : {
-						$set: {id:data.ids[i]},
-						$setOnInsert: { 
-							firstAdded: new Date().toISOString()
-						}
-					},
-					"upsert" : true
-				}
-			};
-			updateArray.push(updateParameter)
-		}
-
-		db.collection("recipeInfo").bulkWrite(updateArray,{ ordered : false })
-					.then(misc => logger.log("info","Recipe: Adding IDs - End"))
-					.then(misc => res.send(200, "Success"))
-					.catch(err => logger.log("error","Recipe: "+err));
-
-		next()
-    });
-	
 	server.get('/gw2/v1/recipes/ids', (req, res, next) => {
 		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
 		let	beautify  = req.query.beautify || "human";
@@ -57,40 +23,6 @@ module.exports = function(ctx) {
 
 		next()
     });
-	
-	server.post('/gw2/v1/recipes/input', (req, res, next) => {
-		if(req.header("auth") !== key){res.send(500, "Access denied");return next()}
-		logger.log("info","Recipe: Adding Data - Start");
-		
-		const data = JSON.parse(req.body);
-
-		var updateArray = [];
-		
-		for(i=0;i<data.length;i++){
-			var updateParameter = { 
-				updateOne :
-				{
-					"filter" : { "id" : data[i].id -0 },
-					"update" : {
-						$set: data[i],
-						$setOnInsert: { 
-							firstAdded: new Date().toISOString()
-						}
-					},
-					"upsert" : true
-				}
-			};
-			updateArray.push(updateParameter)
-		}
-
-		db.collection("recipeInfo").bulkWrite(updateArray,{ ordered : false })
-					.then(misc => logger.log("info","Recipe: Adding Data - End"))
-					.then(misc => res.send(200, "Success"))
-					.catch(err => logger.log("error","Recipe: "+err));
-
-		next()
-    });
-	
 	
 	server.get('/gw2/v1/recipes/csv', (req, res, next) => {
 		if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
@@ -130,8 +62,5 @@ module.exports = function(ctx) {
 		
         next()
     })
-	
-	
-	
-	
+
 };
