@@ -1,0 +1,86 @@
+let startTimer = Date.now();
+
+const rp = require("request-promise-native");
+const mongodb = require('mongodb').MongoClient;
+const childProcess = require('child_process');
+const config = require('../config');
+
+controller();
+async function controller() {
+    const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
+    const db = client.db(config.db.database);
+
+    let serverBuild = await getURL("https://api.guildwars2.com/v2/build");
+    const build = await db.collection("build").find({id:{$eq:serverBuild.id}}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
+
+    let iso = new Date().toISOString();
+    let epoch = Date.parse(iso);
+
+    if(build.length === 0){
+        let tmp = {};
+        tmp.id = serverBuild.id;
+        tmp.iso = iso;
+        tmp.epoch = epoch;
+
+        db.collection("build")
+            .insertOne(tmp)
+            .catch((err) => {console.log("error", err)});
+
+        scriptController(true)
+    }
+
+    if(build.length === 1){
+        let timegap_min = Math.floor(((epoch - build[0].epoch)/1000)/60);
+        let run = 0;
+
+        if(timegap_min >= 1 && timegap_min < 30){
+            run += 1;
+        }
+        if(timegap_min >= 30 && timegap_min < 60 && timegap_min % 3 === 0){
+            run += 1;
+        }
+        if(timegap_min >= 60 && timegap_min < 180 && timegap_min % 7 === 0){
+            run += 1;
+        }
+        if(timegap_min >= 180 && timegap_min < 360 && timegap_min % 15 === 0){
+            run += 1;
+        }
+        if(timegap_min >= 360 && timegap_min < 720 && timegap_min % 30 === 0){
+            run += 1;
+        }
+        if(timegap_min >= 720 && timegap_min < 1440 && timegap_min % 60 === 0){
+            run += 1;
+        }
+        if(timegap_min > 1440 && timegap_min % 1440 === 0){
+            scriptController(true)
+        }
+
+        if(run > 0){
+            scriptController(false)
+        }
+    }
+
+    console.log("info", "Build: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    client.close();
+}
+
+function scriptController(newBuild){
+    console.log("Updating Scripts, newbuild: ",newBuild );
+    runScript('./controller_recipe.js','Finished Recipes',[newBuild]);
+}
+
+function runScript(scriptPath,successMsg,parms) {
+    let invoked = false;
+    let process = childProcess.fork(scriptPath,parms);
+
+    process.on('exit', function (code) {
+        if (invoked){return}else{invoked = true;}
+        let err = code === 0 ? null : 'exit code ' + code;
+        if(err === null){console.log("success",successMsg)}else{console.log("error",err)}
+    });
+
+}
+
+async function getURL(url){return await rp(url).then((result) => {return JSON.parse(result)}).catch((err) => {console.log(err);return []});}
+
+//runScript('./controller_recipe.js','Finished Recipes',[]);
