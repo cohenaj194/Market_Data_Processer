@@ -3,7 +3,7 @@ let startTimer = Date.now();
 const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
-const patch = "true";//process.argv[2];
+const patch = process.argv[2];
 
 let ids = [];
 let idsStr = [];
