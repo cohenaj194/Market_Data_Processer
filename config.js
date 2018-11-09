@@ -1,8 +1,8 @@
 const data 			= require("./data.json");
 const packageData 	= require("./package.json");
 
-const name 			= packageData.name
-const version 		= packageData.version
+const name 			= packageData.name;
+const version 		= packageData.version;
 const port 			= data.port;
 const https 		= data.https;
 const enviroment 	= data.env;
