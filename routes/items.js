@@ -65,7 +65,7 @@ module.exports = function(ctx) {
 
     server.get('/gw2/v1/skins/json', (req, res, next) => {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"skins");
+        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"skins","id,details,flags,icon,name,rarity,restrictions,type");
 
         db.collection("skins")
             .find(sortedQuery.find)
