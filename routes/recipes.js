@@ -61,7 +61,7 @@ module.exports = function(ctx) {
             .catch(err => res.send(500, err));
 		
         next()
-    })
+    });
 
 
     server.get('/gw2/v2/recipes', (req, res, next) => {
