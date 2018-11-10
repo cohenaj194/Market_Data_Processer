@@ -58,40 +58,34 @@ server.use(restify.plugins.fullResponse());
  * Lift Server, Connect to DB & Require Route File
  */
 
-server.listen(config.port, () => {
-    mongodb.connect(config.db.uri, (err, client) => {
-        if (err) {
-            logger.log("error", 'An error occurred while attempting to connect to MongoDB', err);
-            process.exit(1)
-        }
-        const db = client.db(config.db.database);
+server.listen(config.port, async () => {
+    const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
+    const db = client.db(config.db.database);
 
-		// Creates teh indexes to speed up all db operations
-		db.collection("allInfo").createIndex( { "id": 1 } );   
-		db.collection("allInfo").createIndex( { "lastHourlyUpdate": 1 } ); 
-		db.collection("allInfo").createIndex( { "lastStatsUpdate": 1 } );
-		db.collection("allInfo").createIndex( { "lastUpdate": 1 } ); 
-		db.collection("baseInfo2").createIndex( { "id": 1 } );   
-		db.collection("baseInfo2").createIndex( { "data.ISO": 1 } );  
-		db.collection("recipes").createIndex( { "id": 1 } );
+    // Creates teh indexes to speed up all db operations
+    db.collection("allInfo").createIndex( { "id": 1 } );
+    db.collection("allInfo").createIndex( { "lastHourlyUpdate": 1 } );
+    db.collection("allInfo").createIndex( { "lastStatsUpdate": 1 } );
+    db.collection("allInfo").createIndex( { "lastUpdate": 1 } );
+    db.collection("baseInfo2").createIndex( { "id": 1 } );
+    db.collection("baseInfo2").createIndex( { "data.ISO": 1 } );
+    db.collection("recipes").createIndex( { "id": 1 } );
 
-        db.collection("marketData").createIndex( { "id": 1 } );
-        db.collection("marketDataArchive").createIndex( { "id": 1 } );
+    db.collection("marketData").createIndex( { "id": 1 } );
+    db.collection("marketDataArchive").createIndex( { "id": 1 } );
 
-        db.collection("marketTotals").createIndex( { "dateSort": 1 } );
-        db.collection("marketTotals").createIndex( { "date": 1 } );
+    db.collection("marketTotals").createIndex( { "dateSort": 1 } );
+    db.collection("marketTotals").createIndex( { "date": 1 } );
 
-        db.collection("marketDataArchiveNew").createIndex( { "id": 1 ,date:1} );
+    db.collection("marketDataArchiveNew").createIndex( { "id": 1 ,date:1} );
 
-		logger.log("info",
-            '%s v%s ready to accept connections on port %s in %s environment.',
-            server.name,
-            config.version,
-            config.port,
-            config.env
-        );
+    logger.log("info",
+        '%s v%s ready to accept connections on port %s in %s environment.',
+        server.name,
+        config.version,
+        config.port,
+        config.env
+    );
 
-        require('./routeController.js')({ db, server, ObjectId, logger, ga})
-    })
-
+    require('./routeController.js')({ db, server, ObjectId, logger, ga})
 });
