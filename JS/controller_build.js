@@ -67,6 +67,7 @@ async function controller() {
 function scriptController(newBuild){
     console.log("Updating Scripts, newbuild: ",newBuild );
     runScript('./controller_recipe.js','Finished Recipes',[newBuild]);
+    runScript('./controller_skin.js','Finished Skins',[newBuild]);
     runScript('./controller_item.js','Finished Items',[newBuild]);
 }
 
