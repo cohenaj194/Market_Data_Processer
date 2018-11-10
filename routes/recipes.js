@@ -63,4 +63,19 @@ module.exports = function(ctx) {
         next()
     })
 
+
+    server.get('/gw2/v2/recipes', (req, res, next) => {
+        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
+        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"recipes","id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type");
+
+        db.collection("recipes")
+            .find(sortedQuery.find)
+            .project(sortedQuery.project)
+            .sort({id:1})
+            .toArray()
+            .then(result => res.sendRaw(200, custom.beautifyJSON(result,sortedQuery.beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .catch(err => res.send(500, err));
+
+        next()
+    });
 };
