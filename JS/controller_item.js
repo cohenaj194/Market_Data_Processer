@@ -146,7 +146,7 @@ function processItemData(item){
             itemData[item.flags[ii]] = true
         }
     }
-    if(item.description.indexOf("Element:") !== -1){
+    if(typeof item.description !== "undefined" && item.description.indexOf("Element:") !== -1){
         itemData.charm = item.description.slice(item.description.indexOf("c>")+2,item.description.indexOf("<br"));
     }
 
