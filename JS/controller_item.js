@@ -51,7 +51,7 @@ async function getIDs(idsDB){
         }
     }
 	if(tmp.length>0){idsStr.push(tmp.join(","))}
-	//idsStr = ["44978,68"]
+	//idsStr = ["24549,24559,24561"]
 }
 
 async function getStats(){
@@ -145,6 +145,9 @@ function processItemData(item){
         for (let ii = 0; ii < item.flags.length; ii++) {
             itemData[item.flags[ii]] = true
         }
+    }
+    if(item.description.indexOf("Element:") !== -1){
+        itemData.charm = item.description.slice(item.description.indexOf("c>")+2,item.description.indexOf("<br"));
     }
 
     for (let propName in itemData) {
