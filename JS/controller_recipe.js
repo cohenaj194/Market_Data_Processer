@@ -80,7 +80,7 @@ async function getRecipes(){
                     tmp[j].csv.ingredients[k+1] = {id:tmp[j].ingredients[k].item_id,quantity:tmp[j].ingredients[k].count};
                 }
             }
-
+            tmp[j].lastUpdated = new Date().toISOString();
             updateArrayRecipes.push({
                 updateOne :
                     {

@@ -109,6 +109,10 @@ module.exports = function(ctx) {
                 value: 'id'
             },
             {
+                label: 'lastUpdated',
+                value: 'lastUpdated'
+            },
+            {
                 label: 'createdBy',
                 value: 'csv.disciplines'
             },
@@ -157,7 +161,7 @@ module.exports = function(ctx) {
         db.collection("recipes")
             .find(sortedQuery.find)
             .sort({id: 1})
-            .project({_id: 0, csv: 1, id: 1, output_item_id: 1, output_item_count: 1})
+            .project({_id: 0, csv: 1, id: 1, output_item_id: 1, output_item_count: 1,lastUpdated:1})
             .toArray()
             .then((json) => {
                 return json2csv({data: json, fields: fields})
