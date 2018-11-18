@@ -137,9 +137,7 @@ module.exports = function(ctx) {
     server.get('/gw2/v1/items/keys', async(req, res) => {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
         const keysOutput = await db.collection("allInfo")
-            .find({})
-            .limit(1000)
-            .sort({id:1})
+            .find({id:-1})
             .toArray()
             .catch(err => res.send(500, err));
 
@@ -152,7 +150,7 @@ module.exports = function(ctx) {
                 }
             }
         }
-        res.sendRaw(200, custom.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
+        res.sendRaw(200, custom.beautifyJSON(keys.sort(),"human"),{'Content-Type': "application/json; charset=utf-8"});
     });
 
     server.get('/gw2/v1/skins/keys', async(req, res) => {
