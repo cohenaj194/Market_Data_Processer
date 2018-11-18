@@ -5,4 +5,5 @@ module.exports = function(ctx) {
     require('./routes/status.js')(ctx);
     require('./routes/events')(ctx);
     require('./routes/marketTotals')(ctx);
+    require('./routes/skins')(ctx);
 };
