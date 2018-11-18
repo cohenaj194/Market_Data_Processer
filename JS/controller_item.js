@@ -4,7 +4,7 @@ const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
 let patch = process.argv[2];
-patch = "true";
+//patch = "true";
 
 let ids = [];
 let idsStr = [];
