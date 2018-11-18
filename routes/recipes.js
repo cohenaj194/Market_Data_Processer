@@ -63,6 +63,7 @@ module.exports = function(ctx) {
         next()
     });
 
+	// V2 recipes
 
     server.get('/gw2/v2/recipes', (req, res, next) => {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
@@ -91,6 +92,77 @@ module.exports = function(ctx) {
             .limit(limit)
             .toArray()
             .then(result => res.sendRaw(200, custom.beautifyJSON(result,sortedQuery.beautify),{'Content-Type': "application/json; charset=utf-8"}))
+            .catch(err => res.send(500, err));
+
+        next()
+    });
+
+    server.get('/gw2/v2/recipes/csv', (req, res, next) => {
+        if (req.header("auth") !== key) {
+            customExtra.sendPageview(req, ga)
+        }
+        let sortedQuery = custom.querySorter(req.query, {beautify: false, fields: false, project: false, filter: true, ids: false, start: false, end: false});
+
+        let fields = [
+            {
+                label: 'id',
+                value: 'id'
+            },
+            {
+                label: 'createdBy',
+                value: 'csv.disciplines'
+            },
+            {
+                label: 'output',
+                value: 'output_item_id'
+            },
+            {
+                label: 'outputQuantity',
+                value: 'output_item_count'
+            },
+            {
+                label: 'item_1_id',
+                value: 'csv.ingredients.1.id'
+            },
+            {
+                label: 'item_1_quantity',
+                value: 'csv.ingredients.1.quantity'
+            },
+            {
+                label: 'item_2_id',
+                value: 'csv.ingredients.2.id'
+            },
+            {
+                label: 'item_2_quantity',
+                value: 'csv.ingredients.2.quantity'
+            },
+            {
+                label: 'item_3_id',
+                value: 'csv.ingredients.3.id'
+            },
+            {
+                label: 'item_3_quantity',
+                value: 'csv.ingredients.3.quantity'
+            },
+            {
+                label: 'item_4_id',
+                value: 'csv.ingredients.4.id'
+            },
+            {
+                label: 'item_4_quantity',
+                value: 'csv.ingredients.4.quantity'
+            }
+        ];
+
+        db.collection("recipes")
+            .find(sortedQuery.find)
+            .sort({id: 1})
+            .project({_id: 0, csv: 1, id: 1, output_item_id: 1, output_item_count: 1})
+            .toArray()
+            .then((json) => {
+                return json2csv({data: json, fields: fields})
+            })
+            .then(csv => res.send(200, csv, {'Content-Type': "text/csv; charset=utf-8"}))
             .catch(err => res.send(500, err));
 
         next()
