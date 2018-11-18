@@ -3,8 +3,8 @@ let startTimer = Date.now();
 const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
-const patch = process.argv[2];
-
+let patch = process.argv[2];
+patch = "true";
 let ids = [];
 let idsStr = [];
 let updateArrayRecipes = [];
@@ -67,6 +67,20 @@ async function getRecipes(){
 	for(let i=0;i<idsStr.length;i++){
 		tmp = await getURL("https://api.guildwars2.com/v2/recipes?ids="+idsStr[i]);
 		for(let j=0;j<tmp.length;j++){
+            tmp[j].csv = {};
+            tmp[j].csv.ingredients = {};
+            if(typeof tmp[j].disciplines !== "undefined"){
+                tmp[j].csv.disciplines = tmp[j].disciplines.join(",");
+            }
+            if(typeof tmp[j].flags !== "undefined"){
+                tmp[j].csv.flags = tmp[j].flags.join(",");
+            }
+            if(typeof tmp[j].ingredients !== "undefined"){
+                for(let k=0;k<tmp[j].ingredients.length;k++){
+                    tmp[j].csv.ingredients[k+1] = {id:tmp[j].ingredients[k].item_id,quantity:tmp[j].ingredients[k].count};
+                }
+            }
+
             updateArrayRecipes.push({
                 updateOne :
                     {
