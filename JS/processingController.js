@@ -15,6 +15,9 @@ let twoDaysAgo = new Date();
 twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
 twoDaysAgo.setUTCHours(0, 0, 0, 0);
 
+let keys = [];
+function uniq(a) {let seen = {};return a.filter(function(item) {return seen.hasOwnProperty(item) ? false : (seen[item] = true);});}
+
 mongodb.connect(config.db.uri, async (err, client) => {
 
     if (err) {
@@ -31,6 +34,19 @@ mongodb.connect(config.db.uri, async (err, client) => {
     await smallStats (client, db, sortedIDs, divider);
     await createOverallStats (client, db, sortedIDs, divider);
     await createTotalStats (client, db, sortedIDs, divider);
+
+    keys = uniq(keys);
+    if (keys.length > 0) {
+        let tmp = {};
+        for(let i=0;i<keys.length;i++){
+            if(keys[i] !== "name" && keys[i] !== "id" ){
+                tmp[keys[i]] = keys[i];
+            }
+        }
+
+        await db.collection("allInfo").updateOne({id:-1}, {$set:tmp}, { upsert: true }).catch((err) => {console.log("error", "settingItems: " + err)});
+    }
+
     timerEnd(client);
 });
 
@@ -41,6 +57,7 @@ function timerEnd(client){
 
 async function compression(client, db, sortedIDs, divider) {
     let runCount = Math.floor(sortedIDs.length / divider);
+    let keysCount = 0;
     for (let i = 0; i < runCount; i++) {
         let timeSinceStart = Date.now() - startTimer;
         let timePerItem = timeSinceStart/i;
@@ -126,6 +143,14 @@ async function compression(client, db, sortedIDs, divider) {
 							tmp.buy_value   = 0;
 
 							dayArray.push(tmp);
+
+							if(keysCount === 0){
+                                let tmpKeys = Object.keys(tmp);
+                                for (let i=0;i<tmpKeys.length;i++){
+                                    keys.push(tmpKeys[i]);
+                                }
+                                keysCount = 1;
+                            }
 						}
 					}
 				}
@@ -177,6 +202,7 @@ async function cleanup (client, db, sortedIDs, divider) {
 }
 
 async function createOverallStats (client, db, sortedIDs, divider) {
+    let keysCount = 0;
     let currentDate = new Date();
 
     let oneDayAgo = new Date();
@@ -215,6 +241,13 @@ async function createOverallStats (client, db, sortedIDs, divider) {
                     timerEnd(client);
                 });
 
+            if(keysCount === 0){
+                let tmpKeys = Object.keys(processed);
+                for (let i=0;i<tmpKeys.length;i++){
+                    keys.push(tmpKeys[i]);
+                }
+                keysCount = 1;
+            }
         }
 
     }
@@ -222,7 +255,7 @@ async function createOverallStats (client, db, sortedIDs, divider) {
 
 async function smallStats (client, db, sortedIDs, divider) {
     let updateArray = [];
-
+    let keysCount = 0;
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
         const id = sortedIDs[i].id;
         const itemDaily = await db.collection("marketData").find({id: id}).toArray().catch((err) => {
@@ -300,6 +333,14 @@ async function smallStats (client, db, sortedIDs, divider) {
                     }
             };
             updateArray.push(updateParameter);
+
+            if(keysCount === 0){
+                let tmpKeys = Object.keys(data);
+                for (let i=0;i<tmpKeys.length;i++){
+                    keys.push(tmpKeys[i]);
+                }
+                keysCount = 1;
+            }
         }
     }
     if (updateArray.length > 0) {

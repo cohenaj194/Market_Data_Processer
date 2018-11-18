@@ -12,12 +12,7 @@ let stats = {};
 let updateArrayItemData = {arrays:0,0:[]};
 let keys = [];
 
-function uniq(a) {
-    let seen = {};
-    return a.filter(function(item) {
-        return seen.hasOwnProperty(item) ? false : (seen[item] = true);
-    });
-}
+function uniq(a) {let seen = {};return a.filter(function(item) {return seen.hasOwnProperty(item) ? false : (seen[item] = true);});}
 
 controller();
 async function controller() {
