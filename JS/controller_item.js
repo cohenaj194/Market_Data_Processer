@@ -3,12 +3,21 @@ let startTimer = Date.now();
 const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
-const patch = process.argv[2];
+let patch = process.argv[2];
+patch = "true";
 
 let ids = [];
 let idsStr = [];
 let stats = {};
 let updateArrayItemData = {arrays:0,0:[]};
+let keys = [];
+
+function uniq(a) {
+    let seen = {};
+    return a.filter(function(item) {
+        return seen.hasOwnProperty(item) ? false : (seen[item] = true);
+    });
+}
 
 controller();
 async function controller() {
@@ -23,6 +32,22 @@ async function controller() {
     await getStats();
     await getIDs(idsDB);
     await getDetails();
+
+
+    console.log("info", "Items: Time taken to Keys "+(Date.now() - startTimer)/1000 +"s");
+    keys = uniq(keys);
+    if (keys.length > 0) {
+        let tmp = {};
+        for(let i=0;i<keys.length;i++){
+            if(keys[i] !== "name" && keys[i] !== "id" ){
+                tmp[keys[i]] = keys[i];
+            }
+        }
+
+        await db.collection("allInfo")
+            .updateOne({id:-1}, {$set:tmp}, { upsert: true })
+            .catch((err) => {console.log("error", "settingItems: " + err)});
+    }
 
     console.log("info", "Items: Time taken to DB "+(Date.now() - startTimer)/1000 +"s");
     for(let i=0;i<updateArrayItemData.arrays+1;i++){
@@ -154,6 +179,11 @@ function processItemData(item){
         if (itemData[propName] === null || itemData[propName] === undefined || itemData[propName] === "") {
             delete itemData[propName];
         }
+    }
+
+    let tmpKeys = Object.keys(itemData);
+    for (let i=0;i<tmpKeys.length;i++){
+        keys.push(tmpKeys[i]);
     }
 
     return itemData
