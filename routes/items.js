@@ -62,23 +62,8 @@ module.exports = function(ctx) {
 
         next()
     });
-
-    server.get('/gw2/v1/skins/json', (req, res, next) => {
-        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"skins","id,details,flags,icon,name,rarity,restrictions,type");
-
-        db.collection("skins")
-            .find(sortedQuery.find)
-            .project(sortedQuery.project)
-            .sort({id:1})
-            .toArray()
-            .then(result => res.sendRaw(200, custom.beautifyJSON(result,sortedQuery.beautify),{'Content-Type': "application/json; charset=utf-8"}))
-            .catch(err => res.send(500, err));
-
-        next()
-    });
-		// personal use stuff
-		server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
+	// personal use stuff
+	server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
 		let	beautify  = req.query.beautify || "human";
 		let sorting = req.params.sorting.toString().toLowerCase();
 		let	id  = req.query.id || 24;
@@ -151,26 +136,5 @@ module.exports = function(ctx) {
             }
         }
         res.sendRaw(200, custom.beautifyJSON(keys.sort(),"human"),{'Content-Type': "application/json; charset=utf-8"});
-    });
-
-    server.get('/gw2/v1/skins/keys', async(req, res) => {
-        if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-        const keysOutput = await db.collection("skins")
-            .find({})
-            .limit(1000)
-            .sort({id:1})
-            .toArray()
-            .catch(err => res.send(500, err));
-
-        let keys = [];
-        for(let i=0;i<keysOutput.length;i++){
-            let itemKeys = Object.keys(keysOutput[i]);
-            for(let ii=0;ii<itemKeys.length;ii++){
-                if(keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== "_id"){
-                    keys.push(itemKeys[ii]);
-                }
-            }
-        }
-        res.sendRaw(200, custom.beautifyJSON(keys,"human"),{'Content-Type': "application/json; charset=utf-8"});
     });
 };
