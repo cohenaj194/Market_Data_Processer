@@ -155,10 +155,10 @@ function processItemData(item){
             }
         }
         if(typeof item.details.suffix_item_id !== "undefined" && item.details.suffix_item_id !== ""){
-            itemData.upgrade1 = item.details.suffix_item_id;
+            itemData.upgrade1 = item.details.suffix_item_id - 0 || 0;
         }
         if(typeof item.details.secondary_suffix_item_id !== "undefined" && item.details.secondary_suffix_item_id !== ""){
-            itemData.upgrade2 = item.details.secondary_suffix_item_id;
+            itemData.upgrade2 = item.details.secondary_suffix_item_id - 0 || 0;
         }
     }
     if (typeof item.flags !== "undefined") {
