@@ -37,7 +37,8 @@ module.exports = function(ctx) {
 
         db.collection("transactionAccounts")
             .updateOne({ guid: tmp.guid }, {$set: tmp , $setOnInsert: {
-                    firstAdded: new Date().toISOString()
+                    firstAdded: new Date().toISOString(),
+                    nextUpdate: new Date(1).toISOString()
             }}, { upsert: true })
             .then(() => {res.sendRaw(200, custom.beautifyJSON({success:"API key successfully added"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})})
             .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})});
