@@ -4,9 +4,6 @@ const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
 
-let updateArrayItemDataBuy = {arrays:0,0:[]};
-let updateArrayItemDataSell= {arrays:0,0:[]};
-
 async function getURL(url){return await rp(url).then((result) => {return JSON.parse(result)}).catch((err) => {console.log(err);return []});}
 
 controller();
@@ -24,22 +21,49 @@ async function controller() {
     console.log("info", "Transactions: Time taken to newAccounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(newAccounts, db, true);
 
-
-    console.log("info", "Transactions: Time taken to DB_Buy "+(Date.now() - startTimer)/1000 +"s");
-    for(let i=0;i<updateArrayItemDataBuy.arrays+1;i++){
-        if (updateArrayItemDataBuy[i].length > 0) {
-            await db.collection("transactionBuy").bulkWrite(updateArrayItemDataBuy[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
-        }
-    }
-    console.log("info", "Transactions: Time taken to DB_Sell "+(Date.now() - startTimer)/1000 +"s");
-    for(let i=0;i<updateArrayItemDataSell.arrays+1;i++){
-        if (updateArrayItemDataSell[i].length > 0) {
-            await db.collection("transactionSell").bulkWrite(updateArrayItemDataSell[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
-        }
-    }
-
     console.log("info", "Transactions: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
+}
+
+async function getTransacations(accounts, db, newAccount){
+	for(let i=0;i<accounts.length;i++) {
+	    if(newAccount){
+	        // 1 means it is being processed and it wont be caught up in teh next db sweep
+            await db.collection("transactionAccounts").updateOne({guid: accounts[i].guid}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
+        }
+
+        let buyData = await processTransactions(accounts[i], "buys");
+        let sellData = await processTransactions(accounts[i], "sells");
+
+        let firstDate = "";
+        if (sellData.latestDate < buyData.latestDate) {
+            firstDate = sellData.latestDate
+        } else {
+            firstDate = buyData.latestDate
+        }
+
+        let updateArrayItemDataBuy = dataToDbArray(buyData.data,accounts[i], 25000);
+        let updateArrayItemDataSell = dataToDbArray(sellData.data,accounts[i], 25000);
+
+        console.log("info", "Transactions: Time taken to DB_Buy for "+ accounts[i].accountID +"\t Time: "+ (Date.now() - startTimer)/1000 +"s");
+        for(let i=0;i<updateArrayItemDataBuy.arrays+1;i++){
+            if (updateArrayItemDataBuy[i].length > 0) {
+                await db.collection("transactionBuy").bulkWrite(updateArrayItemDataBuy[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
+            }
+        }
+        console.log("info", "Transactions: Time taken to DB_Sell for "+ accounts[i].accountID +"\t Time: "+ ((Date.now() - startTimer)/1000 +"s"));
+        for(let i=0;i<updateArrayItemDataSell.arrays+1;i++){
+            if (updateArrayItemDataSell[i].length > 0) {
+                await db.collection("transactionSell").bulkWrite(updateArrayItemDataSell[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
+            }
+        }
+
+        // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
+        // Also flags it as done first run
+        await db.collection("transactionAccounts")
+            .updateOne({guid: accounts[i].guid}, {$set: {lastUpdate: firstDate,nextUpdate: getNextUpdate(accounts[i].accountLevel,newAccount),firstRun:2}}, {upsert: true})
+            .catch((err) => {console.log("error", "settingItems: " + err)});
+    }
 }
 async function processTransactions(account,type){
     let tmp = {};
@@ -78,64 +102,6 @@ async function processTransactions(account,type){
     return tmp;
 }
 
-async function getTransacations(accounts, db, newAccount){
-	for(let i=0;i<accounts.length;i++) {
-	    if(newAccount){
-	        // 1 means it is being processed and it wont be caught up in teh next db sweep
-            await db.collection("transactionAccounts").updateOne({guid: accounts[i].guid}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
-        }
-
-        let buyData = await processTransactions(accounts[i], "buys");
-        let sellData = await processTransactions(accounts[i], "sells");
-
-        let firstDate = "";
-        if (sellData.latestDate < buyData.latestDate) {
-            firstDate = sellData.latestDate
-        } else {
-            firstDate = buyData.latestDate
-        }
-
-        for (let j = 0; j < buyData.data.length; j++) {
-            buyData.data[j].user = accounts[i].accountID;
-            let updateParameter = {
-                updateOne: {
-                    "filter": {"id": buyData.data[j].id},
-                    "update": {$set: buyData.data[j]},
-                    "upsert": true
-                }
-            };
-            if (updateArrayItemDataBuy[updateArrayItemDataBuy.arrays].length < 25000) {
-                updateArrayItemDataBuy[updateArrayItemDataBuy.arrays].push(updateParameter)
-            } else {
-                updateArrayItemDataBuy.arrays += 1;
-                updateArrayItemDataBuy[updateArrayItemDataBuy.arrays] = [updateParameter]
-            }
-        }
-        for (let j = 0; j < sellData.data.length; j++) {
-            sellData.data[j].user = accounts[i].accountID;
-            let updateParameter = {
-                updateOne: {
-                    "filter": {"id": sellData.data[j].id},
-                    "update": {$set: sellData.data[j]},
-                    "upsert": true
-                }
-            };
-            if (updateArrayItemDataSell[updateArrayItemDataSell.arrays].length < 25000) {
-                updateArrayItemDataSell[updateArrayItemDataSell.arrays].push(updateParameter)
-            } else {
-                updateArrayItemDataSell.arrays += 1;
-                updateArrayItemDataSell[updateArrayItemDataSell.arrays] = [updateParameter]
-            }
-        }
-
-        // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
-        // Also flags it as done first run
-        await db.collection("transactionAccounts")
-            .updateOne({guid: accounts[i].guid}, {$set: {lastUpdate: firstDate,nextUpdate: getNextUpdate(accounts[i].accountLevel,newAccount),firstRun:2}}, {upsert: true})
-            .catch((err) => {console.log("error", "settingItems: " + err)});
-    }
-}
-
 function getNextUpdate(level, newAccount){
     let now = new Date();
 
@@ -149,4 +115,25 @@ function getNextUpdate(level, newAccount){
     }
 
     return now.toISOString();
+}
+
+function dataToDbArray(data,account, limit){
+    let tmp = {arrays:0,0:[]};
+    for (let j = 0; j < data.length; j++) {
+        data[j].user = account.accountID;
+        let updateParameter = {
+            updateOne: {
+                "filter": {"id": data[j].id},
+                "update": {$set: data[j]},
+                "upsert": true
+            }
+        };
+        if (tmp[tmp.arrays].length < limit) {
+            tmp[tmp.arrays].push(updateParameter)
+        } else {
+            tmp.arrays += 1;
+            tmp[tmp.arrays] = [updateParameter]
+        }
+    }
+    return tmp;
 }
