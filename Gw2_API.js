@@ -80,6 +80,9 @@ server.listen(config.port, async () => {
 
     db.collection("marketDataArchiveNew").createIndex( { "id": 1 ,date:1} );
 
+    db.collection("transactionBuy").createIndex( { "id": 1 } );
+    db.collection("transactionSell").createIndex( { "id": 1 } );
+
     logger.log("info",
         '%s v%s ready to accept connections on port %s in %s environment.',
         server.name,
