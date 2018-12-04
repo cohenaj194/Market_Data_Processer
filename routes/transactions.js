@@ -33,13 +33,13 @@ module.exports = function(ctx) {
         tmp.accountID = account.name;
         tmp.apiKey = data.key;
         tmp.accountLevel = 1;
-        tmp.firstRun = true;
 
         db.collection("transactionAccounts")
             .updateOne({ guid: tmp.guid }, {$set: tmp , $setOnInsert: {
                     firstAdded: new Date().toISOString(),
                     nextUpdate: new Date(1).toISOString(),
-                    lastUpdate: ""
+                    lastUpdate: "",
+                    firstRun: 0
             }}, { upsert: true })
             .then(() => {res.sendRaw(200, custom.beautifyJSON({success:"API key successfully added"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})})
             .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})});
