@@ -6,6 +6,12 @@ const config = require('../config');
 
 async function getURL(url){return await rp(url).then((result) => {return JSON.parse(result)}).catch((err) => {console.log(err);return []});}
 
+let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0));
+let oneWeekAgo = new Date().setDate(zeroed.getDate() - 7);
+oneWeekAgo = new Date(oneWeekAgo).toISOString();
+let oneMonthAgo = new Date().setDate(zeroed.getDate() - 9);
+oneMonthAgo = new Date(oneMonthAgo).toISOString();
+
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
@@ -42,8 +48,8 @@ async function getTransacations(accounts, db, newAccount){
             firstDate = buyData.latestDate
         }
 
-        let updateArrayItemDataBuy = dataToDbArray(buyData.data,accounts[i], 25000);
-        let updateArrayItemDataSell = dataToDbArray(sellData.data,accounts[i], 25000);
+        let updateArrayItemDataBuy = dataToDbArray(buyData.data,accounts[i], 25000, true);
+        let updateArrayItemDataSell = dataToDbArray(sellData.data,accounts[i], 25000, true);
 
         console.log("info", "Transactions: Time taken to DB_Buy for "+ accounts[i].accountID +"\t Time: "+ (Date.now() - startTimer)/1000 +"s");
         for(let i=0;i<updateArrayItemDataBuy.arrays+1;i++){
@@ -58,11 +64,16 @@ async function getTransacations(accounts, db, newAccount){
             }
         }
 
+        // creates compacted data
+        await compactCharacter(db, accounts[i].accountID, "Buy", newAccount);
+        await compactCharacter(db, accounts[i].accountID, "Sell", newAccount);
+
+        // deletes older non compacted data
+        await deleteOlderData(db,accounts[i].accountID);
+
         // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
         // Also flags it as done first run
-        await db.collection("transactionAccounts")
-            .updateOne({guid: accounts[i].guid}, {$set: {lastUpdate: firstDate,nextUpdate: getNextUpdate(accounts[i].accountLevel,newAccount),firstRun:2}}, {upsert: true})
-            .catch((err) => {console.log("error", "settingItems: " + err)});
+        await db.collection("transactionAccounts").updateOne({guid: accounts[i].guid}, {$set: {lastUpdate: firstDate,nextUpdate: getNextUpdate(accounts[i].accountLevel,newAccount),firstRun:2}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
     }
 }
 async function processTransactions(account,type){
@@ -117,10 +128,14 @@ function getNextUpdate(level, newAccount){
     return now.toISOString();
 }
 
-function dataToDbArray(data,account, limit){
+function dataToDbArray(data,account, limit, main){
     let tmp = {arrays:0,0:[]};
     for (let j = 0; j < data.length; j++) {
-        data[j].user = account.accountID;
+        if(main){
+            data[j].created = new Date(data[j].created).toISOString();
+            data[j].purchased = new Date(data[j].purchased).toISOString();
+            data[j].user = account.accountID;
+        }
         let updateParameter = {
             updateOne: {
                 "filter": {"id": data[j].id},
@@ -136,4 +151,71 @@ function dataToDbArray(data,account, limit){
         }
     }
     return tmp;
+}
+
+async function compactCharacter(db, character, method, newAccount){
+    let find = {user: character};
+    if(!newAccount){
+        find["purchased"] = {$gte:oneWeekAgo}
+    }
+    let transactions = await db.collection("transaction"+method).find(find).toArray().catch((err) => {console.log("error", err)});
+    let days = {};
+    for(let i=0;i<transactions.length;i++){
+        let day = new Date(transactions[i].purchased);
+        day.setUTCHours(0, 0, 0, 0);
+
+        day = day.toISOString();
+        if(typeof days[day] === "undefined"){
+            days[day] = {
+                id: character +"_"+ day,
+                user:character,
+                date: day,
+                ids: [],
+                data: {}
+            }
+        }
+
+        let id = transactions[i].item_id;
+        let price = transactions[i].price;
+        let quantity = transactions[i].quantity;
+        let orderTime = transactions[i].created;
+        let successTime = transactions[i].purchased;
+
+        if(typeof days[day]["data"][id] === "undefined"){
+            days[day]["data"][id] = {
+                firstTime:orderTime,
+                quantity:0,
+                totalPrice:0,
+                transactions:0,
+                totalTime:0
+            };
+            days[day]["ids"].push(id)
+        }
+        if(days[day]["data"][id]["firstTime"] > orderTime){
+            days[day]["data"][id]["firstTime"] = orderTime
+        }
+        days[day]["data"][id]["quantity"] += quantity;
+        days[day]["data"][id]["totalPrice"] += (quantity*price);
+        days[day]["data"][id]["transactions"] += 1;
+        days[day]["data"][id]["totalTime"] += (new Date(successTime) - new Date(orderTime))/1000;
+    }
+    let daysArray = [];
+    let dates = Object.keys(days);
+    for(let i=0;i<dates.length;i++){
+        daysArray.push(days[dates[i]])
+    }
+
+    let result = dataToDbArray(daysArray,"", 25000, false);
+    for(let i=0;i<result.arrays+1;i++){
+        if (result[i].length > 0) {
+            await db.collection("transaction"+ method + "Compacted").bulkWrite(result[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
+        }
+    }
+}
+
+async function deleteOlderData(db,character){
+    await db.collection("transactionBuy").deleteMany({user: character, purchased: {$lt:oneMonthAgo}}).catch((err) => {console.log("error", err)});
+    console.log("deleted " +character+ " Buy transactions");
+    await db.collection("transactionSell").deleteMany({user: character, purchased: {$lt:oneMonthAgo}}).catch((err) => {console.log("error", err)});
+    console.log("deleted " +character+ " Sell transactions");
 }
