@@ -32,6 +32,7 @@ module.exports = function(ctx) {
         tmp.guid = account.id;
         tmp.accountID = account.name;
         tmp.apiKey = data.key;
+        tmp.password = data.password;
         tmp.accountLevel = 1;
 
         db.collection("transactionAccounts")
