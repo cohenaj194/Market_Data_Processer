@@ -80,7 +80,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        db.collection(collection).find( { user: verification[0].accountID }).project({ _id: 0}).toArray()
+        db.collection(collection).find( { user: verification[0].accountID }).project({ _id: 0,id:0}).toArray()
             .then((result) => {
                 res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"})})
             .catch(err => res.send(500, err));
