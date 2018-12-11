@@ -7,6 +7,7 @@ const	config  	= require('./config');
 const	restify 	= require('restify');
 const	mongodb 	= require('mongodb').MongoClient;
 const	ObjectId 	= require('mongodb').ObjectID;
+const 	corsMiddleware = require('restify-cors-middleware');
 const 	ga 			= config.ga;
 
 // Logging	  
@@ -53,6 +54,16 @@ server.use(restify.plugins.bodyParser({ mapParams: true }));
 server.use(restify.plugins.acceptParser(server.acceptable));
 server.use(restify.plugins.queryParser({ mapParams: true }));
 server.use(restify.plugins.fullResponse());
+
+const cors = corsMiddleware({
+    origins: ['*'],
+    allowHeaders: ['apiKey',"password"],
+    //exposeHeaders: ['API-Token-Expiry']
+});
+
+server.pre(cors.preflight);
+server.use(cors.actual);
+
 
 /**
  * Lift Server, Connect to DB & Require Route File
