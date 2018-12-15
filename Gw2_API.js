@@ -57,7 +57,7 @@ server.use(restify.plugins.fullResponse());
 
 const cors = corsMiddleware({
     origins: ['*'],
-    allowHeaders: ['apiKey',"password"],
+    allowHeaders: ['apiKey',"password","email"],
     //exposeHeaders: ['API-Token-Expiry']
 });
 
@@ -91,8 +91,18 @@ server.listen(config.port, async () => {
 
     db.collection("marketDataArchiveNew").createIndex( { "id": 1 ,date:1} );
 
+    db.collection("transactionAccounts").createIndex( { "guid": 1 } );
+    db.collection("transactionAccounts").createIndex( { "email": 1 } );
+    db.collection("transactionAccounts").createIndex( { "guid": 1, password:1 } );
+    db.collection("transactionAccounts").createIndex( { "nextUpdate": 1, firstRun:1 } );
+
     db.collection("transactionBuy").createIndex( { "id": 1 } );
     db.collection("transactionSell").createIndex( { "id": 1 } );
+
+    db.collection("transactionSellCompacted").createIndex( { "user": 1 } );
+    db.collection("transactionBuyCompacted").createIndex( { "user": 1 } );
+    db.collection("transactionSellCompacted").createIndex( { "user": 1, date:1} );
+    db.collection("transactionBuyCompacted").createIndex( { "user": 1, date:1} );
 
     logger.log("info",
         '%s v%s ready to accept connections on port %s in %s environment.',
