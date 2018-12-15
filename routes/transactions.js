@@ -9,6 +9,7 @@ module.exports = function(ctx) {
 		// this will handle adding api keys for teh first time
         let key = req.header("apiKey");
         let password = req.header("password");
+        let email = req.header("email");
         let verification = await rp("https://api.guildwars2.com/v2/tokeninfo?access_token="+ key).then((result)=>{return JSON.parse(result);}).catch(()=>{console.log("err");return {error:"Invalid Key",permissions:[]};});
         if(typeof verification.error !== "undefined") {
             res.sendRaw(400, custom.beautifyJSON({error:verification.error},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
@@ -29,20 +30,36 @@ module.exports = function(ctx) {
             return;
         }
 
+        let existingAccount = await db.collection("transactionAccounts").find( { guid: account.id}).project({ _id: 0, email:1, password:1}).toArray().catch(err => res.send(500, err));
+        if(existingAccount.length >0){
+            if(existingAccount[0].email !== email && existingAccount[0].password !== password){
+                res.sendRaw(401, custom.beautifyJSON({error:"Unauthorised"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+                return;
+            }
+        }
         let tmp = {};
         tmp.guid = account.id;
         tmp.accountID = account.name;
         tmp.apiKey = key;
         tmp.password = password;
-        tmp.accountLevel = 1;
+        tmp.email = email;
 
         db.collection("transactionAccounts")
-            .updateOne({ guid: tmp.guid }, {$set: tmp , $setOnInsert: {
-                    firstAdded: new Date().toISOString(),
-                    nextUpdate: new Date(1).toISOString(),
-                    lastUpdate: "",
-                    firstRun: 0
-            }}, { upsert: true })
+            .updateOne(
+                { guid: tmp.guid },
+                {
+                    $set: tmp ,
+                    $setOnInsert: {
+                        accountLevel:1,
+                        firstAdded: new Date().toISOString(),
+                        nextUpdate: new Date(1).toISOString(),
+                        lastUpdate: "",
+                        firstRun: 0,
+                        donation: {private: 0, patreon: 0}
+                    }
+                    },
+                { upsert: true }
+                )
             .then(() => {res.sendRaw(200, custom.beautifyJSON({success:"API key successfully added"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})})
             .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})});
 
