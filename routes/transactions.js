@@ -97,7 +97,25 @@ module.exports = function(ctx) {
             return;
         }
 
-        db.collection(collection).find( { user: verification[0].accountID }).project({ _id: 0,id:0}).toArray()
+        let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0));
+        let sixMonths = new Date().setDate(zeroed.getDate() - 183);
+        sixMonths = new Date(sixMonths).toISOString();
+        let twelveMonths = new Date().setDate(zeroed.getDate() - 365);
+        twelveMonths = new Date(twelveMonths).toISOString();
+
+
+        let find;
+        if(verification[0].accountLevel === 3){
+            find = { user: verification[0].accountID }
+        }
+        if(verification[0].accountLevel === 2){
+            find = { user: verification[0].accountID, date:{$gte:twelveMonths} }
+        }
+        if(verification[0].accountLevel === 1){
+            find = { user: verification[0].accountID, date:{$gte:sixMonths} }
+        }
+
+        db.collection(collection).find(find).project({ _id: 0,id:0}).toArray()
             .then((result) => {
                 res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"})})
             .catch(err => res.send(500, err));
