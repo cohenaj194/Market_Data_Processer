@@ -12,28 +12,28 @@ module.exports = function(ctx) {
         let email = req.header("email");
         let verification = await rp("https://api.guildwars2.com/v2/tokeninfo?access_token="+ key).then((result)=>{return JSON.parse(result);}).catch(()=>{console.log("err");return {error:"Invalid Key",permissions:[]};});
         if(typeof verification.error !== "undefined") {
-            res.sendRaw(400, custom.beautifyJSON({error:verification.error},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:verification.error},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
         if(verification.permissions.indexOf("account") === -1){
-            res.sendRaw(400, custom.beautifyJSON({error:"Missing account permission"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:"Missing account permission"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
         if(verification.permissions.indexOf("tradingpost") === -1 ){
-            res.sendRaw(400, custom.beautifyJSON({error:"Missing tradingpost permission"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:"Missing tradingpost permission"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
 
         let account = await rp("https://api.guildwars2.com/v2/account?access_token="+ key).then((result)=>{return JSON.parse(result);}).catch((err)=>{console.log("err");return {error:err};});
         if(typeof account.error !== "undefined") {
-            res.sendRaw(400, custom.beautifyJSON({error:account.error},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:account.error},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
 
         let existingAccount = await db.collection("transactionAccounts").find( { guid: account.id}).project({ _id: 0, email:1, password:1}).toArray().catch(err => res.send(500, err));
         if(existingAccount.length >0){
             if(existingAccount[0].email !== email && existingAccount[0].password !== password){
-                res.sendRaw(401, custom.beautifyJSON({error:"Unauthorised"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+                res.sendRaw(401, custom.beautifyJSON({error:"Unauthorised"},"human"),{'Content-Type': "application/json; charset=utf-8"});
                 return;
             }
         }
@@ -60,8 +60,8 @@ module.exports = function(ctx) {
                     },
                 { upsert: true }
                 )
-            .then(() => {res.sendRaw(200, custom.beautifyJSON({success:"API key successfully added"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})})
-            .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'})});
+            .then(() => {res.sendRaw(200, custom.beautifyJSON({success:"API key successfully added"},"human"),{'Content-Type': "application/json; charset=utf-8"})})
+            .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8"})});
 
         next()
     });
@@ -78,7 +78,7 @@ module.exports = function(ctx) {
             collection = "transactionSellCompacted"
         }
         if(collection === ""){
-            res.sendRaw(400, custom.beautifyJSON({error:"invalid selection"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:"invalid selection"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
 
@@ -87,13 +87,13 @@ module.exports = function(ctx) {
         let account = await rp("https://api.guildwars2.com/v2/account?access_token="+ apiKey).then((result)=>{return JSON.parse(result);}).catch((err)=>{console.log("err");return {error:err};});
 
         if(typeof account.error !== "undefined") {
-            res.sendRaw(400, custom.beautifyJSON({error:account.error},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:account.error},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
 
         let verification = await db.collection("transactionAccounts").find( { guid: account.id,password:password }).project({ _id: 0}).toArray().catch(err => res.send(500, err));
         if(verification.length === 0){
-            res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8",'Access-Control-Allow-Origin':'*'});
+            res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
         }
 
