@@ -121,8 +121,8 @@ function getNextUpdate(level, newAccount){
     let now = new Date();
 
     switch (level) {
-        case 1: now.setHours(now.getHours()+1); break;
-        default: now.setHours(now.getHours()+24);
+        case 1: now.setHours(now.getHours()+72); break;
+        default: now.setHours(now.getHours()+72);
     }
     if(newAccount){
         // when first added it randomises the time it is called for teh future
