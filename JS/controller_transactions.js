@@ -122,6 +122,8 @@ function getNextUpdate(level, newAccount){
 
     switch (level) {
         case 1: now.setHours(now.getHours()+72); break;
+        case 2: now.setHours(now.getHours()+24); break;
+        case 3: now.setHours(now.getHours()+1); break;
         default: now.setHours(now.getHours()+72);
     }
     if(newAccount){
