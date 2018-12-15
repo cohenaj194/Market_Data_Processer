@@ -15,15 +15,12 @@ async function controller() {
     let patreons = await rp(options).then((response)=> {return JSON.parse(response)} ).catch(err => console.log(err));
 
     let patreonList = patreons.data;
-    console.log(patreons.data[0].attributes)
     for(let i=0;i<patreonList.length;i++){
         let email = patreonList[i].attributes.email;
         let patreonCurrent = patreonList[i].attributes.currently_entitled_amount_cents;
         let patreonLifetime = patreonList[i].attributes.lifetime_support_cents;
-        let status = patreonList[i].attributes.patron_status;
         //if(status !== "active_patron"){continue;}
         let account = await db.collection("transactionAccounts").find({email:email}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
-        console.log(account)
         if(account.length ===0){continue;}
         let newTier = getAccountTierPerment(account[0].donation, patreonCurrent, patreonLifetime);
         // no need to do anything
@@ -52,8 +49,7 @@ async function controller() {
             .catch((err) => {console.log(err)});
     }
 
-
-    console.log("info", "Build: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    console.log("info", "Patreon: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 
