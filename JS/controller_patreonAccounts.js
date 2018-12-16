@@ -30,7 +30,9 @@ async function controller() {
 
         let tmp;
         if(newTier > account[0].accountLevel){
-            tmp = {nextUpdate: new Date(1).toISOString()};
+            let nextUpdate = new Date(account[0].nextUpdate);
+            nextUpdate.setHours(nextUpdate.getHours()-75);
+            tmp = {nextUpdate: nextUpdate.toISOString()};
 
         }
         // update the tier
