@@ -71,9 +71,9 @@ async function getTransacations(accounts, db, newAccount){
         // deletes older non compacted data
         await deleteOlderData(db,accounts[i].accountID);
 
-        let updateSet = {"$set": {lastUpdate: firstDate,nextUpdate: getNextUpdate(accounts[i].accountLevel,newAccount),firstRun:2}};
+        let updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate:getNextUpdate(accounts[i].accountLevel,newAccount)}};
         if(newAccount) {
-            updateSet = {"$set": {lastUpdate: firstDate, nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount), firstRun: 2, initialPages:{buy:buyData.initialPages-0, sell:sellData.initialPages-0}}};
+            updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount), firstRun: 2, initialPages:{buy:buyData.initialPages-0, sell:sellData.initialPages-0}}};
         }
         // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
         // Also flags it as done first run
@@ -82,7 +82,7 @@ async function getTransacations(accounts, db, newAccount){
 }
 async function processTransactions(account,type){
     let tmp = {};
-    let lastDate = account.lastUpdate;
+    let lastDate = account.lastScrape;
     let start = 1;
 
     let temp = [];
