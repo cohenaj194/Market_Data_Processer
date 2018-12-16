@@ -53,7 +53,7 @@ module.exports = function(ctx) {
                         accountLevel:1,
                         firstAdded: new Date().toISOString(),
                         nextUpdate: new Date(1).toISOString(),
-                        lastUpdate: "",
+                        lastScrape: "",
                         firstRun: 0,
                         donation: {private: 0, patreon: 0}
                     }
