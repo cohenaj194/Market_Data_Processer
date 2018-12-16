@@ -91,7 +91,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        let verification = await db.collection("transactionAccounts").find( { guid: account.id,password:password }).project({ _id: 0}).toArray().catch(err => res.send(500, err));
+        let verification = await db.collection("transactionAccounts").find( { guid: account.id,password:password }).project({ _id: 0,accountLevel:1, nextUpdate:1, accountID:1 }).toArray().catch(err => res.send(500, err));
         if(verification.length === 0){
             res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
@@ -117,7 +117,7 @@ module.exports = function(ctx) {
 
         db.collection(collection).find(find).project({ _id: 0,id:0}).toArray()
             .then((result) => {
-                res.sendRaw(200, custom.beautifyJSON(result,beautify),{'Content-Type': "application/json; charset=utf-8"})})
+                res.sendRaw(200, custom.beautifyJSON({account:verification[0],result:result},beautify),{'Content-Type': "application/json; charset=utf-8"})})
             .catch(err => res.send(500, err));
 
         next()
