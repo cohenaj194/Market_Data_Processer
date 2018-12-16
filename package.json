@@ -1,6 +1,6 @@
 {
   "name": "Gw2_API_Market_Data",
-  "version": "1.16.10",
+  "version": "1.16.11",
   "description": "Processing market data from Gw2",
   "repository": {
     "type": "git",
