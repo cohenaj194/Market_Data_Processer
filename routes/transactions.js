@@ -71,7 +71,7 @@ module.exports = function(ctx) {
         next()
     });
 
-    server.get('/gw2/v1/transactions/:sorting', async (req, res, next) => {
+    server.get('/gw2/v1/transactions/:sorting/:random', async (req, res, next) => {
         let sorting = req.params.sorting.toString().toLowerCase();
         let	beautify  = req.query.beautify || "human";
 
