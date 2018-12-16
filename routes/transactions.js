@@ -1,5 +1,8 @@
-const rp      	= require("request-promise-native");
-const custom 	= require("silveress_custom");
+const rp = require("request-promise-native");
+const custom = require("silveress_custom");
+const bcrypt = require('bcrypt');
+const data = require("../data");
+let saltRounds = data.hashing;
 
 module.exports = function(ctx) {
 	const db     	= ctx.db;
@@ -32,7 +35,8 @@ module.exports = function(ctx) {
 
         let existingAccount = await db.collection("transactionAccounts").find( { guid: account.id}).project({ _id: 0, email:1, password:1}).toArray().catch(err => res.send(500, err));
         if(existingAccount.length >0){
-            if(existingAccount[0].email !== email && existingAccount[0].password !== password){
+            const match = await bcrypt.compare(password, existingAccount[0].password);
+            if(existingAccount[0].email !== email && match){
                 res.sendRaw(401, custom.beautifyJSON({error:"Unauthorised"},"human"),{'Content-Type': "application/json; charset=utf-8"});
                 return;
             }
@@ -41,7 +45,7 @@ module.exports = function(ctx) {
         tmp.guid = account.id;
         tmp.accountID = account.name;
         tmp.apiKey = key;
-        tmp.password = password;
+        tmp.password = await bcrypt.hash(password, saltRounds);
         tmp.email = email;
 
         db.collection("transactionAccounts")
@@ -92,10 +96,24 @@ module.exports = function(ctx) {
             return;
         }
 
-        let verification = await db.collection("transactionAccounts").find( { guid: account.id,password:password }).project({ _id: 0,accountLevel:1, nextUpdate:1, lastUpdate:1, accountID:1 }).toArray().catch(err => res.send(500, err));
+        let verification = await db.collection("transactionAccounts").find( { guid: account.id}).project({ _id: 0,accountLevel:1, nextUpdate:1, lastUpdate:1, accountID:1, password:1 }).toArray().catch(err => res.send(500, err));
         if(verification.length === 0){
             res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;
+        }
+        if(verification.length > 0){
+            if(typeof verification[0].password === "undefined"){
+                res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+                return;
+            }
+            const match = await bcrypt.compare(password, verification[0].password);
+            if(!match){
+                res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+                return;
+            }
+            if(match){
+                delete verification[0].password;
+            }
         }
 
         let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0));
