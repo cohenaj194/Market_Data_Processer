@@ -112,7 +112,11 @@ async function processTransactions(account,type){
         }
     }
     tmp.initialPages = initial.headers["x-page-total"];
-    tmp.latestDate = initialData[0].purchased;
+	if(initialData.length > 0){
+		tmp.latestDate = initialData[0].purchased;
+	}else{
+		tmp.latestDate = new Date().toISOString();
+	}
     tmp.data = temp;
     return tmp;
 }
