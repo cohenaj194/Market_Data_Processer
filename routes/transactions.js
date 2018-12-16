@@ -52,6 +52,7 @@ module.exports = function(ctx) {
                     $setOnInsert: {
                         accountLevel:1,
                         firstAdded: new Date().toISOString(),
+                        lastUpdate:"",
                         nextUpdate: new Date(1).toISOString(),
                         lastScrape: "",
                         firstRun: 0,
