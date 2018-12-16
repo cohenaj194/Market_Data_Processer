@@ -47,7 +47,7 @@ async function getTransacations(accounts, db, newAccount){
         } else {
             firstDate = buyData.latestDate
         }
-
+        firstDate = new Date(firstDate).toISOString();
         let updateArrayItemDataBuy = dataToDbArray(buyData.data,accounts[i], 25000, true);
         let updateArrayItemDataSell = dataToDbArray(sellData.data,accounts[i], 25000, true);
 
