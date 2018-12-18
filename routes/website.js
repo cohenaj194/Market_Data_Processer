@@ -203,6 +203,22 @@ module.exports = function(ctx) {
                 .catch((err) => {console.log(err)});
         }
 
+        if(sorting === "deleteSessions"){
+            // logic for deleting otehr sessions
+
+            let currentSession = account.sessions[session];
+            currentSession.lastAccessed = new Date().toISOString();
+            currentSession.logins = currentSession.logins +1;
+            tmp.sessions = {};
+            tmp.sessions[session] = currentSession;
+        }else{
+            let currentSession = account.sessions[session];
+            currentSession.lastAccessed = new Date().toISOString();
+            currentSession.logins = currentSession.logins +1;
+            tmp.sessions = account.sessions;
+            tmp.sessions[session] = currentSession;
+        }
+
         if(Object.keys(tmp).length >0){
             await  db.collection("accounts").updateOne({ user: user }, { $set: tmp}, { upsert: true }).catch((err) => {console.log(err)});
         }
