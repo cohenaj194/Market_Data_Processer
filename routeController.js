@@ -7,4 +7,5 @@ module.exports = function(ctx) {
     require('./routes/marketTotals')(ctx);
     require('./routes/skins')(ctx);
     require('./routes/transactions')(ctx);
+    require('./routes/website')(ctx);
 };
