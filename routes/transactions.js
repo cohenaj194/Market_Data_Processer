@@ -33,7 +33,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        let existingAccount = await db.collection("transactionAccounts").find( { guid: account.id}).project({ _id: 0, email:1, password:1}).toArray().catch(err => res.send(500, err));
+        let existingAccount = await db.collection("transactionManager").find( { guid: account.id}).project({ _id: 0, email:1, password:1}).toArray().catch(err => res.send(500, err));
         if(existingAccount.length >0){
             const match = await bcrypt.compare(password, existingAccount[0].password);
             if(existingAccount[0].email !== email && match){
@@ -48,7 +48,7 @@ module.exports = function(ctx) {
         tmp.password = await bcrypt.hash(password, saltRounds);
         tmp.email = email;
 
-        db.collection("transactionAccounts")
+        db.collection("transactionManager")
             .updateOne(
                 { guid: tmp.guid },
                 {
@@ -96,7 +96,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        let verification = await db.collection("transactionAccounts").find( { guid: account.id}).project({ _id: 0,accountLevel:1, nextUpdate:1, lastUpdate:1, accountID:1, password:1 }).toArray().catch(err => res.send(500, err));
+        let verification = await db.collection("transactionManager").find( { guid: account.id}).project({ _id: 0,accountLevel:1, nextUpdate:1, lastUpdate:1, accountID:1, password:1 }).toArray().catch(err => res.send(500, err));
         if(verification.length === 0){
             res.sendRaw(400, custom.beautifyJSON({error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
             return;

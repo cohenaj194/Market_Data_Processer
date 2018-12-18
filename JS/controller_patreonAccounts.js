@@ -20,7 +20,7 @@ async function controller() {
         let patreonCurrent = patreonList[i].attributes.currently_entitled_amount_cents;
         let patreonLifetime = patreonList[i].attributes.lifetime_support_cents;
         //if(status !== "active_patron"){continue;}
-        let account = await db.collection("transactionAccounts").find({email:email}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
+        let account = await db.collection("transactionManager").find({email:email}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
         if(account.length ===0){continue;}
         let newTier = getAccountTierPerment(account[0].donation, patreonCurrent, patreonLifetime);
         // no need to do anything
@@ -44,7 +44,7 @@ async function controller() {
         tmp.donation=account[0].donation;
         tmp.donation.patreon = patreonLifetime;
 
-        await db.collection("transactionAccounts").updateOne(
+        await db.collection("transactionManager").updateOne(
             {guid:account[0].guid},
             {$set: tmp},
             {upsert:true})

@@ -18,12 +18,12 @@ async function controller() {
     const db = client.db(config.db.database);
 
     // get all accounts with a next update older than now, excludes new accounts
-    let accounts = await db.collection("transactionAccounts").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:2}}).toArray().catch((err) => {console.log("error", err)});
+    let accounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:2}}).toArray().catch((err) => {console.log("error", err)});
     console.log("info", "Transactions: Time taken to accounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(accounts, db, false);
 
     // This picks up all teh new accounts
-    let newAccounts = await db.collection("transactionAccounts").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
+    let newAccounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
     console.log("info", "Transactions: Time taken to newAccounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(newAccounts, db, true);
 
@@ -35,7 +35,7 @@ async function getTransacations(accounts, db, newAccount){
 	for(let i=0;i<accounts.length;i++) {
 	    if(newAccount){
 	        // 1 means it is being processed and it wont be caught up in teh next db sweep
-            await db.collection("transactionAccounts").updateOne({guid: accounts[i].guid}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
+            await db.collection("transactionManager").updateOne({guid: accounts[i].guid}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
         }
 
         let buyData = await processTransactions(accounts[i], "buys");
@@ -77,7 +77,7 @@ async function getTransacations(accounts, db, newAccount){
         }
         // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
         // Also flags it as done first run
-        await db.collection("transactionAccounts").updateOne({guid: accounts[i].guid},updateSet, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
+        await db.collection("transactionManager").updateOne({guid: accounts[i].guid},updateSet, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
     }
 }
 async function processTransactions(account,type){
