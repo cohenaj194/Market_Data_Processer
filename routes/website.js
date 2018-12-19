@@ -164,13 +164,14 @@ module.exports = function(ctx) {
 
             if(transactionsExist.length !==0){
                 if(transactionsExist[0].accountLevel > accountLevelTmp){
-                    setOnInsert.accountLevel = transactionsExist[0].accountLevel;
+                    set.accountLevel = transactionsExist[0].accountLevel;
                 }
                 if(transactionsExist[0].firstRun > 2){
                     set.firstRun = 2;
                 }
             }else{
                 setOnInsert.firstRun = 0;
+                setOnInsert.accountLevel = 1;
             }
 
             await db.collection("transactionManager")
