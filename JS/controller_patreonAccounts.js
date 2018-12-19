@@ -10,53 +10,15 @@ async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
 
-    let url ="https://www.patreon.com/api/oauth2/v2/campaigns/"+data.patreon.page+"/members?fields%5Bmember%5D=email,lifetime_support_cents,currently_entitled_amount_cents,patron_status";
-    let options = {uri: url, headers:{Authorization:"Bearer "+data.patreon.key}};
-    let patreons = await rp(options).then((response)=> {return JSON.parse(response)} ).catch(err => console.log(err));
-
-    let patreonList = patreons.data;
-    for(let i=0;i<patreonList.length;i++){
-        let email = patreonList[i].attributes.email;
-        let patreonCurrent = patreonList[i].attributes.currently_entitled_amount_cents;
-        let patreonLifetime = patreonList[i].attributes.lifetime_support_cents;
-        //if(status !== "active_patron"){continue;}
-        let account = await db.collection("transactionManager").find({email:email}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
-        if(account.length ===0){continue;}
-        let newTier = getAccountTierPerment(account[0].donation, patreonCurrent, patreonLifetime);
-        // no need to do anything
-        if(newTier === account[0].accountLevel){continue;}
-        // update the tier
-        // also set next update to now
-
-        let tmp;
-        if(newTier > account[0].accountLevel){
-            let nextUpdate = new Date(account[0].nextUpdate);
-            nextUpdate.setHours(nextUpdate.getHours()-75);
-            tmp = {nextUpdate: nextUpdate.toISOString()};
-
-        }
-        // update the tier
-        // next time it is scraped it will update teh time accordly
-        if(newTier < account[0].accountLevel){
-            tmp = {};
-        }
-        tmp.accountLevel=newTier;
-        tmp.donation=account[0].donation;
-        tmp.donation.patreon = patreonLifetime;
-
-        await db.collection("transactionManager").updateOne(
-            {guid:account[0].guid},
-            {$set: tmp},
-            {upsert:true})
-            .catch((err) => {console.log(err)});
-    }
+    await setPatreonInfo (db);
+    await setCustomInfo (db);
+    await setAccountsLevel(db);
 
     console.log("info", "Patreon: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 
-
-function getAccountTierPerment(donation, patreonCurrent, patreonLifetime){
+function getAccountTierPermanent(donation, patreonCurrent, patreonLifetime){
     let tier;
 
     // Figure out tier from current cents
@@ -86,4 +48,118 @@ function getAccountTierPerment(donation, patreonCurrent, patreonLifetime){
         }
     }
     return tier;
+}
+
+async function setCustomInfo (db){
+    let accounts = await db.collection("accounts").find({"donation.custom":{$gt:0}}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
+
+    for(let i=0;i<accounts.length;i++){
+        let account = accounts[i];
+        if(account.donation.custom > account.accountLevel){
+            await db.collection("accounts").updateOne({id:account.id}, {$set: {accountLevel:account.donation.custom}}, {upsert:true}).catch((err) => {console.log(err)});
+        }
+    }
+}
+
+async function setPatreonInfo (db){
+    let url ="https://www.patreon.com/api/oauth2/v2/campaigns/"+data.patreon.page+"/members?fields%5Bmember%5D=email,lifetime_support_cents,currently_entitled_amount_cents,patron_status";
+    let options = {uri: url, headers:{Authorization:"Bearer "+data.patreon.key}};
+    let patreons = await rp(options).then((response)=> {return JSON.parse(response)} ).catch(err => console.log(err));
+    let patreonList = patreons.data;
+    for(let i=0;i<patreonList.length;i++){
+        let email = patreonList[i].attributes.email;
+        let patreonCurrent = patreonList[i].attributes.currently_entitled_amount_cents;
+        let patreonLifetime = patreonList[i].attributes.lifetime_support_cents;
+
+        let accounts = await db.collection("accounts").find({email:email}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
+        // no account of that email
+        if(accounts.length ===0){continue;}
+        // account exists, calculate new tier
+        let account = accounts[0];
+        let newTier = getAccountTierPermanent(account.donation, patreonCurrent, patreonLifetime);
+        // tier the same, no change
+        if(newTier === account.accountLevel){continue;}
+
+        let tmp = {};
+        tmp.accountLevel = newTier;
+        tmp.donation = account.donation;
+        tmp.donation.patreon = patreonLifetime;
+
+        await db.collection("accounts").updateOne({id:account.id}, {$set: tmp}, {upsert:true}).catch((err) => {console.log(err)});
+    }
+}
+
+async function setAccountsLevel(db){
+    let allTransactionAccountsRaw = await db.collection("transactionManager").find({firstRun:{$eq:2}}).toArray().catch((err) => {console.log("error", err)});
+    let allTransactionAccounts = {};
+
+    let allGameIDS = [];
+    for(let i=0;i<allTransactionAccountsRaw.length;i++){
+        allTransactionAccounts[allTransactionAccountsRaw[i].id] = allTransactionAccountsRaw[i];
+        allTransactionAccounts[allTransactionAccountsRaw[i].id]._accountLevel = allTransactionAccounts[allTransactionAccountsRaw[i].id].accountLevel;
+        allTransactionAccounts[allTransactionAccountsRaw[i].id].accountLevel = 0;
+        allTransactionAccounts[allTransactionAccountsRaw[i].id].changed = false;
+        allGameIDS.push(allTransactionAccountsRaw[i].id);
+    }
+
+    let allAccounts = await db.collection("accounts").find({}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
+
+    for(let i=0;i<allAccounts.length;i++){
+        let userAccount = allAccounts[i];
+        let gameIDs = Object.keys(userAccount.gameAccounts);
+
+        for(let j=0;j<gameIDs.length;j++){
+            if(userAccount.accountLevel === allTransactionAccounts[gameIDs[j]]._accountLevel){
+                continue;
+            }
+
+            if(userAccount.accountLevel > allTransactionAccounts[gameIDs[j]].accountLevel){
+                allTransactionAccounts[gameIDs[j]].accountLevel = userAccount.accountLevel;
+                allTransactionAccounts[gameIDs[j]].changed = true;
+            }
+        }
+    }
+
+    let update = {arrays:0,0:[]};
+    for(let i=0;i<allGameIDS.length;i++){
+        if(!allTransactionAccounts[allGameIDS[i]].changed){
+            continue;
+        }
+
+        // change nothing
+        if(allTransactionAccounts[allGameIDS[i]]._accountLevel === allTransactionAccounts[allGameIDS[i]].accountLevel){
+            continue;
+        }
+
+        let tmp = {accountLevel: allTransactionAccounts[allGameIDS[i]].accountLevel};
+        // level went up
+        if(allTransactionAccounts[allGameIDS[i]].accountLevel > allTransactionAccounts[allGameIDS[i]]._accountLevel){
+            let nextUpdate = new Date(allTransactionAccounts[allGameIDS[i]].nextUpdate);
+            nextUpdate.setHours(nextUpdate.getHours()-75);
+            tmp.nextUpdate = nextUpdate.toISOString();
+        }
+
+        let updateParameter = {
+            updateOne: {
+                "filter": {id: allGameIDS[i]},
+                "update": {$set: tmp},
+                "upsert": true
+            }
+        };
+
+        let limit = 20000;
+        if (update[update.arrays].length < limit) {
+            update[update.arrays].push(updateParameter)
+        } else {
+            update.arrays += 1;
+            update[update.arrays] = [updateParameter]
+        }
+
+    }
+
+    for(let i=0;i<update.arrays+1;i++){
+        if (update[i].length > 0) {
+            await db.collection("transactionManager").bulkWrite(update[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
+        }
+    }
 }
