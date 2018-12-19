@@ -109,14 +109,16 @@ async function setAccountsLevel(db){
         let gameIDs = Object.keys(userAccount.gameAccounts);
 
         for(let j=0;j<gameIDs.length;j++){
-            if(userAccount.accountLevel === allTransactionAccounts[gameIDs[j]]._accountLevel){
-                continue;
-            }
+			if(typeof allTransactionAccounts[gameIDs[j]] !== "undefined"){
+				if(userAccount.accountLevel === allTransactionAccounts[gameIDs[j]]._accountLevel){
+					continue;
+				}
 
-            if(userAccount.accountLevel > allTransactionAccounts[gameIDs[j]].accountLevel){
-                allTransactionAccounts[gameIDs[j]].accountLevel = userAccount.accountLevel;
-                allTransactionAccounts[gameIDs[j]].changed = true;
-            }
+				if(userAccount.accountLevel > allTransactionAccounts[gameIDs[j]].accountLevel){
+					allTransactionAccounts[gameIDs[j]].accountLevel = userAccount.accountLevel;
+					allTransactionAccounts[gameIDs[j]].changed = true;
+				}
+			}
         }
     }
 
