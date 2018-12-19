@@ -57,7 +57,7 @@ server.use(restify.plugins.fullResponse());
 
 const cors = corsMiddleware({
     origins: ['*'],
-    allowHeaders: ['apiKey',"password","email","user","session"],
+    allowHeaders: ['apiKey',"password","email","user","session","accountID"],
     //exposeHeaders: ['API-Token-Expiry']
 });
 
