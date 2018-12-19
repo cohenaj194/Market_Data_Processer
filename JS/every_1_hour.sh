@@ -1,3 +1,3 @@
 #!/bin/bash
 
-node controller_patreonAccounts.js
+node controller_accounts.js
