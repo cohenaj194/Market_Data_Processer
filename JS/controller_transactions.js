@@ -33,9 +33,10 @@ async function controller() {
 
 async function getTransacations(accounts, db, newAccount){
 	for(let i=0;i<accounts.length;i++) {
+	    console.log("info","Starting: "+accounts[i].id);
 	    if(newAccount){
 	        // 1 means it is being processed and it wont be caught up in teh next db sweep
-            await db.collection("transactionManager").updateOne({guid: accounts[i].guid}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
+            await db.collection("transactionManager").updateOne({id: accounts[i].id}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
         }
 
         let buyData = await processTransactions(accounts[i], "buys");
@@ -51,13 +52,13 @@ async function getTransacations(accounts, db, newAccount){
         let updateArrayItemDataBuy = dataToDbArray(buyData.data,accounts[i], 25000, true);
         let updateArrayItemDataSell = dataToDbArray(sellData.data,accounts[i], 25000, true);
 
-        console.log("info", "Transactions: Time taken to DB_Buy for "+ accounts[i].accountID +"\t Time: "+ (Date.now() - startTimer)/1000 +"s");
+        console.log("info", "Transactions: Time taken to DB_Buy for "+ accounts[i].id +"\t Time: "+ (Date.now() - startTimer)/1000 +"s");
         for(let i=0;i<updateArrayItemDataBuy.arrays+1;i++){
             if (updateArrayItemDataBuy[i].length > 0) {
                 await db.collection("transactionBuy").bulkWrite(updateArrayItemDataBuy[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
             }
         }
-        console.log("info", "Transactions: Time taken to DB_Sell for "+ accounts[i].accountID +"\t Time: "+ ((Date.now() - startTimer)/1000 +"s"));
+        console.log("info", "Transactions: Time taken to DB_Sell for "+ accounts[i].id +"\t Time: "+ ((Date.now() - startTimer)/1000 +"s"));
         for(let i=0;i<updateArrayItemDataSell.arrays+1;i++){
             if (updateArrayItemDataSell[i].length > 0) {
                 await db.collection("transactionSell").bulkWrite(updateArrayItemDataSell[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
@@ -65,19 +66,19 @@ async function getTransacations(accounts, db, newAccount){
         }
 
         // creates compacted data
-        await compactCharacter(db, accounts[i].accountID, "Buy", newAccount);
-        await compactCharacter(db, accounts[i].accountID, "Sell", newAccount);
+        await compactCharacter(db, accounts[i].id, "Buy", newAccount);
+        await compactCharacter(db, accounts[i].id, "Sell", newAccount);
 
         // deletes older non compacted data
-        await deleteOlderData(db,accounts[i].accountID);
+        await deleteOlderData(db,accounts[i].id);
 
-        let updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate:getNextUpdate(accounts[i].accountLevel,newAccount)}};
+        let updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount)}};
         if(newAccount) {
             updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount), firstRun: 2, initialPages:{buy:buyData.initialPages-0, sell:sellData.initialPages-0}}};
         }
         // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
         // Also flags it as done first run
-        await db.collection("transactionManager").updateOne({guid: accounts[i].guid},updateSet, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
+        await db.collection("transactionManager").updateOne({id: accounts[i].id},updateSet, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
     }
 }
 async function processTransactions(account,type){
@@ -144,7 +145,7 @@ function dataToDbArray(data,account, limit, main){
         if(main){
             data[j].created = new Date(data[j].created).toISOString();
             data[j].purchased = new Date(data[j].purchased).toISOString();
-            data[j].user = account.accountID;
+            data[j].user = account.id;
         }
         let updateParameter = {
             updateOne: {
