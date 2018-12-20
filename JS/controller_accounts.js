@@ -56,7 +56,7 @@ async function setCustomInfo (db){
     for(let i=0;i<accounts.length;i++){
         let account = accounts[i];
         if(account.donation.custom > account.accountLevel){
-            await db.collection("accounts").updateOne({id:account.id}, {$set: {accountLevel:account.donation.custom}}, {upsert:true}).catch((err) => {console.log(err)});
+            await db.collection("accounts").updateOne({user:account.user}, {$set: {accountLevel:account.donation.custom}}, {upsert:true}).catch((err) => {console.log(err)});
         }
     }
 }
