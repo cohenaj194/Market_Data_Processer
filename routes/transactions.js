@@ -1,5 +1,4 @@
 const custom = require("silveress_custom");
-const localFuunctions = require("../JS/localFunctions");
 
 module.exports = function(ctx) {
 	const db     	= ctx.db;
@@ -21,7 +20,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        let session = await localFuunctions.verifySession(db, req.header("session"), req);
+        let session = await custom.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
             res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});

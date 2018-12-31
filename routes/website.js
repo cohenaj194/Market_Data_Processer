@@ -1,6 +1,5 @@
 const rp = require("request-promise-native");
 const custom = require("silveress_custom");
-const localFuunctions = require("../JS/localFunctions");
 const bcrypt = require('bcrypt');
 const data = require("../data");
 let saltRounds = data.hashing;
@@ -48,13 +47,13 @@ module.exports = function(ctx) {
             }
         }
 
-        let session  = await localFuunctions.createUniqueSession(db, user, req);
+        let session  = await custom.createUniqueSession(db, user, req);
         res.sendRaw(200, custom.beautifyJSON({result:"success",session:session},"min"),{'Content-Type': "application/json; charset=utf-8"});
         next()
     });
 
     server.get('/gw2/v1/website/account', async (req, res, next) => {
-        let session = await localFuunctions.verifySession(db, req.header("session"), req);
+        let session = await custom.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
             res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
@@ -75,7 +74,7 @@ module.exports = function(ctx) {
 
     server.post('/gw2/v1/website/account/:sorting', async (req, res, next) => {
         let sorting = req.params.sorting.toString();
-        let session = await localFuunctions.verifySession(db, req.header("session"), req);
+        let session = await custom.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
             res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
