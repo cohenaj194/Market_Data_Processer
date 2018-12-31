@@ -4,7 +4,6 @@ const   request 	= require('request');
 const   data 		= require("../data.json");
 const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
-const	logger  	= require('../logger');
 
 let optionsPull = {
     method: 'GET',
@@ -15,7 +14,7 @@ let optionsPull = {
 mongodb.connect(config.db.uri, async (err, client) => {
 
     if (err) {
-        logger.bulkLogger("error", 'An error occurred while attempting to connect to MongoDB: ' + err);
+        console.log("error", 'An error occurred while attempting to connect to MongoDB: ' + err);
         process.exit(1)
     }
     const db = client.db(config.db.database);
@@ -56,7 +55,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
             db.collection("dateRanges").bulkWrite(updateArray, {ordered: false})
                 .then(() => {timerEnd(client)})
                 .catch((err) => {
-                    logger.bulkLogger("error", err);
+                    console.log("error", err);
                     timerEnd(client);
                 });
 
@@ -65,6 +64,6 @@ mongodb.connect(config.db.uri, async (err, client) => {
 });
 
 function timerEnd(client){
-    logger.bulkLogger("info", "Days: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    console.log("info", "Days: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
