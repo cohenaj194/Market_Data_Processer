@@ -30,14 +30,18 @@ module.exports = function(ctx) {
             tmp.gameAccounts = {};
             tmp.email = "";
 
-            await db.collection("accounts")
+            let result = await db.collection("accounts")
                 .updateOne(
                     { user: user },
                     { $set: tmp},
                     { upsert: true }
                 )
-                .catch((err) => {console.log(err)});
-
+                .catch(async(err) => {
+                    await custom.logToDB(db, data.logDB,"error","website/login/create account",err);
+                    res.send(500,"Contact Silver");
+                    return "err";
+                });
+            if(result === "err"){return;}
         }
         if(verification.length === 1){
             const match = await bcrypt.compare(password, verification[0].password);
@@ -153,13 +157,18 @@ module.exports = function(ctx) {
                 setOnInsert.accountLevel = 1;
             }
 
-            await db.collection("transactionManager")
+            let result = await db.collection("transactionManager")
                 .updateOne(
                     { id: gw2Account.name },
                     { $set: set, $setOnInsert: setOnInsert},
                     { upsert: true }
                 )
-                .catch((err) => {console.log(err)});
+                .catch(async(err) => {
+                    await custom.logToDB(db, data.logDB,"error","/gw2/v1/website/account/apiKey",err);
+                    res.send(500,"Contact Silver");
+                    return "err";
+                });
+            if(result === "err"){return;}
 
             tmp.gameAccounts[gw2Account.name] = temp;
         }
@@ -174,19 +183,30 @@ module.exports = function(ctx) {
             }
             tmp.gameAccounts = account.gameAccounts;
             delete tmp.gameAccounts[gw2Account.name];
-            await db.collection("transactionManager")
+            let result = await db.collection("transactionManager")
                 .updateOne(
                     { id: gw2Account.name },
                     { $set: {firstRun: 3}},
                     { upsert: true }
                 )
-                .catch((err) => {console.log(err)});
+                .catch(async(err) => {
+                    await custom.logToDB(db, data.logDB,"error","/gw2/v1/website/account/deleteKey",err);
+                    res.send(500,"Contact Silver");
+                    return "err";
+                });
+            if(result === "err"){return;}
         }
 
         if(sorting === "deleteSessions"){}else{}
 
         if(Object.keys(tmp).length >0){
-            await  db.collection("accounts").updateOne({ user: user }, { $set: tmp}, { upsert: true }).catch((err) => {console.log(err)});
+            let result = await db.collection("accounts").updateOne({ user: user }, { $set: tmp}, { upsert: true })
+                .catch(async(err) => {
+                    await custom.logToDB(db, data.logDB,"error","/gw2/v1/website/account/",err);
+                    res.send(500,"Contact Silver");
+                    return "err";
+                });
+            if(result === "err"){return;}
         }
         res.sendRaw(200, custom.beautifyJSON({result:"success"},"human"),{'Content-Type': "application/json; charset=utf-8"});
         next()
