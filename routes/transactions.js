@@ -1,4 +1,5 @@
 const custom = require("silveress_custom");
+const localFuunctions = require("../JS/localFunctions");
 
 module.exports = function(ctx) {
 	const db     	= ctx.db;
@@ -20,7 +21,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        let session = await verifySession(db, req.header("session"), req);
+        let session = await localFuunctions.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
             res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
@@ -77,25 +78,3 @@ module.exports = function(ctx) {
         next()
     });
 };
-
-async function verifySession(db, session, req){
-    let existing = await db.collection("accounts_sessions").find({session: session}).project({ _id: 0}).toArray().catch(err => console.log(500, err));
-    let result = {};
-
-    if(existing.length >0){
-        result.result = "success";
-        result.success = existing[0].user;
-
-        let tmp = {};
-        tmp.lastAccessed = new Date().toISOString();
-        tmp.logins = existing[0].logins + 1;
-        tmp.userAgent = req.headers['user-agent'];
-        tmp.ip = req.headers['x-forwarded-for'];
-        await db.collection("accounts_sessions").updateOne({ session: session}, { $set: tmp}, { upsert: true }).catch(err => console.log(500, err));
-
-    }else{
-        result.result = "error";
-        result.error = "Invalid Session";
-    }
-    return result;
-}

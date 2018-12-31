@@ -1,5 +1,6 @@
 const rp = require("request-promise-native");
 const custom = require("silveress_custom");
+const localFuunctions = require("../JS/localFunctions");
 const bcrypt = require('bcrypt');
 const data = require("../data");
 let saltRounds = data.hashing;
@@ -38,7 +39,7 @@ module.exports = function(ctx) {
             }
         }
 
-        let session  = await createUniqueSession(db, user, req);
+        let session  = await localFuunctions.createUniqueSession(db, user, req);
         db.collection("accounts")
             .updateOne(
                 { user: user },
@@ -52,7 +53,7 @@ module.exports = function(ctx) {
     });
 
     server.get('/gw2/v1/website/account', async (req, res, next) => {
-        let session = await verifySession(db, req.header("session"), req);
+        let session = await localFuunctions.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
             res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
@@ -73,7 +74,7 @@ module.exports = function(ctx) {
 
     server.post('/gw2/v1/website/account/:sorting', async (req, res, next) => {
         let sorting = req.params.sorting.toString();
-        let session = await verifySession(db, req.header("session"), req);
+        let session = await localFuunctions.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
             res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
@@ -191,45 +192,3 @@ module.exports = function(ctx) {
         next()
     });
 };
-
-async function createUniqueSession(db, user, req){
-    let randoString = [...Array(145)].map(()=>(~~(Math.random()*36)).toString(36)).join('');
-    let existing = await db.collection("accounts_sessions").find({session: randoString}).project({ _id: 0}).toArray().catch(err => console.log(500, err));
-    if(existing.length >1){
-        randoString = await createUniqueSession(db, user, req);
-    }
-    let tmp = {};
-    tmp.session = randoString;
-    tmp.user = user;
-    tmp.firstAccessed = new Date().toISOString();
-    tmp.lastAccessed = new Date().toISOString();
-    tmp.logins = 1;
-    tmp.userAgentInitial = req.headers['user-agent'];
-    tmp.userAgent = req.headers['user-agent'];
-    tmp.ip = req.headers['x-forwarded-for'];
-
-    await db.collection("accounts_sessions").updateOne({ session: randoString}, { $set: tmp}, { upsert: true }).catch(err => console.log(500, err));
-
-    return randoString;
-}
-
-async function verifySession(db, session, req){
-    let existing = await db.collection("accounts_sessions").find({session: session}).project({ _id: 0}).toArray().catch(err => console.log(500, err));
-    let result = {};
-    if(existing.length >0){
-        result.result = "success";
-        result.success = existing[0].user;
-
-        let tmp = {};
-        tmp.lastAccessed = new Date().toISOString();
-        tmp.logins = existing[0].logins + 1;
-        tmp.userAgent = req.headers['user-agent'];
-        tmp.ip = req.headers['x-forwarded-for'];
-        await db.collection("accounts_sessions").updateOne({ session: session}, { $set: tmp}, { upsert: true }).catch(err => console.log(500, err));
-
-    }else{
-        result.result = "error";
-        result.error = "Invalid Session";
-    }
-    return result;
-}
