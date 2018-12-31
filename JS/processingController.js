@@ -2,7 +2,8 @@ let startTimer = Date.now();
 
 const	mongodb 	= require('mongodb').MongoClient;
 const	config  	= require('../config');
-const	logger  	= require('../logger');
+const custom = require("silveress_custom");
+const dataJson = require("../data");
 
 let divider = 480;
 let now =  Date.parse(new Date());
@@ -21,19 +22,25 @@ function uniq(a) {let seen = {};return a.filter(function(item) {return seen.hasO
 mongodb.connect(config.db.uri, async (err, client) => {
 
     if (err) {
-        logger.bulkLogger("error", 'An error occurred while attempting to connect to MongoDB: ' + err);
+        console.log("error", 'An error occurred while attempting to connect to MongoDB: ' + err);
         process.exit(1)
     }
     const db = client.db(config.db.database);
-    const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{logger.bulkLogger("error",err)});
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","Start: "+(Date.now() - startTimer)/1000 +"s");
+    const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{console.log("error",err)});
     let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
     //sortedIDs = [{id: 78779,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
-
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","Processed ID's: "+(Date.now() - startTimer)/1000 +"s");
     await compression(client,db, sortedIDs, divider);
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","Compressed: "+(Date.now() - startTimer)/1000 +"s");
     await cleanup(client, db, sortedIDs, divider);
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","Cleanup: "+(Date.now() - startTimer)/1000 +"s");
     await smallStats (client, db, sortedIDs, divider);
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","SmallStats: "+(Date.now() - startTimer)/1000 +"s");
     await createOverallStats (client, db, sortedIDs, divider);
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","OverallStats: "+(Date.now() - startTimer)/1000 +"s");
     await createTotalStats (client, db, sortedIDs, divider);
+        await custom.logToDB(db, dataJson.logDB,"info","processingController","Total Stats: "+(Date.now() - startTimer)/1000 +"s");
 
     keys = uniq(keys);
     if (keys.length > 0) {
@@ -50,8 +57,9 @@ mongodb.connect(config.db.uri, async (err, client) => {
     timerEnd(client);
 });
 
-function timerEnd(client){
-    logger.bulkLogger("info", "Days: Time taken "+(Date.now() - startTimer)/1000 +"s");
+async function timerEnd(client){
+    const db = client.db(config.db.database);
+    await custom.logToDB(db, dataJson.logDB,"info","processingController","Finish: "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 
@@ -59,15 +67,8 @@ async function compression(client, db, sortedIDs, divider) {
     let runCount = Math.floor(sortedIDs.length / divider);
     let keysCount = 0;
     for (let i = 0; i < runCount; i++) {
-        let timeSinceStart = Date.now() - startTimer;
-        let timePerItem = timeSinceStart/i;
-        let eta = (runCount -i) * timePerItem;
-        let etaMin = (eta)/60000;
 		const id = sortedIDs[i].id;
-		
-        console.log(i + "/" + runCount + "\t ID:" + id + "\t Elapsed:"+  (timeSinceStart)/1000 +"s \t ETA:"+ (eta)/1000 +"s \t ETA Min: " + etaMin +"\t ETA Hrs: "+ etaMin/60 );
-
-        const result = await db.collection("marketData").find({id: id}).project({_id: 0, fiveMin: 1, id: 1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
+        const result = await db.collection("marketData").find({id: id}).project({_id: 0, fiveMin: 1, id: 1}).toArray().catch((err) => {console.log("error", err)});
 
         if (result.length > 0) {
             const currentItem = result[0];
@@ -172,9 +173,9 @@ async function compression(client, db, sortedIDs, divider) {
                     };
                     marketDataMove.push(updateParameter);
                 }
-                db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+                db.collection("marketDataArchiveNew").bulkWrite(marketDataMove, {ordered: false}).catch((err) => {console.log("error", "deleteCurrentPrices: " + err);timerEnd(client);});
             }
-			db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {logger.bulkLogger("error", err)});
+			db.collection("allInfo").update({id: id}, {$set: {lastStatsUpdate: new Date().toISOString()}}, {upsert: true}).catch((err) => {console.log("error", err)});
         }
     }
 }
@@ -197,7 +198,7 @@ async function cleanup (client, db, sortedIDs, divider) {
         marketDataArrayDeletion.push(updateParameter3);
     }
     if(marketDataArrayDeletion.length >0){
-        db.collection("marketData").bulkWrite(marketDataArrayDeletion, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+        db.collection("marketData").bulkWrite(marketDataArrayDeletion, {ordered: false}).catch((err) => {console.log("error", "deleteCurrentPrices: " + err);timerEnd(client);});
     }
 }
 
@@ -223,23 +224,12 @@ async function createOverallStats (client, db, sortedIDs, divider) {
 
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
         const id = sortedIDs[i].id;
-        const resultAfterDays = await db.collection("marketDataArchiveNew").find({id: id}).sort({id: 1}).toArray().catch((err) => {
-            logger.bulkLogger("error", err)
-        });
+        const resultAfterDays = await db.collection("marketDataArchiveNew").find({id: id}).sort({id: 1}).toArray().catch((err) => {console.log("error", err)});
 
         if (typeof resultAfterDays !== "undefined" && resultAfterDays.length !== 0) {
             let processed = processStats(resultAfterDays, currentDate, oneDayAgo, oneWeekAgo, oneMonthAgo, oneYearAgo, id);
 
-            db.collection("allInfo")
-                .update(
-                    {"id": processed.id - 0},
-                    {$set: processed},
-                    {upsert: true}
-                )
-                .catch((err) => {
-                    logger.bulkLogger("error", err);
-                    timerEnd(client);
-                });
+            db.collection("allInfo").update({"id": processed.id - 0}, {$set: processed}, {upsert: true}).catch((err) => {console.log("error", err);timerEnd(client);});
 
             if(keysCount === 0){
                 let tmpKeys = Object.keys(processed);
@@ -258,9 +248,7 @@ async function smallStats (client, db, sortedIDs, divider) {
     let keysCount = 0;
     for (let i = 0; i < Math.floor(sortedIDs.length / divider); i++) {
         const id = sortedIDs[i].id;
-        const itemDaily = await db.collection("marketData").find({id: id}).toArray().catch((err) => {
-            logger.bulkLogger("error", err)
-        });
+        const itemDaily = await db.collection("marketData").find({id: id}).toArray().catch((err) => {console.log("error", err)});
 
         if (typeof itemDaily[0] !== "undefined" && typeof itemDaily[0].fiveMin !== "undefined") {
             let dataSnapshots = itemDaily[0].fiveMin;
@@ -344,11 +332,7 @@ async function smallStats (client, db, sortedIDs, divider) {
         }
     }
     if (updateArray.length > 0) {
-        db.collection("allInfo").bulkWrite(updateArray, {ordered: false})
-            .catch((err) => {
-                logger.bulkLogger("error", err);
-                timerEnd(client);
-            });
+        db.collection("allInfo").bulkWrite(updateArray, {ordered: false}).catch((err) => {console.log("error", err);timerEnd(client);});
     }
 
 }
@@ -359,10 +343,10 @@ async function createTotalStats (client, db){
 
     let dataArray = [];
 
-    let resultToday = await db.collection("marketDataArchiveNew").find({date: today}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
+    let resultToday = await db.collection("marketDataArchiveNew").find({date: today}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {console.log("error", err)});
     dataArray.push(processDailyData(today, resultToday));
 
-    let resultYesterday = await db.collection("marketDataArchiveNew").find({date: yesterday}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {logger.bulkLogger("error", err)});
+    let resultYesterday = await db.collection("marketDataArchiveNew").find({date: yesterday}).project({_id: 0, sell_velocity:1, buy_velocity:1 ,sell_value:1, buy_value:1}).toArray().catch((err) => {console.log("error", err)});
     dataArray.push(processDailyData(yesterday, resultYesterday));
 
     let updateArray = [];
@@ -377,7 +361,7 @@ async function createTotalStats (client, db){
         };
         updateArray.push(updateParameter);
     }
-    db.collection("marketTotals").bulkWrite(updateArray, {ordered: false}).catch((err) => {logger.bulkLogger("error", "deleteCurrentPrices: " + err);timerEnd(client);});
+    db.collection("marketTotals").bulkWrite(updateArray, {ordered: false}).catch((err) => {console.log("error", "deleteCurrentPrices: " + err);timerEnd(client);});
 
 }
 
