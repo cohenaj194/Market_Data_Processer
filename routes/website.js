@@ -216,8 +216,7 @@ async function createUniqueSession(db, user, req){
 async function verifySession(db, session, req){
     let existing = await db.collection("accounts_sessions").find({session: session}).project({ _id: 0}).toArray().catch(err => console.log(500, err));
     let result = {};
-
-    if(existing.length >1){
+    if(existing.length >0){
         result.result = "success";
         result.success = existing[0].user;
 
