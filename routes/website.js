@@ -12,8 +12,7 @@ module.exports = function(ctx) {
         let user = req.header("user");
         let password = req.header("password");
 
-        let verification = await db.collection("accounts").find({user: user}).project({ _id: 0, password:1, sessions:1}).toArray().catch(err => res.send(500, err));
-        let randoString = [...Array(60)].map(()=>(~~(Math.random()*36)).toString(36)).join('');
+        let verification = await db.collection("accounts").find({user: user}).project({ _id: 0, password:1}).toArray().catch(err => res.send(500, err));
 
         let tmp = {};
         if(verification.length === 0){
@@ -25,46 +24,41 @@ module.exports = function(ctx) {
             // this username does not exist
             tmp.user = user;
             tmp.password = await bcrypt.hash(password, saltRounds);
-            tmp.sessions = {};
             tmp.accountLevel = 1;
             tmp.firstAdded = new Date().toISOString();
             tmp.donation = {private: 0, patreon: 0, custom:0};
             tmp.gameAccounts = {};
             tmp.email = "";
         }
-        if(verification.length > 0){
+        if(verification.length === 1){
             const match = await bcrypt.compare(password, verification[0].password);
             if(!match){
                 res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid credentials"},"human"),{'Content-Type': "application/json; charset=utf-8"});
                 return;
             }
-            if(match){
-                tmp.sessions = verification[0].sessions;
-            }
         }
 
-        // no need to do this twice
-        tmp.sessions[randoString]={
-            firstAccessed:new Date().toISOString(),
-            lastAccessed:new Date().toISOString(),
-            logins:1
-        };
-
+        let session  = await createUniqueSession(db, user, req);
         db.collection("accounts")
             .updateOne(
                 { user: user },
                 { $set: tmp},
                 { upsert: true }
             )
-            .then(() => {res.sendRaw(200, custom.beautifyJSON({result:"success",session:randoString},"min"),{'Content-Type': "application/json; charset=utf-8"})})
+            .then(() => {res.sendRaw(200, custom.beautifyJSON({result:"success",session:session},"min"),{'Content-Type': "application/json; charset=utf-8"})})
             .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8"})});
 
         next()
     });
 
     server.get('/gw2/v1/website/account', async (req, res, next) => {
-        let user = req.header("user");
-        let session = req.header("session");
+        let session = await verifySession(db, req.header("session"), req);
+        if(session.result === "error"){
+            // session does not exist
+            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+            return;
+        }
+        let user = session.success;
 
         let verification = await db.collection("accounts").find({user: user}).project({ _id: 0,password:0, firstAdded:0}).toArray().catch(err => res.send(500, err));
         if(verification.length === 0 || verification.length > 1){
@@ -73,29 +67,19 @@ module.exports = function(ctx) {
             return;
         }
         let account = verification[0];
-        let sessionExists = account.sessions[session];
-        if(typeof sessionExists === "undefined"){
-            // invalid session key
-            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid login"},"human"),{'Content-Type': "application/json; charset=utf-8"});
-            return;
-        }
-        let tmp = {};
-        let currentSession = account.sessions[session];
-        currentSession.lastAccessed = new Date().toISOString();
-        currentSession.logins = currentSession.logins +1;
-        tmp.sessions = account.sessions;
-        tmp.sessions[session] = currentSession;
-        await  db.collection("accounts").updateOne({ user: user }, { $set: tmp}, { upsert: true }).catch((err) => {console.log(err)});
-
-        delete account.sessions;
         res.sendRaw(200, custom.beautifyJSON({result:"success",account:account},"human"),{'Content-Type': "application/json; charset=utf-8"});
         next()
     });
 
     server.post('/gw2/v1/website/account/:sorting', async (req, res, next) => {
         let sorting = req.params.sorting.toString();
-        let user = req.header("user");
-        let session = req.header("session");
+        let session = await verifySession(db, req.header("session"), req);
+        if(session.result === "error"){
+            // session does not exist
+            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+            return;
+        }
+        let user = session.success;
 
         let verification = await db.collection("accounts").find({user: user}).project({ _id: 0,password:0, firstAdded:0}).toArray().catch(err => res.send(500, err));
         if(verification.length === 0 || verification.length > 1){
@@ -104,12 +88,6 @@ module.exports = function(ctx) {
             return;
         }
         let account = verification[0];
-        let sessionExists = account.sessions[session];
-        if(typeof sessionExists === "undefined"){
-            // invalid session key
-            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid login"},"human"),{'Content-Type': "application/json; charset=utf-8"});
-            return;
-        }
         let tmp = {};
         if(sorting === "email"){
             tmp.email = req.header("email")
@@ -204,21 +182,7 @@ module.exports = function(ctx) {
                 .catch((err) => {console.log(err)});
         }
 
-        if(sorting === "deleteSessions"){
-            // logic for deleting otehr sessions
-
-            let currentSession = account.sessions[session];
-            currentSession.lastAccessed = new Date().toISOString();
-            currentSession.logins = currentSession.logins +1;
-            tmp.sessions = {};
-            tmp.sessions[session] = currentSession;
-        }else{
-            let currentSession = account.sessions[session];
-            currentSession.lastAccessed = new Date().toISOString();
-            currentSession.logins = currentSession.logins +1;
-            tmp.sessions = account.sessions;
-            tmp.sessions[session] = currentSession;
-        }
+        if(sorting === "deleteSessions"){}else{}
 
         if(Object.keys(tmp).length >0){
             await  db.collection("accounts").updateOne({ user: user }, { $set: tmp}, { upsert: true }).catch((err) => {console.log(err)});
@@ -227,3 +191,46 @@ module.exports = function(ctx) {
         next()
     });
 };
+
+async function createUniqueSession(db, user, req){
+    let randoString = [...Array(145)].map(()=>(~~(Math.random()*36)).toString(36)).join('');
+    let existing = await db.collection("accounts_sessions").find({session: randoString}).project({ _id: 0}).toArray().catch(err => console.log(500, err));
+    if(existing.length >1){
+        randoString = await createUniqueSession(db, user, req);
+    }
+    let tmp = {};
+    tmp.session = randoString;
+    tmp.user = user;
+    tmp.firstAccessed = new Date().toISOString();
+    tmp.lastAccessed = new Date().toISOString();
+    tmp.logins = 1;
+    tmp.userAgentInitial = req.headers['user-agent'];
+    tmp.userAgent = req.headers['user-agent'];
+    tmp.ip = req.headers['x-forwarded-for'];
+
+    await db.collection("accounts_sessions").updateOne({ session: randoString}, { $set: tmp}, { upsert: true }).catch(err => console.log(500, err));
+
+    return randoString;
+}
+
+async function verifySession(db, session, req){
+    let existing = await db.collection("accounts_sessions").find({session: session}).project({ _id: 0}).toArray().catch(err => console.log(500, err));
+    let result = {};
+
+    if(existing.length >1){
+        result.result = "success";
+        result.success = existing[0].user;
+
+        let tmp = {};
+        tmp.lastAccessed = new Date().toISOString();
+        tmp.logins = existing[0].logins + 1;
+        tmp.userAgent = req.headers['user-agent'];
+        tmp.ip = req.headers['x-forwarded-for'];
+        await db.collection("accounts_sessions").updateOne({ session: session}, { $set: tmp}, { upsert: true }).catch(err => console.log(500, err));
+
+    }else{
+        result.result = "error";
+        result.error = "Invalid Session";
+    }
+    return result;
+}
