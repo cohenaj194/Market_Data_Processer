@@ -15,14 +15,14 @@ module.exports = function(ctx) {
 
         let verification = await db.collection("accounts").find({user: user}).project({ _id: 0, password:1}).toArray().catch(err => res.send(500, err));
 
-        let tmp = {};
         if(verification.length === 0){
             if(typeof password === "undefined"){
                 res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Please set a password"},"human"),{'Content-Type': "application/json; charset=utf-8"});
                 return;
             }
-            console.log(password,saltRounds);
+
             // this username does not exist
+            let tmp = {};
             tmp.user = user;
             tmp.password = await bcrypt.hash(password, saltRounds);
             tmp.accountLevel = 1;
@@ -30,6 +30,15 @@ module.exports = function(ctx) {
             tmp.donation = {private: 0, patreon: 0, custom:0};
             tmp.gameAccounts = {};
             tmp.email = "";
+
+            await db.collection("accounts")
+                .updateOne(
+                    { user: user },
+                    { $set: tmp},
+                    { upsert: true }
+                )
+                .catch((err) => {console.log(err)});
+
         }
         if(verification.length === 1){
             const match = await bcrypt.compare(password, verification[0].password);
@@ -40,15 +49,7 @@ module.exports = function(ctx) {
         }
 
         let session  = await localFuunctions.createUniqueSession(db, user, req);
-        db.collection("accounts")
-            .updateOne(
-                { user: user },
-                { $set: tmp},
-                { upsert: true }
-            )
-            .then(() => {res.sendRaw(200, custom.beautifyJSON({result:"success",session:session},"min"),{'Content-Type': "application/json; charset=utf-8"})})
-            .catch((err) => {console.log(err); res.sendRaw(400, custom.beautifyJSON({error:err},"human"),{'Content-Type': "application/json; charset=utf-8"})});
-
+        res.sendRaw(200, custom.beautifyJSON({result:"success",session:session},"min"),{'Content-Type': "application/json; charset=utf-8"});
         next()
     });
 
