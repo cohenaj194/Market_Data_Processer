@@ -1,41 +1,41 @@
 const request 	= require('request');
 const data 		= require("../data.json");
 
-var recipes 	= [];
-var IDs			= [];
+let recipes 	= [];
+let IDs			= [];
 
-var optionsPull = {
+let optionsPull = {
 	method: 'GET',
 	url: "https://sheets.googleapis.com/v4/spreadsheets/12zHVUJMWiFFIVvDbgwHGx_pdNXG7C-k2731Nb4Gb9W0/values/Recipes?key=" + data.googleSheets
 };
 
 function pullingRecipes(error, response, body) {
-	var body2 = JSON.parse(body);
-	var json = body2.values;
+	let body2 = JSON.parse(body);
+	let json = body2.values;
 	
 	const indexArray =["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"];
-	var index =[];
+	let index =[];
 
-	for(i=0;i<json[0].length;i++){
+	for(let i=0;i<json[0].length;i++){
 		function addToIndex(searchTerm){
 			if(json[0][i] === searchTerm){
-				var temp = {};
+				let temp = {};
 				temp.header = searchTerm;
 				temp.index = i;
 				index.push(temp)
 				
 			}
 		}
-		for(j=0; j<indexArray.length;j++){
+		for(let j=0; j<indexArray.length;j++){
 			addToIndex(indexArray[j])
 		}
 		
 	}
 	
-	for (i=1; i<  json.length; i++){
-		var temp = {};
+	for (let i=1; i<  json.length; i++){
+		let temp = {};
 		
-		for(j=0;j<index.length;j++){
+		for(let j=0;j<index.length;j++){
 			temp[index[j].header] =  json[i][index[j].index];
 			if(index[j].header !== "createdBy"){
 				temp[index[j].header] = temp[index[j].header] -0
@@ -64,13 +64,13 @@ function pullingRecipes(error, response, body) {
 			json: JSON.stringify(recipes),
 			headers: {'auth': data.key}
 		},
-		function (error, response, body) {
+		function (error) {
 			if (error) {return console.error('upload failed:', error);}
 		}
 	);
-	
-	
-	result = {};
+
+
+	let result = {};
 	result.ids = IDs;
 
 	request(
@@ -80,7 +80,7 @@ function pullingRecipes(error, response, body) {
 			json: JSON.stringify(result),
 			headers: {'auth': data.key}
 		},
-		function (error, response, body) {
+		function (error) {
 			if (error) {return console.error('upload failed:', error);}
 		}
 	)
