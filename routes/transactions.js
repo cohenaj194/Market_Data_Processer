@@ -1,4 +1,5 @@
 const custom = require("silveress_custom");
+const dataJson = require("../data");
 
 module.exports = function(ctx) {
 	const db     	= ctx.db;
@@ -72,7 +73,10 @@ module.exports = function(ctx) {
         db.collection(collection).find(find).project({ _id: 0,id:0}).toArray()
             .then((result) => {
                 res.sendRaw(200, custom.beautifyJSON({account:historyAccount[0],result:result},beautify),{'Content-Type': "application/json; charset=utf-8"})})
-            .catch(err => res.send(500, err));
+            .catch(async(err) => {
+                await custom.logToDB(db, dataJson.logDB,"error","/gw2/v1/transactions/",err);
+                res.send(500,"Contact Silver");
+            });
 
         next()
     });
