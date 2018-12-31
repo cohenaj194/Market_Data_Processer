@@ -4,11 +4,14 @@ const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const childProcess = require('child_process');
 const config = require('../config');
+const custom = require("silveress_custom");
+const dataJson = require("../data");
 
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
+    await custom.logToDB(db, dataJson.logDB,"info","controller_build","Start: "+(Date.now() - startTimer)/1000 +"s");
 
     let serverBuild = await getURL("https://api.guildwars2.com/v2/build");
     const build = await db.collection("build").find({id:{$eq:serverBuild.id}}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
@@ -26,7 +29,7 @@ async function controller() {
             .insertOne(tmp)
             .catch((err) => {console.log("error", err)});
 
-        scriptController(true)
+        await scriptController(true, db)
     }
 
     if(build.length === 1){
@@ -56,16 +59,16 @@ async function controller() {
         }
 
         if(run > 0){
-            scriptController(false)
+            await scriptController(false, db)
         }
     }
 
-    console.log("info", "Build: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    await custom.logToDB(db, dataJson.logDB,"info","controller_build","Finish: "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 
-function scriptController(newBuild){
-    console.log("Updating Scripts, newbuild: ",newBuild );
+async function scriptController(newBuild, db){
+    await custom.logToDB(db, dataJson.logDB,"info","controller_build","NewBuild: "+newBuild);
     runScript('./controller_recipe.js','Finished Recipes',[newBuild]);
     runScript('./controller_skin.js','Finished Skins',[newBuild]);
     runScript('./controller_item.js','Finished Items',[newBuild]);

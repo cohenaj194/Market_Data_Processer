@@ -3,6 +3,8 @@ let startTimer = Date.now();
 const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
+const custom = require("silveress_custom");
+const dataJson = require("../data");
 
 async function getURL(url){return await rp(url).then((result) => {return JSON.parse(result)}).catch((err) => {console.log(err);return []});}
 
@@ -16,18 +18,19 @@ controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
-
+        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","Start: "+(Date.now() - startTimer)/1000 +"s");
     // get all accounts with a next update older than now, excludes new accounts
     let accounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:2}}).toArray().catch((err) => {console.log("error", err)});
-    console.log("info", "Transactions: Time taken to accounts "+(Date.now() - startTimer)/1000 +"s");
+        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","Transactions: Time taken to accounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(accounts, db, false);
 
     // This picks up all teh new accounts
     let newAccounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
-    console.log("info", "Transactions: Time taken to newAccounts "+(Date.now() - startTimer)/1000 +"s");
+        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions", "Transactions: Time taken to newAccounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(newAccounts, db, true);
 
-    console.log("info", "Transactions: Time taken "+(Date.now() - startTimer)/1000 +"s");
+        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","Finish: "+(Date.now() - startTimer)/1000 +"s");
+
     client.close();
 }
 

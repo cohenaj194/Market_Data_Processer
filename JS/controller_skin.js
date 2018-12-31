@@ -3,6 +3,8 @@ let startTimer = Date.now();
 const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
+const custom = require("silveress_custom");
+const dataJson = require("../data");
 const patch = process.argv[2];
 
 let ids = [];
@@ -13,6 +15,8 @@ controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
+    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","Start: "+(Date.now() - startTimer)/1000 +"s");
+    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","Patch: "+ patch);
 
     let idsDB = {};
     if (patch !== "true") {
@@ -21,13 +25,17 @@ async function controller() {
     }
 
     await getIDs(idsDB);
+    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","getIDs: "+(Date.now() - startTimer)/1000 +"s");
+
     await getRecipes();
+    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","getRecipes: "+(Date.now() - startTimer)/1000 +"s");
+
     if (updateArrayItems.length > 0) {
         console.log("info", "Skins: Time taken to DB "+(Date.now() - startTimer)/1000 +"s");
         await db.collection("skins").bulkWrite(updateArrayItems, {ordered: false}).catch((err) => {console.log("error", "settingSkins: " + err)});
     }
 
-    console.log("info", "Skins: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","Finish: "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 

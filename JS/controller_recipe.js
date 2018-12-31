@@ -3,6 +3,9 @@ let startTimer = Date.now();
 const rp = require("request-promise-native");
 const mongodb = require('mongodb').MongoClient;
 const config = require('../config');
+const custom = require("silveress_custom");
+const dataJson = require("../data");
+
 let patch = process.argv[2];
 patch = "true";
 let ids = [];
@@ -13,6 +16,8 @@ controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
+    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","Start: "+(Date.now() - startTimer)/1000 +"s");
+    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","Patch: "+ patch);
 
     let idsDB = {};
     if (patch !== "true") {
@@ -23,28 +28,19 @@ async function controller() {
     }
 
     await getIDs(idsDB);
-    await getRecipes();
-    if (updateArrayRecipes.length > 0) {
-        console.log("info", "Recipes: Time taken to DB "+(Date.now() - startTimer)/1000 +"s");
-        await db.collection("recipes").bulkWrite(updateArrayRecipes, {ordered: false}).catch((err) => {
-            console.log("error", "settingRecipes: " + err)
-        });
-    }
+    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","getIDs: "+(Date.now() - startTimer)/1000 +"s");
 
-    console.log("info", "Recipes: Time taken "+(Date.now() - startTimer)/1000 +"s");
+    await getRecipes();
+    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","getRecipes: "+(Date.now() - startTimer)/1000 +"s");
+
+    if (updateArrayRecipes.length > 0) {
+        await db.collection("recipes").bulkWrite(updateArrayRecipes, {ordered: false}).catch((err) => {console.log("error", "settingRecipes: " + err)});
+    }
+    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","Finish: "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 
-async function getURL(url){
-    return await rp(url)
-        .then((result) => {
-            return JSON.parse(result)
-        })
-        .catch((err) => {
-            console.log(err);
-            return []
-        });
-}
+async function getURL(url){return await rp(url).then((result) => {return JSON.parse(result)}).catch((err) => {console.log(err);return []});}
 
 async function getIDs(idsDB){
 	ids = await getURL("https://api.guildwars2.com/v2/recipes");
