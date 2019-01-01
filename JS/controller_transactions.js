@@ -136,8 +136,11 @@ function getNextUpdate(level, newAccount, old){
     }
     if(newAccount){
         // when first added it randomises the time it is called for teh future
+        // First second run ignores the above levels
+        now.setHours(Math.floor(Math.random() * 23));
         now.setMinutes(Math.floor(Math.random() * 59));
     }else{
+        // minutes are preserved
         now.setMinutes(new Date(old).getMinutes());
     }
 
