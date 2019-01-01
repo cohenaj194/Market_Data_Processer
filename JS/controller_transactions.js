@@ -75,9 +75,9 @@ async function getTransacations(accounts, db, newAccount){
         // deletes older non compacted data
         await deleteOlderData(db,accounts[i].id);
 
-        let updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount)}};
+        let updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate)}};
         if(newAccount) {
-            updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount), firstRun: 2, initialPages:{buy:buyData.initialPages-0, sell:sellData.initialPages-0}}};
+            updateSet = {"$set": {lastScrape: firstDate, lastUpdate:new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate), firstRun: 2, initialPages:{buy:buyData.initialPages-0, sell:sellData.initialPages-0}}};
         }
         // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
         // Also flags it as done first run
@@ -125,7 +125,7 @@ async function processTransactions(account,type){
     return tmp;
 }
 
-function getNextUpdate(level, newAccount){
+function getNextUpdate(level, newAccount, old){
     let now = new Date();
 
     switch (level) {
@@ -137,6 +137,8 @@ function getNextUpdate(level, newAccount){
     if(newAccount){
         // when first added it randomises the time it is called for teh future
         now.setMinutes(Math.floor(Math.random() * 59));
+    }else{
+        now.setMinutes(new Date(old).getMinutes());
     }
 
     return now.toISOString();
