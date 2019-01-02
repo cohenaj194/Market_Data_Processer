@@ -12,14 +12,17 @@ async function controller() {
     const db = client.db(config.db.database);
     await custom.logToDB(db, data.logDB,"info","controller_accounts","Start: "+(Date.now() - startTimer)/1000 +"s");
 
-    await setPatreonInfo (db);
     await custom.logToDB(db, data.logDB,"info","controller_accounts","setPatreonInfo: "+(Date.now() - startTimer)/1000 +"s");
+    await setPatreonInfo (db);
 
-    await setCustomInfo (db);
+    await custom.logToDB(db, data.logDB,"info","controller_accounts","setPrivateInfo: "+(Date.now() - startTimer)/1000 +"s");
+    await setPrivateInfo (db);
+
     await custom.logToDB(db, data.logDB,"info","controller_accounts","setCustomInfo: "+(Date.now() - startTimer)/1000 +"s");
+    await setCustomInfo (db);
 
-    await setAccountsLevel(db);
     await custom.logToDB(db, data.logDB,"info","controller_accounts","setAccountsLevel: "+(Date.now() - startTimer)/1000 +"s");
+    await setAccountsLevel(db);
 
     await custom.logToDB(db, data.logDB,"info","controller_accounts","Finish: "+(Date.now() - startTimer)/1000 +"s");
     console.log("info", "Patreon: Time taken "+(Date.now() - startTimer)/1000 +"s");
@@ -65,6 +68,18 @@ async function setCustomInfo (db){
         let account = accounts[i];
         if(account.donation.custom > account.accountLevel){
             await db.collection("accounts").updateOne({user:account.user}, {$set: {accountLevel:account.donation.custom}}, {upsert:true}).catch((err) => {console.log(err)});
+        }
+    }
+}
+
+async function setPrivateInfo (db){
+    let accounts = await db.collection("accounts").find({"donation.private":{$gt:0}}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
+
+    for(let i=0;i<accounts.length;i++){
+        let account = accounts[i];
+        let privateLevel = getAccountTierPermanent(accounts[i].donation, 0, 0);
+        if(privateLevel > account.accountLevel){
+            await db.collection("accounts").updateOne({user:account.user}, {$set: {accountLevel:privateLevel}}, {upsert:true}).catch((err) => {console.log(err)});
         }
     }
 }
