@@ -2293,10 +2293,10 @@ signal-exit@^3.0.0, signal-exit@^3.0.2:
   resolved "https://registry.yarnpkg.com/signal-exit/-/signal-exit-3.0.2.tgz#b5fdc08f1287ea1178628e415e25132b73646c6d"
   integrity sha1-tf3AjxKH6hF4Yo5BXiUTK3NkbG0=
 
-silveress_custom@^2.6.0:
-  version "2.6.0"
-  resolved "https://registry.yarnpkg.com/silveress_custom/-/silveress_custom-2.6.0.tgz#5cdaf25a049b66a33a43a7b809f831b7b3bf0aaa"
-  integrity sha512-pJRfdRfo9qGfTQ1pF5FuJW+uJ420rQWR8Ygl8eoLOOAMBmF6KByIOA2hE17DFrG+7QwuTJH20GpYKFVsNKBrDA==
+silveress_custom@^2.6.4:
+  version "2.6.4"
+  resolved "https://registry.yarnpkg.com/silveress_custom/-/silveress_custom-2.6.4.tgz#b16892a22677d0d91762f8f7aca1e84371556c04"
+  integrity sha512-Wp3F5ehv5+TiG864pgoNg6KSI+ZrdTBeCjhNaJOg9yKr/72onE10tN/8uxwgyOoj1Y5PE1I/CLtoNGLMevRztQ==
   dependencies:
     imgur "^0.2.1"
     universal-analytics "^0.4.16"
