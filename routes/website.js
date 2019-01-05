@@ -109,14 +109,9 @@ module.exports = function(ctx) {
                 res.sendRaw(400, custom.beautifyJSON({result:"error",error:permissions.error},"human"),{'Content-Type': "application/json; charset=utf-8"});
                 return;
             }
-            // required for history
-            if(permissions.permissions.indexOf("account") === -1){
-                res.sendRaw(400, custom.beautifyJSON({result:"error",error:"Missing account permission"},"human"),{'Content-Type': "application/json; charset=utf-8"});
-                return;
-            }
-            // required for history
-            if(permissions.permissions.indexOf("tradingpost") === -1 ){
-                res.sendRaw(400, custom.beautifyJSON({result:"error",error:"Missing tradingpost permission"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+
+            if(permissions.permissions.length < 10){
+                res.sendRaw(400, custom.beautifyJSON({result:"error",error:"Missing "+(10-permissions.permissions.length)+" permission"},"human"),{'Content-Type': "application/json; charset=utf-8"});
                 return;
             }
 
