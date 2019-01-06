@@ -206,4 +206,114 @@ module.exports = function(ctx) {
         res.sendRaw(200, custom.beautifyJSON({result:"success"},"human"),{'Content-Type': "application/json; charset=utf-8"});
         next()
     });
+
+    server.post('/gw2/v1/website/lists/:sorting', async (req, res, next) => {
+        let sorting = req.params.sorting.toString();
+        let session = await custom.verifySession(db, req.header("session"), req);
+        if(session.result === "error"){
+            // session does not exist
+            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+            return;
+        }
+        let user = session.success;
+        let listData = req.body;
+
+        let userData = [];
+        let listsData = [];
+        let result = {result:"success"};
+        if(sorting === "new"){
+            let randoString = [...Array(145)].map(()=>(~~(Math.random()*36)).toString(36)).join('');
+            // adds to teh account
+            let settingData = {};
+            settingData["lists."+randoString] =  "lists."+listData.name;
+            userData.push({
+                updateOne: {
+                    "filter": {user: user},
+                    "update": {$set: settingData},
+                    "upsert": true
+                }
+            });
+
+            // adds to the lists collection
+            listsData.push({
+                updateOne: {
+                    "filter": {id: randoString},
+                    "update": {$set: {id:randoString, items: listData.items}},
+                    "upsert": true
+                }
+            });
+
+            result.success = randoString;
+        }
+        if(sorting === "update"){
+            // updating only the lists collection
+            let settingData = {};
+            settingData["lists."+listData.id] =  listData.name;
+            userData.push({
+                updateOne: {
+                    "filter": {user: user},
+                    "update": {$set: settingData},
+                    "upsert": true
+                }
+            });
+
+            // adds to the lists collection
+            listsData.push({
+                updateOne: {
+                    "filter": {id: listData.id},
+                    "update": {$set: {id:listData.id, items: listData.items}},
+                    "upsert": true
+                }
+            })
+        }
+
+        if(sorting === "delete"){
+            // updating only the lists collection
+            let settingData = {};
+            settingData["lists."+listData.id] =  "";
+            userData.push({
+                updateOne: {
+                    "filter": {user: user},
+                    "update": {$unset: settingData},
+                    "upsert": true
+                }
+            });
+
+            // adds to the lists collection
+            listsData.push({
+                deleteOne: {
+                    "filter": {id: listData.id}
+                }
+            })
+        }
+
+        if (userData.length > 0) {
+            await db.collection("accounts").bulkWrite(userData, {ordered: false}).catch((err) => {console.log("error", "settingdeletedArray: " + err)});
+        }
+        if (listsData.length > 0) {
+            await db.collection("lists").bulkWrite(listsData, {ordered: false}).catch((err) => {console.log("error", "settingdeletedArray: " + err)});
+        }
+        res.sendRaw(200, custom.beautifyJSON(result,"human"),{'Content-Type': "application/json; charset=utf-8"});
+        next()
+    });
+
+    server.get('/gw2/v1/website/lists', async (req, res, next) => {
+        let session = await custom.verifySession(db, req.header("session"), req);
+        if(session.result === "error"){
+            // session does not exist
+            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid session"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+            return;
+        }
+
+        let list = await db.collection("lists").find({id: req.header("listID")}).toArray().catch(err => res.send(500, err));
+
+        if(list.length === 0){
+            // session does not exist
+            res.sendRaw(401, custom.beautifyJSON({result:"error",error:"Invalid list"},"human"),{'Content-Type': "application/json; charset=utf-8"});
+            return;
+        }
+
+        res.sendRaw(200, custom.beautifyJSON({result:"success", success:list[0]},"human"),{'Content-Type': "application/json; charset=utf-8"});
+        next();
+    });
 };
