@@ -305,7 +305,7 @@ module.exports = function(ctx) {
             return;
         }
 
-        let list = await db.collection("lists").find({id: req.header("listID")}).toArray().catch(err => res.send(500, err));
+        let list = await db.collection("lists").find({id: req.header("listID")}).project({ _id: 0}).toArray().catch(err => res.send(500, err));
 
         if(list.length === 0){
             // session does not exist
