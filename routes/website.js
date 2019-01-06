@@ -225,7 +225,7 @@ module.exports = function(ctx) {
             let randoString = [...Array(145)].map(()=>(~~(Math.random()*36)).toString(36)).join('');
             // adds to teh account
             let settingData = {};
-            settingData["lists."+randoString] =  "lists."+listData.name;
+            settingData["lists."+randoString] =  listData.name;
             userData.push({
                 updateOne: {
                     "filter": {user: user},
