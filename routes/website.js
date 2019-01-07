@@ -29,6 +29,7 @@ module.exports = function(ctx) {
             tmp.donation = {private: 0, patreon: 0, custom:0};
             tmp.gameAccounts = {};
             tmp.email = "";
+            tmp.lists = {};
 
             let result = await db.collection("accounts")
                 .updateOne(
@@ -208,7 +209,7 @@ module.exports = function(ctx) {
     });
 
     server.post('/gw2/v1/website/lists/:sorting', async (req, res, next) => {
-        let sorting = req.params.sorting.toString();
+        let sorting = req.params.sorting.toString() || "";
         let session = await custom.verifySession(db, req.header("session"), req);
         if(session.result === "error"){
             // session does not exist
@@ -264,7 +265,8 @@ module.exports = function(ctx) {
                     "update": {$set: {id:listData.id, items: listData.items}},
                     "upsert": true
                 }
-            })
+            });
+            result.success = listData.id;
         }
 
         if(sorting === "delete"){
@@ -284,7 +286,8 @@ module.exports = function(ctx) {
                 deleteOne: {
                     "filter": {id: listData.id}
                 }
-            })
+            });
+            result.success = listData.id;
         }
 
         if (userData.length > 0) {
