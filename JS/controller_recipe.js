@@ -7,7 +7,7 @@ const custom = require("silveress_custom");
 const dataJson = require("../data");
 
 let patch = process.argv[2];
-patch = "true";
+//patch = "true";
 let ids = [];
 let idsStr = [];
 let updateArrayRecipes = [];

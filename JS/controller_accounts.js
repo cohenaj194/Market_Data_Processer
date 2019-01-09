@@ -27,7 +27,6 @@ async function controller() {
 
     timer.finish = (Date.now() - startTimer)/1000;
     await custom.logToDB(db, data.logDB,"info","controller_accounts","success",timer,true);
-    console.log("info", "Patreon: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }
 

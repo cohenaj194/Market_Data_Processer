@@ -28,8 +28,8 @@ async function controller() {
     await getIDs(idsDB);
     timer.getIDs = (Date.now() - startTimer)/1000;
 
-    await getRecipes();
-    timer.getRecipes = (Date.now() - startTimer)/1000;
+    await getSkins();
+    timer.getSkins = (Date.now() - startTimer)/1000;
 
     if (updateArrayItems.length > 0) {
         await db.collection("skins").bulkWrite(updateArrayItems, {ordered: false}).catch((err) => {console.log("error", "settingSkins: " + err)});
@@ -58,7 +58,7 @@ async function getIDs(idsDB){
 	if(tmp.length>0){idsStr.push(tmp.join(","))}
 }
 
-async function getRecipes(){
+async function getSkins(){
 	let tmp = [];
 	for(let i=0;i<idsStr.length;i++){
 		tmp = await getURL("https://api.guildwars2.com/v2/skins?ids="+idsStr[i]);

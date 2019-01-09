@@ -14,7 +14,7 @@ oneWeekAgo = new Date(oneWeekAgo).toISOString();
 let oneMonthAgo = new Date().setDate(zeroed.getDate() - 9);
 oneMonthAgo = new Date(oneMonthAgo).toISOString();
 
-let timer = {};
+let timer = {accounts:[]};
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
@@ -39,7 +39,7 @@ async function controller() {
 
 async function getTransacations(accounts, db, newAccount){
 	for(let i=0;i<accounts.length;i++) {
-	    console.log("info","Starting: "+accounts[i].id);
+        timer.accounts.push(accounts[i].id);
 	    if(newAccount){
 	        // 1 means it is being processed and it wont be caught up in teh next db sweep
             await db.collection("transactionManager").updateOne({id: accounts[i].id}, {$set: {firstRun: 1}}, {upsert: true}).catch((err) => {console.log("error", "settingItems: " + err)});
@@ -58,13 +58,11 @@ async function getTransacations(accounts, db, newAccount){
         let updateArrayItemDataBuy = dataToDbArray(buyData.data,accounts[i], 25000, true);
         let updateArrayItemDataSell = dataToDbArray(sellData.data,accounts[i], 25000, true);
 
-        console.log("info", "Transactions: Time taken to DB_Buy for "+ accounts[i].id +"\t Time: "+ (Date.now() - startTimer)/1000 +"s");
         for(let i=0;i<updateArrayItemDataBuy.arrays+1;i++){
             if (updateArrayItemDataBuy[i].length > 0) {
                 await db.collection("transactionBuy").bulkWrite(updateArrayItemDataBuy[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
             }
         }
-        console.log("info", "Transactions: Time taken to DB_Sell for "+ accounts[i].id +"\t Time: "+ ((Date.now() - startTimer)/1000 +"s"));
         for(let i=0;i<updateArrayItemDataSell.arrays+1;i++){
             if (updateArrayItemDataSell[i].length > 0) {
                 await db.collection("transactionSell").bulkWrite(updateArrayItemDataSell[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
@@ -237,7 +235,5 @@ async function compactCharacter(db, character, method, newAccount){
 
 async function deleteOlderData(db,character){
     await db.collection("transactionBuy").deleteMany({user: character, purchased: {$lt:oneMonthAgo}}).catch((err) => {console.log("error", err)});
-    console.log("deleted " +character+ " Buy transactions");
     await db.collection("transactionSell").deleteMany({user: character, purchased: {$lt:oneMonthAgo}}).catch((err) => {console.log("error", err)});
-    console.log("deleted " +character+ " Sell transactions");
 }
