@@ -17,6 +17,7 @@ twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
 twoDaysAgo.setUTCHours(0, 0, 0, 0);
 
 let keys = [];
+let timer = {};
 function uniq(a) {let seen = {};return a.filter(function(item) {return seen.hasOwnProperty(item) ? false : (seen[item] = true);});}
 
 mongodb.connect(config.db.uri, async (err, client) => {
@@ -26,21 +27,26 @@ mongodb.connect(config.db.uri, async (err, client) => {
         process.exit(1)
     }
     const db = client.db(config.db.database);
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","Start: "+(Date.now() - startTimer)/1000 +"s");
+    timer.connection = (Date.now() - startTimer)/1000;
+
     const idListRaw =  await db.collection("allInfo").find({marketable:true}).project({id:1,lastStatsUpdate:1}).toArray().catch((err)=>{console.log("error",err)});
     let sortedIDs = idListRaw.sort(function(a, b) { let nameA = a.lastStatsUpdate; let nameB = b.lastStatsUpdate; if (nameA < nameB) { return -1; } if (nameA > nameB) {return 1;} return 0;});
     //sortedIDs = [{id: 78779,lastStatsUpdate: '2018-07-28T13:27:24.245Z' }];
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","Processed ID's: "+(Date.now() - startTimer)/1000 +"s");
+
     await compression(client,db, sortedIDs, divider);
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","Compressed: "+(Date.now() - startTimer)/1000 +"s");
+    timer.compression = (Date.now() - startTimer)/1000;
+
     await cleanup(client, db, sortedIDs, divider);
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","Cleanup: "+(Date.now() - startTimer)/1000 +"s");
+    timer.cleanup = (Date.now() - startTimer)/1000;
+
     await smallStats (client, db, sortedIDs, divider);
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","SmallStats: "+(Date.now() - startTimer)/1000 +"s");
+    timer.smallStats = (Date.now() - startTimer)/1000;
+
     await createOverallStats (client, db, sortedIDs, divider);
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","OverallStats: "+(Date.now() - startTimer)/1000 +"s");
+    timer.createOverallStats = (Date.now() - startTimer)/1000;
+
     await createTotalStats (client, db, sortedIDs, divider);
-        await custom.logToDB(db, dataJson.logDB,"info","processingController","Total Stats: "+(Date.now() - startTimer)/1000 +"s");
+    timer.createTotalStats = (Date.now() - startTimer)/1000;
 
     keys = uniq(keys);
     if (keys.length > 0) {
@@ -53,13 +59,15 @@ mongodb.connect(config.db.uri, async (err, client) => {
 
         await db.collection("allInfo").updateOne({id:-1}, {$set:tmp}, { upsert: true }).catch((err) => {console.log("error", "settingItems: " + err)});
     }
+    timer.finishedDB = (Date.now() - startTimer)/1000;
 
     timerEnd(client);
 });
 
 async function timerEnd(client){
     const db = client.db(config.db.database);
-    await custom.logToDB(db, dataJson.logDB,"info","processingController","Finish: "+(Date.now() - startTimer)/1000 +"s");
+    timer.finish = (Date.now() - startTimer)/1000;
+    await custom.logToDB(db, dataJson.logDB,"info","processingController","success",timer,true);
     client.close();
 }
 
