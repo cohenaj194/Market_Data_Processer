@@ -12,12 +12,13 @@ let ids = [];
 let idsStr = [];
 let updateArrayRecipes = [];
 
+let timer = {};
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
-    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","Start: "+(Date.now() - startTimer)/1000 +"s");
-    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","Patch: "+ patch);
+    timer.connection = (Date.now() - startTimer)/1000;
+    timer.patch = patch;
 
     let idsDB = {};
     if (patch !== "true") {
@@ -28,15 +29,16 @@ async function controller() {
     }
 
     await getIDs(idsDB);
-    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","getIDs: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getIDs = (Date.now() - startTimer)/1000;
 
     await getRecipes();
-    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","getRecipes: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getRecipes = (Date.now() - startTimer)/1000;
 
     if (updateArrayRecipes.length > 0) {
         await db.collection("recipes").bulkWrite(updateArrayRecipes, {ordered: false}).catch((err) => {console.log("error", "settingRecipes: " + err)});
     }
-    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","Finish: "+(Date.now() - startTimer)/1000 +"s");
+    timer.finish = (Date.now() - startTimer)/1000;
+    await custom.logToDB(db, dataJson.logDB,"info","controller_recipe","success",timer,true);
     client.close();
 }
 

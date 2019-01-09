@@ -16,12 +16,13 @@ let keys = [];
 
 function uniq(a) {let seen = {};return a.filter(function(item) {return seen.hasOwnProperty(item) ? false : (seen[item] = true);});}
 
+let timer = {};
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","Start: "+(Date.now() - startTimer)/1000 +"s");
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","Patch: "+patch);
+    timer.connection = (Date.now() - startTimer)/1000;
+    timer.patch = patch;
 
     let idsDB = {};
     if (patch !== "true") {
@@ -30,13 +31,13 @@ async function controller() {
     }
 
     await getStats();
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","getStats: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getStats = (Date.now() - startTimer)/1000;
 
     await getIDs(idsDB);
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","getIDs: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getIDs = (Date.now() - startTimer)/1000;
 
     await getDetails();
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","getDetails: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getDetails = (Date.now() - startTimer)/1000;
 
     keys = uniq(keys);
     if (keys.length > 0) {
@@ -52,14 +53,14 @@ async function controller() {
             .catch((err) => {console.log("error", "settingItems: " + err)});
     }
 
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","Keys: "+(Date.now() - startTimer)/1000 +"s");
+    timer.keys = (Date.now() - startTimer)/1000;
     for(let i=0;i<updateArrayItemData.arrays+1;i++){
         if (updateArrayItemData[i].length > 0) {
             await db.collection("allInfo").bulkWrite(updateArrayItemData[i], {ordered: false}).catch((err) => {console.log("error", "settingItems: " + err)});
         }
     }
-
-    await custom.logToDB(db, dataJson.logDB,"info","controller_item","Finish: "+(Date.now() - startTimer)/1000 +"s");
+    timer.finish = (Date.now() - startTimer)/1000;
+    await custom.logToDB(db, dataJson.logDB,"info","controller_item","success",timer,true);
     client.close();
 }
 

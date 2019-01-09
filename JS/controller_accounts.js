@@ -6,25 +6,27 @@ const config = require('../config');
 const data = require('../data');
 const custom = require("silveress_custom");
 
+let timer = {};
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
-    await custom.logToDB(db, data.logDB,"info","controller_accounts","Start: "+(Date.now() - startTimer)/1000 +"s");
+    timer.connection = (Date.now() - startTimer)/1000;
 
-    await custom.logToDB(db, data.logDB,"info","controller_accounts","setPatreonInfo: "+(Date.now() - startTimer)/1000 +"s");
     await setPatreonInfo (db);
+    timer.setPatreonInfo = (Date.now() - startTimer)/1000;
 
-    await custom.logToDB(db, data.logDB,"info","controller_accounts","setPrivateInfo: "+(Date.now() - startTimer)/1000 +"s");
     await setPrivateInfo (db);
+    timer.setPrivateInfo = (Date.now() - startTimer)/1000;
 
-    await custom.logToDB(db, data.logDB,"info","controller_accounts","setCustomInfo: "+(Date.now() - startTimer)/1000 +"s");
     await setCustomInfo (db);
+    timer.setCustomInfo = (Date.now() - startTimer)/1000;
 
-    await custom.logToDB(db, data.logDB,"info","controller_accounts","setAccountsLevel: "+(Date.now() - startTimer)/1000 +"s");
     await setAccountsLevel(db);
+    timer.setAccountsLevel = (Date.now() - startTimer)/1000;
 
-    await custom.logToDB(db, data.logDB,"info","controller_accounts","Finish: "+(Date.now() - startTimer)/1000 +"s");
+    timer.finish = (Date.now() - startTimer)/1000;
+    await custom.logToDB(db, data.logDB,"info","controller_accounts","success",timer,true);
     console.log("info", "Patreon: Time taken "+(Date.now() - startTimer)/1000 +"s");
     client.close();
 }

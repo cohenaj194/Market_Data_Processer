@@ -14,22 +14,25 @@ oneWeekAgo = new Date(oneWeekAgo).toISOString();
 let oneMonthAgo = new Date().setDate(zeroed.getDate() - 9);
 oneMonthAgo = new Date(oneMonthAgo).toISOString();
 
+let timer = {};
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
-        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","Start: "+(Date.now() - startTimer)/1000 +"s");
+    timer.connection = (Date.now() - startTimer)/1000;
+
     // get all accounts with a next update older than now, excludes new accounts
     let accounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:2}}).toArray().catch((err) => {console.log("error", err)});
-        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","Transactions: Time taken to accounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(accounts, db, false);
+    timer.getTransacationsOld = (Date.now() - startTimer)/1000;
 
     // This picks up all teh new accounts
     let newAccounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
-        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions", "Transactions: Time taken to newAccounts "+(Date.now() - startTimer)/1000 +"s");
     await getTransacations(newAccounts, db, true);
+    timer.getTransacationsNew = (Date.now() - startTimer)/1000;
 
-        await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","Finish: "+(Date.now() - startTimer)/1000 +"s");
+    timer.finish = (Date.now() - startTimer)/1000;
+    await custom.logToDB(db, dataJson.logDB,"info","controller_transactions","success",timer,true);
 
     client.close();
 }

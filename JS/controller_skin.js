@@ -11,12 +11,13 @@ let ids = [];
 let idsStr = [];
 let updateArrayItems = [];
 
+let timer = {};
 controller();
 async function controller() {
     const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
     const db = client.db(config.db.database);
-    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","Start: "+(Date.now() - startTimer)/1000 +"s");
-    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","Patch: "+ patch);
+    timer.connection = (Date.now() - startTimer)/1000;
+    timer.patch = patch;
 
     let idsDB = {};
     if (patch !== "true") {
@@ -25,17 +26,17 @@ async function controller() {
     }
 
     await getIDs(idsDB);
-    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","getIDs: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getIDs = (Date.now() - startTimer)/1000;
 
     await getRecipes();
-    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","getRecipes: "+(Date.now() - startTimer)/1000 +"s");
+    timer.getRecipes = (Date.now() - startTimer)/1000;
 
     if (updateArrayItems.length > 0) {
-        console.log("info", "Skins: Time taken to DB "+(Date.now() - startTimer)/1000 +"s");
         await db.collection("skins").bulkWrite(updateArrayItems, {ordered: false}).catch((err) => {console.log("error", "settingSkins: " + err)});
     }
 
-    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","Finish: "+(Date.now() - startTimer)/1000 +"s");
+    timer.finish = (Date.now() - startTimer)/1000;
+    await custom.logToDB(db, dataJson.logDB,"info","controller_skins","success",timer,true);
     client.close();
 }
 
