@@ -108,7 +108,7 @@ async function setPatreonInfo (db){
         tmp.donation = account.donation;
         tmp.donation.patreon = patreonLifetime;
 
-        await db.collection("accounts").updateOne({id:account.id}, {$set: tmp}, {upsert:true}).catch((err) => {console.log(err)});
+        await db.collection("accounts").updateOne({user:account.user}, {$set: tmp}, {upsert:true}).catch((err) => {console.log(err)});
     }
 }
 
