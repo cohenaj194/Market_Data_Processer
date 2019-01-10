@@ -30,7 +30,7 @@ module.exports = function(ctx) {
 		if(typeof req.query.fields !== "undefined"){
 			fields  = req.query.fields.split(",")
 		}else{
-			fields  = ["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity"];
+			fields  = ["id","createdBy","output","outputQuantity","item_1_id","item_1_quantity","item_2_id","item_2_quantity","item_3_id","item_3_quantity","item_4_id","item_4_quantity,lastUpdated"];
 		}
 
 		db.collection("recipeInfo")
@@ -67,7 +67,7 @@ module.exports = function(ctx) {
 
     server.get('/gw2/v2/recipes', (req, res, next) => {
         if(req.header("auth") !== key){customExtra.sendPageview(req, ga)}
-        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"recipes","id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type");
+        let sortedQuery = custom.querySorter(req.query,{beautify:true,fields:true,project:true,filter:true, ids:false, start:false, end:false},"recipes","id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type,lastUpdated");
 
         db.collection("recipes")
             .find(sortedQuery.find)
