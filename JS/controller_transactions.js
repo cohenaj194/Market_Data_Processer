@@ -22,12 +22,12 @@ async function controller() {
     timer.connection = (Date.now() - startTimer)/1000;
 
     // get all accounts with a next update older than now, excludes new accounts
-    let accounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:2}}).toArray().catch((err) => {console.log("error", err)});
+    let accounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:2}, active:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
     await getTransacations(accounts, db, false);
     timer.getTransacationsOld = (Date.now() - startTimer)/1000;
 
     // This picks up all teh new accounts
-    let newAccounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
+    let newAccounts = await db.collection("transactionManager").find({nextUpdate:{$lte:new Date().toISOString()},firstRun:{$eq:0}, active:{$eq:0}}).toArray().catch((err) => {console.log("error", err)});
     await getTransacations(newAccounts, db, true);
     timer.getTransacationsNew = (Date.now() - startTimer)/1000;
 
@@ -48,6 +48,20 @@ async function getTransacations(accounts, db, newAccount){
         let buyData = await processTransactions(accounts[i], "buys");
         let sellData = await processTransactions(accounts[i], "sells");
 
+        if(buyData.error || sellData.error){
+            if(buyData.errorMsg === "invalid key" || sellData.errorMsg === "invalid key" ){
+                await db.collection("transactionManager")
+                    .updateOne(
+                        { id: accounts[i].id },
+                        { $set: {active: 2}},
+                        { upsert: true }
+                    )
+                    .catch(async(err) => {
+                        console.log(err);
+                    });
+                return;
+            }
+        }
         let firstDate = "";
         if (sellData.latestDate < buyData.latestDate) {
             firstDate = sellData.latestDate
@@ -91,7 +105,14 @@ async function processTransactions(account,type){
     let start = 1;
 
     let temp = [];
-    let initial = await rp({uri:"https://api.guildwars2.com/v2/commerce/transactions/history/"+type+"?page_size=200&page=0&access_token="+ account.apiKey, resolveWithFullResponse: true}).catch((err) => {console.log(err);return []});
+    let initial = await rp({uri:"https://api.guildwars2.com/v2/commerce/transactions/history/"+type+"?page_size=200&page=0&access_token="+ account.apiKey, resolveWithFullResponse: true}).catch((err) => {return JSON.parse(err.error)});
+
+    if(typeof initial.text !== "undefined"){
+        tmp.error = true;
+        tmp.errorMsg = initial.text;
+        tmp.data = temp;
+        return tmp;
+    }
 
     let initialData = JSON.parse(initial.body);
     for(let j=0;j<initialData.length;j++){
