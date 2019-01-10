@@ -129,9 +129,10 @@ module.exports = function(ctx) {
             if(account.accountLevel > accountLevelTmp){
                 accountLevelTmp = account.accountLevel;
             }
-
+            // active: 0=active, 1=deleted, 2=invalid
             let set = {
-                apiKey: key
+                apiKey: key,
+                active:0
             };
             let setOnInsert = {
                 id: gw2Account.name,
@@ -182,7 +183,7 @@ module.exports = function(ctx) {
             let result = await db.collection("transactionManager")
                 .updateOne(
                     { id: gw2Account.name },
-                    { $set: {firstRun: 3}},
+                    { $set: {active: 1}},
                     { upsert: true }
                 )
                 .catch(async(err) => {
