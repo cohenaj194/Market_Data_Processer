@@ -55,6 +55,7 @@ server.listen(config.port, async () => {
     db.collection("baseInfo2").createIndex( { "id": 1 } );
     db.collection("baseInfo2").createIndex( { "data.ISO": 1 } );
     db.collection("recipes").createIndex( { "id": 1 } );
+    db.collection("achievements").createIndex( { "id": 1 } );
 
     db.collection("marketData").createIndex( { "id": 1 } );
     db.collection("marketDataArchive").createIndex( { "id": 1 } );

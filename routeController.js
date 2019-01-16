@@ -8,4 +8,5 @@ module.exports = function(ctx) {
     require('./routes/skins')(ctx);
     require('./routes/transactions')(ctx);
     require('./routes/website')(ctx);
+    require('./routes/achievements')(ctx);
 };
