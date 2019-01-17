@@ -80,7 +80,7 @@ async function getWvwData (accounts, db) {
         let characters = accounts[i].characters
         let characterKeys = Object.keys(tmp.characterDataAccount)
         for (let j = 0; j < characterKeys.length; j++) {
-          characters[characterKeys[i]] = tmp.characterDataAccount[characterKeys[i]]
+          characters[characterKeys[j]] = tmp.characterDataAccount[characterKeys[j]]
         }
 
         accountManagerTmp.push({
@@ -292,17 +292,17 @@ async function dbController (db, accountsArray, wvwStatsArray, processedStats) {
 
 function getNextUpdate (level, newAccount, old) {
   let now = new Date()
-
+  let randomHour = 0
+  if (newAccount) {randomHour = Math.random() * 23}
   switch (level) {
-    case 1: now.setHours(now.getHours() + 12); break
-    case 2: now.setHours(now.getHours() + 6); break
-    case 3: now.setHours(now.getHours() + 1); break
-    default: now.setHours(now.getHours() + 12)
+    case 1: now.setHours(now.getHours() + 12 + randomHour); break
+    case 2: now.setHours(now.getHours() + 6 + randomHour); break
+    case 3: now.setHours(now.getHours() + 1 + randomHour); break
+    default: now.setHours(now.getHours() + 12 + randomHour)
   }
   if (newAccount) {
-    // when first added it randomises the time it is called for teh future
+    // when first added it randomises the time it is called for teh future.
     // First second run ignores the above levels
-    now.setHours(Math.floor(Math.random() * 23))
     now.setMinutes(Math.floor(Math.random() * 59))
   } else {
     // minutes are preserved
@@ -393,7 +393,9 @@ async function processRawStats (db, accounts) {
           }
         }
       }
-      updateArray.push(differenceData[days[j]])
+      if(Object.keys(differenceData[days[j]]).length >4){
+        updateArray.push(differenceData[days[j]])
+      }
     }
   }
   return [dataToDbArray(updateArray, 25000)]
