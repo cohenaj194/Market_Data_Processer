@@ -75,6 +75,13 @@ server.listen(config.port, async () => {
   db.collection('transactionSellCompacted').createIndex({ 'user': 1, date: 1, active: 1 })
   db.collection('transactionBuyCompacted').createIndex({ 'user': 1, date: 1, active: 1 })
 
+  db.collection('wvwStatsManager').createIndex({ 'nextUpdate': 1, active: 1 })
+  db.collection('wvwStatsManager').createIndex({ 'id': 1 })
+  db.collection('wvwStatsRaw').createIndex({ 'id': 1 })
+  db.collection('wvwStats').createIndex({ 'id': 1 })
+  db.collection('wvwStats').createIndex({ 'character': 1, "date":1 })
+  db.collection('wvwStatsRaw').createIndex({ 'character': 1 })
+
   console.log(
     'info: %s v%s ready to accept connections on port %s in %s environment.',
     server.name,
