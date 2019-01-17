@@ -314,7 +314,6 @@ function getNextUpdate (level, newAccount, old) {
 
 async function processRawStats (db, accounts) {
   let updateArray = []
-  console.log(accounts)
   for (let i = 0; i < accounts.length; i++) {
     let stats = await db.collection('wvwStatsRaw').find({ character: accounts[i].id }).toArray().catch((err) => { console.log('error', err) })
     let statsSorted = sorting(stats, 'time')
