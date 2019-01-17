@@ -401,12 +401,19 @@ async function processRawStats (db, accounts) {
   return [dataToDbArray(updateArray, 25000)]
 }
 
-function sorting (array, attribute) {
+function sorting (array, attribute, reverse) {
   return array.sort(function (a, b) {
     let attrA = a[attribute]
     let attrB = b[attribute]
-    if (attrA < attrB) {return -1}
-    if (attrA > attrB) {return 1}
+
+    if(reverse){
+      if (attrA < attrB) {return 1}
+      if (attrA > attrB) {return -1}
+    }else{
+      if (attrA < attrB) {return -1}
+      if (attrA > attrB) {return 1}
+    }
+
     return 0
   })
 }
