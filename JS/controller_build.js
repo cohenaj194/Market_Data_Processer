@@ -1,94 +1,93 @@
-let startTimer = Date.now();
+let startTimer = Date.now()
 
-const rp = require("request-promise-native");
-const mongodb = require('mongodb').MongoClient;
-const childProcess = require('child_process');
-const config = require('../config');
-const custom = require("silveress_custom");
-const dataJson = require("../data");
+const rp = require('request-promise-native')
+const mongodb = require('mongodb').MongoClient
+const childProcess = require('child_process')
+const config = require('../config')
+const custom = require('silveress_custom')
+const dataJson = require('../data')
 
-let timer = {};
-controller();
-async function controller() {
-    const client = await mongodb.connect(config.db.uri, {useNewUrlParser: true}).catch((err) => {console.log("error",err);process.exit(1)});
-    const db = client.db(config.db.database);
-    timer.connection = (Date.now() - startTimer)/1000;
+let timer = {}
+controller()
+async function controller () {
+  const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
+  const db = client.db(config.db.database)
+  timer.connection = (Date.now() - startTimer) / 1000
 
-    let serverBuild = await getURL("https://api.guildwars2.com/v2/build");
-    const build = await db.collection("build").find({id:{$eq:serverBuild.id}}).project({_id: 0}).toArray().catch((err) => {console.log("error", err)});
-    timer.getBuild = (Date.now() - startTimer)/1000;
+  let serverBuild = await getURL('https://api.guildwars2.com/v2/build')
+  const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch((err) => { console.log('error', err) })
+  timer.getBuild = (Date.now() - startTimer) / 1000
 
-    let iso = new Date().toISOString();
-    let epoch = Date.parse(iso);
+  let iso = new Date().toISOString()
+  let epoch = Date.parse(iso)
 
-    if(build.length === 0){
-        let tmp = {};
-        tmp.id = serverBuild.id;
-        tmp.iso = iso;
-        tmp.epoch = epoch;
+  if (build.length === 0) {
+    let tmp = {}
+    tmp.id = serverBuild.id
+    tmp.iso = iso
+    tmp.epoch = epoch
 
-        db.collection("build")
-            .insertOne(tmp)
-            .catch((err) => {console.log("error", err)});
+    db.collection('build')
+      .insertOne(tmp)
+      .catch((err) => { console.log('error', err) })
 
-        await scriptController(true, db)
+    await scriptController(true, db)
+  }
+
+  if (build.length === 1) {
+    let timegap_min = Math.floor(((epoch - build[0].epoch) / 1000) / 60)
+    let run = 0
+
+    if (timegap_min >= 1 && timegap_min < 30) {
+      run += 1
+    }
+    if (timegap_min >= 30 && timegap_min < 60 && timegap_min % 3 === 0) {
+      run += 1
+    }
+    if (timegap_min >= 60 && timegap_min < 180 && timegap_min % 7 === 0) {
+      run += 1
+    }
+    if (timegap_min >= 180 && timegap_min < 360 && timegap_min % 15 === 0) {
+      run += 1
+    }
+    if (timegap_min >= 360 && timegap_min < 720 && timegap_min % 30 === 0) {
+      run += 1
+    }
+    if (timegap_min >= 720 && timegap_min < 1440 && timegap_min % 60 === 0) {
+      run += 1
+    }
+    if (timegap_min > 1440 && timegap_min % 1440 === 0) {
+      run += 1
     }
 
-    if(build.length === 1){
-        let timegap_min = Math.floor(((epoch - build[0].epoch)/1000)/60);
-        let run = 0;
-
-        if(timegap_min >= 1 && timegap_min < 30){
-            run += 1;
-        }
-        if(timegap_min >= 30 && timegap_min < 60 && timegap_min % 3 === 0){
-            run += 1;
-        }
-        if(timegap_min >= 60 && timegap_min < 180 && timegap_min % 7 === 0){
-            run += 1;
-        }
-        if(timegap_min >= 180 && timegap_min < 360 && timegap_min % 15 === 0){
-            run += 1;
-        }
-        if(timegap_min >= 360 && timegap_min < 720 && timegap_min % 30 === 0){
-            run += 1;
-        }
-        if(timegap_min >= 720 && timegap_min < 1440 && timegap_min % 60 === 0){
-            run += 1;
-        }
-        if(timegap_min > 1440 && timegap_min % 1440 === 0){
-            run += 1;
-        }
-
-        if(run > 0){
-            await scriptController(false, db)
-        }
+    if (run > 0) {
+      await scriptController(false, db)
     }
+  }
 
-    timer.finish = (Date.now() - startTimer)/1000;
-    await custom.logToDB(db, dataJson.logDB,"info","controller_build","success",timer,true);
-    client.close();
+  timer.finish = (Date.now() - startTimer) / 1000
+  await custom.logToDB(db, dataJson.logDB, 'info', 'controller_build', 'success', timer, true)
+  client.close()
 }
 
-async function scriptController(newBuild){
-    timer.NewBuild = newBuild;
-    runScript('./controller_recipe.js','Finished Recipes',[newBuild]);
-    runScript('./controller_skin.js','Finished Skins',[newBuild]);
-    runScript('./controller_item.js','Finished Items',[newBuild]);
+async function scriptController (newBuild) {
+  timer.NewBuild = newBuild
+  runScript('./controller_recipe.js', 'Finished Recipes', [newBuild])
+  runScript('./controller_skin.js', 'Finished Skins', [newBuild])
+  runScript('./controller_item.js', 'Finished Items', [newBuild])
 }
 
-function runScript(scriptPath,successMsg,parms) {
-    let invoked = false;
-    let process = childProcess.fork(scriptPath,parms);
+function runScript (scriptPath, successMsg, parms) {
+  let invoked = false
+  let process = childProcess.fork(scriptPath, parms)
 
-    process.on('exit', function (code) {
-        if (invoked){return}else{invoked = true;}
-        let err = code === 0 ? null : 'exit code ' + code;
-        if(err === null){console.log("success",successMsg)}else{console.log("error",err)}
-    });
-
+  process.on('exit', function (code) {
+    if (invoked) { return } else { invoked = true }
+    let err = code === 0 ? null : 'exit code ' + code
+    if (err === null) { console.log('success', successMsg) } else { console.log('error', err) }
+  })
 }
 
-async function getURL(url){return await rp(url).then((result) => {return JSON.parse(result)}).catch((err) => {console.log(err);return []});}
+async function getURL (url) { return await rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
 
-//runScript('./controller_recipe.js','Finished Recipes',[]);
+// runScript('./controller_recipe.js','Finished Recipes',[]);
