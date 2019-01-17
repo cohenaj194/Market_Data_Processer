@@ -185,6 +185,7 @@ async function setAccountsLevel (db) {
   for (let i = 0; i < update.arrays + 1; i++) {
     if (update[i].length > 0) {
       await db.collection('transactionManager').bulkWrite(update[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+      await db.collection('wvwStatsManager').bulkWrite(update[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
 }
