@@ -124,48 +124,9 @@ module.exports = function (ctx) {
       temp.key = key
       temp.permissions = permissions.permissions
 
-      let transactionsExist = await db.collection('transactionManager').find({ id: gw2Account.name }).project({ _id: 0, accountLevel: 1, firstRun: 1 }).toArray().catch(err => res.send(500, err))
-      let accountLevelTmp = 1
-      if (account.accountLevel > accountLevelTmp) {
-        accountLevelTmp = account.accountLevel
-      }
-      // active: 0=active, 1=deleted, 2=invalid
-      let set = {
-        apiKey: key,
-        active: 0
-      }
-      let setOnInsert = {
-        id: gw2Account.name,
-        firstAdded: new Date().toISOString(),
-        nextUpdate: new Date(1).toISOString(),
-        lastUpdate: '',
-        lastScrape: ''
-      }
-
-      if (transactionsExist.length !== 0) {
-        if (transactionsExist[0].accountLevel > accountLevelTmp) {
-          set.accountLevel = transactionsExist[0].accountLevel
-        }
-        if (transactionsExist[0].firstRun > 2) {
-          set.firstRun = 2
-        }
-      } else {
-        setOnInsert.firstRun = 0
-        setOnInsert.accountLevel = 1
-      }
-
-      let result = await db.collection('transactionManager')
-        .updateOne(
-          { id: gw2Account.name },
-          { $set: set, $setOnInsert: setOnInsert },
-          { upsert: true }
-        )
-        .catch(async (err) => {
-          await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
-          res.send(500, 'Contact Silver')
-          return 'err'
-        })
-      if (result === 'err') { return }
+      let transactionResult = await addToTransactionManager(db, gw2Account, account, key)
+      let wvwResult = await addToWvWnManager(db, gw2Account, account, key)
+      if (transactionResult === 'err' || wvwResult === 'err' ) { res.send(500, 'Contact Silver'); return }
 
       tmp.gameAccounts[gw2Account.name] = temp
     }
@@ -180,18 +141,10 @@ module.exports = function (ctx) {
       }
       tmp.gameAccounts = account.gameAccounts
       delete tmp.gameAccounts[gw2Account.name]
-      let result = await db.collection('transactionManager')
-        .updateOne(
-          { id: gw2Account.name },
-          { $set: { active: 1 } },
-          { upsert: true }
-        )
-        .catch(async (err) => {
-          await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/deleteKey', err)
-          res.send(500, 'Contact Silver')
-          return 'err'
-        })
-      if (result === 'err') { return }
+
+      let transactionResult = await deleteFromTransactionManager(db,gw2Account)
+      let wvwResult = await deleteFromWvWnManager(db,gw2Account)
+      if (transactionResult === 'err' || wvwResult === 'err' ) { res.send(500, 'Contact Silver'); return }
     }
 
     if (sorting === 'deleteSessions') {} else {}
@@ -320,4 +273,137 @@ module.exports = function (ctx) {
     res.sendRaw(200, custom.beautifyJSON({ result: 'success', success: list[0] }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
     next()
   })
+}
+
+async function addToTransactionManager(db, gw2Account,account, key){
+  let transactionsExist = await db.collection('transactionManager')
+    .find({ id: gw2Account.name })
+    .project({ _id: 0, accountLevel: 1, firstRun: 1 })
+    .toArray()
+    .catch(async (err) => {
+    await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
+    return 'err'
+  })
+
+  if(transactionsExist === "err"){
+    return "err"
+  }
+
+  let accountLevelTmp = 1
+  if (account.accountLevel > accountLevelTmp) {
+    accountLevelTmp = account.accountLevel
+  }
+  // active: 0=active, 1=deleted, 2=invalid
+  let set = {
+    apiKey: key,
+    active: 0
+  }
+  let setOnInsert = {
+    id: gw2Account.name,
+    firstAdded: new Date().toISOString(),
+    nextUpdate: new Date(1).toISOString(),
+    lastUpdate: '',
+    lastScrape: ''
+  }
+
+  if (transactionsExist.length !== 0) {
+    if (transactionsExist[0].accountLevel > accountLevelTmp) {
+      set.accountLevel = transactionsExist[0].accountLevel
+    }
+    if (transactionsExist[0].firstRun > 2) {
+      set.firstRun = 2
+    }
+  } else {
+    setOnInsert.firstRun = 0
+    setOnInsert.accountLevel = accountLevelTmp
+  }
+
+  return await db.collection('transactionManager')
+    .updateOne(
+      { id: gw2Account.name },
+      { $set: set, $setOnInsert: setOnInsert },
+      { upsert: true }
+    )
+    .catch(async (err) => {
+      await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
+      return 'err'
+    })
+}
+
+async function deleteFromTransactionManager(db,gw2Account){
+  return await db.collection('transactionManager')
+    .updateOne(
+      { id: gw2Account.name },
+      { $set: { active: 1 } },
+      { upsert: true }
+    )
+    .catch(async (err) => {
+      await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/deleteKey', err)
+      return 'err'
+    })
+}
+
+async function addToWvWnManager(db, gw2Account,account, key){
+  let transactionsExist = await db.collection('wvwStatsManager')
+    .find({ id: gw2Account.name })
+    .project({ _id: 0, accountLevel: 1})
+    .toArray()
+    .catch(async (err) => {
+      await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
+      return 'err'
+    })
+
+  if(transactionsExist === "err"){
+    return "err"
+  }
+
+  let accountLevelTmp = 1
+  if (account.accountLevel > accountLevelTmp) {
+    accountLevelTmp = account.accountLevel
+  }
+
+  let set = {
+    apiKey: key,
+    active: 0
+  }
+  let setOnInsert = {
+    id: gw2Account.name,
+    firstAdded: new Date().toISOString(),
+    nextUpdate: new Date(1).toISOString(),
+    lastUpdate: '',
+    age:0,
+    characters:{}
+  }
+
+  if (transactionsExist.length !== 0) {
+    if (transactionsExist[0].accountLevel > accountLevelTmp) {
+      set.accountLevel = transactionsExist[0].accountLevel
+    }
+  } else {
+    setOnInsert.accountLevel = accountLevelTmp
+  }
+
+  return await db.collection('wvwStatsManager')
+    .updateOne(
+      { id: gw2Account.name },
+      { $set: set, $setOnInsert: setOnInsert },
+      { upsert: true }
+    )
+    .catch(async (err) => {
+      await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
+      return 'err'
+    })
+}
+
+async function deleteFromWvWnManager(db,gw2Account){
+  return await db.collection('wvwStatsManager')
+    .updateOne(
+      { id: gw2Account.name },
+      { $set: { active: 1 } },
+      { upsert: true }
+    )
+    .catch(async (err) => {
+      await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/deleteKey', err)
+      return 'err'
+    })
 }
