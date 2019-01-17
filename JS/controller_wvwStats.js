@@ -326,7 +326,7 @@ async function processRawStats (db, accounts) {
         if (typeof differenceData[time0] === "undefined") {
           differenceData[time0] = {
             id: time0 + "_" + statsSorted[j].character,
-            date: time0,
+            date: new Date(new Date(time0).setUTCHours(0, 0, 0, 0)).toISOString(),
             character: statsSorted[j].character,
             age: 0,
             wvw_rank: 0,
