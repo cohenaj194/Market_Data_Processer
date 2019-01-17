@@ -49,14 +49,14 @@ module.exports = function (ctx) {
       find = { character: accountID, date: { $gte: sixMonths } }
     }
 
-    let accountManager = await db.collection('wvwStatsManager').find({ id: accountID }).project({ _id: 0, characters: 0, apiKey: 0, active:0 ,age:0}).toArray().catch(err => res.send(500, err))
+    let accountManager = await db.collection('wvwStatsManager').find({ id: accountID }).project({ _id: 0, characters: 0, apiKey: 0, active: 0, age: 0 }).toArray().catch(err => res.send(500, err))
     if (accountManager.length !== 1) {
       // user does not exist, or somehow multiple users
       res.sendRaw(401, custom.beautifyJSON({ result: 'error', error: 'Invalid user' }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
       return
     }
 
-    db.collection("wvwStats").find(find).project({ _id: 0, id: 0 }).toArray()
+    db.collection('wvwStats').find(find).project({ _id: 0, id: 0 }).toArray()
       .then((result) => {
         res.sendRaw(200, custom.beautifyJSON({ account: accountManager[0], result: result }, beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })

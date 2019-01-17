@@ -19,18 +19,18 @@ async function controller () {
 
   let accounts = await db.collection('wvwStatsManager').find({ nextUpdate: { $lte: new Date().toISOString() }, active: { $eq: 0 } }).toArray().catch((err) => { console.log('error', err) })
 
-  let accountManager;
+  let accountManager
   let wvwStatsRaw;
-  [accountManager,wvwStatsRaw,accounts] = await getWvwData(accounts, db)
+  [accountManager, wvwStatsRaw, accounts] = await getWvwData(accounts, db)
   timer.getWvwStats = (Date.now() - startTimer) / 1000
-  await dbController(db,accountManager,wvwStatsRaw,undefined);
+  await dbController(db, accountManager, wvwStatsRaw, undefined)
 
   // process the raw stats
   let [processedStats] = await processRawStats(db, accounts)
   timer.processRawStats = (Date.now() - startTimer) / 1000
-  await dbController(db,undefined,undefined,processedStats);
+  await dbController(db, undefined, undefined, processedStats)
 
-  await deleteOlderData (db, accounts)
+  await deleteOlderData(db, accounts)
   timer.deleteOlderData = (Date.now() - startTimer) / 1000
 
   timer.finish = (Date.now() - startTimer) / 1000
@@ -114,7 +114,7 @@ async function getWvwData (accounts, db) {
 
   let accountManager = dataToDbArray(accountManagerTmp, 25000)
   let wvwStatsRaw = dataToDbArray(wvwStatsRawTmp, 25000)
-  return [accountManager,wvwStatsRaw ,accounts]
+  return [accountManager, wvwStatsRaw, accounts]
 }
 
 async function getAccount (tmp, account) {
@@ -264,7 +264,7 @@ function dataToDbArray (data, limit) {
 }
 
 async function dbController (db, accountsArray, wvwStatsArray, processedStats) {
-  if(typeof accountsArray !== "undefined"){
+  if (typeof accountsArray !== 'undefined') {
     for (let i = 0; i < accountsArray.arrays + 1; i++) {
       if (accountsArray[i].length > 0) {
         await db.collection('wvwStatsManager').bulkWrite(accountsArray[i], { ordered: false }).catch((err) => { console.log('error', 'settingCharacters: ' + err) })
@@ -272,7 +272,7 @@ async function dbController (db, accountsArray, wvwStatsArray, processedStats) {
     }
     timer.accountsArray = (Date.now() - startTimer) / 1000
   }
-  if(typeof wvwStatsArray !== "undefined"){
+  if (typeof wvwStatsArray !== 'undefined') {
     for (let i = 0; i < wvwStatsArray.arrays + 1; i++) {
       if (wvwStatsArray[i].length > 0) {
         await db.collection('wvwStatsRaw').bulkWrite(wvwStatsArray[i], { ordered: false }).catch((err) => { console.log('error', 'settingitemsArray: ' + err) })
@@ -280,7 +280,7 @@ async function dbController (db, accountsArray, wvwStatsArray, processedStats) {
     }
     timer.wvwStatsArray = (Date.now() - startTimer) / 1000
   }
-  if(typeof processedStats !== "undefined"){
+  if (typeof processedStats !== 'undefined') {
     for (let i = 0; i < processedStats.arrays + 1; i++) {
       if (processedStats[i].length > 0) {
         await db.collection('wvwStats').bulkWrite(processedStats[i], { ordered: false }).catch((err) => { console.log('error', 'settingitemsArray: ' + err) })
@@ -293,7 +293,7 @@ async function dbController (db, accountsArray, wvwStatsArray, processedStats) {
 function getNextUpdate (level, newAccount, old) {
   let now = new Date()
   let randomHour = 0
-  if (newAccount) {randomHour = Math.random() * 23}
+  if (newAccount) { randomHour = Math.random() * 23 }
   switch (level) {
     case 1: now.setHours(now.getHours() + 12 + randomHour); break
     case 2: now.setHours(now.getHours() + 6 + randomHour); break
@@ -318,14 +318,14 @@ async function processRawStats (db, accounts) {
     let stats = await db.collection('wvwStatsRaw').find({ character: accounts[i].id }).toArray().catch((err) => { console.log('error', err) })
     let statsSorted = sorting(stats, 'time')
     let differenceData = {}
-    for(let j=0;j<statsSorted.length;j++) {
+    for (let j = 0; j < statsSorted.length; j++) {
       if (j + 1 < statsSorted.length) {
-        let time0 = statsSorted[j + 1].time;
+        let time0 = statsSorted[j + 1].time
         time0 = time0.slice(0, 10)
 
-        if (typeof differenceData[time0] === "undefined") {
+        if (typeof differenceData[time0] === 'undefined') {
           differenceData[time0] = {
-            id: time0 + "_" + statsSorted[j].character,
+            id: time0 + '_' + statsSorted[j].character,
             date: new Date(new Date(time0).setUTCHours(0, 0, 0, 0)).toISOString(),
             character: statsSorted[j].character,
             age: 0,
@@ -367,33 +367,33 @@ async function processRawStats (db, accounts) {
 
         let characters = Object.keys(statsSorted[j + 1].characterData)
         for (let k = 0; k < characters.length; k++) {
-          if(typeof differenceData[time0].characters[characters[k]] === "undefined"){
-            differenceData[time0].characters[characters[k]] = {age:0, deaths:0}
+          if (typeof differenceData[time0].characters[characters[k]] === 'undefined') {
+            differenceData[time0].characters[characters[k]] = { age: 0, deaths: 0 }
           }
-          differenceData[time0].characters[characters[k]].age += statsSorted[j + 1].characterData[characters[k]].age - statsSorted[j].characterData[characters[k]].age //|| statsSorted[j + 1].characterData[characters[k]].age || 0
-          differenceData[time0].characters[characters[k]].deaths += statsSorted[j + 1].characterData[characters[k]].deaths - statsSorted[j].characterData[characters[k]].deaths //|| statsSorted[j + 1].characterData[characters[k]].deaths || 0
+          differenceData[time0].characters[characters[k]].age += statsSorted[j + 1].characterData[characters[k]].age - statsSorted[j].characterData[characters[k]].age // || statsSorted[j + 1].characterData[characters[k]].age || 0
+          differenceData[time0].characters[characters[k]].deaths += statsSorted[j + 1].characterData[characters[k]].deaths - statsSorted[j].characterData[characters[k]].deaths // || statsSorted[j + 1].characterData[characters[k]].deaths || 0
         }
       }
     }
 
     // clearing out misc data
     let days = Object.keys(differenceData)
-    for(let j=0;j<days.length;j++){
+    for (let j = 0; j < days.length; j++) {
       let categories = Object.keys(differenceData[days[j]])
-      for(let k=0;k< categories.length;k++){
-        if(differenceData[days[j]][categories[k]] === 0){
+      for (let k = 0; k < categories.length; k++) {
+        if (differenceData[days[j]][categories[k]] === 0) {
           delete differenceData[days[j]][categories[k]]
         }
-        if(categories[k] === "characters"){
+        if (categories[k] === 'characters') {
           let characters = Object.keys(differenceData[days[j]][categories[k]])
-          for(let l=0;l<characters.length;l++){
-            if(differenceData[days[j]][categories[k]][characters[l]].age ===0){
+          for (let l = 0; l < characters.length; l++) {
+            if (differenceData[days[j]][categories[k]][characters[l]].age === 0) {
               delete differenceData[days[j]][categories[k]][characters[l]]
             }
           }
         }
       }
-      if(Object.keys(differenceData[days[j]]).length >4){
+      if (Object.keys(differenceData[days[j]]).length > 4) {
         updateArray.push(differenceData[days[j]])
       }
     }
@@ -406,12 +406,12 @@ function sorting (array, attribute, reverse) {
     let attrA = a[attribute]
     let attrB = b[attribute]
 
-    if(reverse){
-      if (attrA < attrB) {return 1}
-      if (attrA > attrB) {return -1}
-    }else{
-      if (attrA < attrB) {return -1}
-      if (attrA > attrB) {return 1}
+    if (reverse) {
+      if (attrA < attrB) { return 1 }
+      if (attrA > attrB) { return -1 }
+    } else {
+      if (attrA < attrB) { return -1 }
+      if (attrA > attrB) { return 1 }
     }
 
     return 0

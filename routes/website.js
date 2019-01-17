@@ -126,7 +126,7 @@ module.exports = function (ctx) {
 
       let transactionResult = await addToTransactionManager(db, gw2Account, account, key)
       let wvwResult = await addToWvWnManager(db, gw2Account, account, key)
-      if (transactionResult === 'err' || wvwResult === 'err' ) { res.send(500, 'Contact Silver'); return }
+      if (transactionResult === 'err' || wvwResult === 'err') { res.send(500, 'Contact Silver'); return }
 
       tmp.gameAccounts[gw2Account.name] = temp
     }
@@ -142,9 +142,9 @@ module.exports = function (ctx) {
       tmp.gameAccounts = account.gameAccounts
       delete tmp.gameAccounts[gw2Account.name]
 
-      let transactionResult = await deleteFromTransactionManager(db,gw2Account)
-      let wvwResult = await deleteFromWvWnManager(db,gw2Account)
-      if (transactionResult === 'err' || wvwResult === 'err' ) { res.send(500, 'Contact Silver'); return }
+      let transactionResult = await deleteFromTransactionManager(db, gw2Account)
+      let wvwResult = await deleteFromWvWnManager(db, gw2Account)
+      if (transactionResult === 'err' || wvwResult === 'err') { res.send(500, 'Contact Silver'); return }
     }
 
     if (sorting === 'deleteSessions') {} else {}
@@ -275,18 +275,18 @@ module.exports = function (ctx) {
   })
 }
 
-async function addToTransactionManager(db, gw2Account,account, key){
+async function addToTransactionManager (db, gw2Account, account, key) {
   let transactionsExist = await db.collection('transactionManager')
     .find({ id: gw2Account.name })
     .project({ _id: 0, accountLevel: 1, firstRun: 1 })
     .toArray()
     .catch(async (err) => {
-    await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
-    return 'err'
-  })
+      await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
+      return 'err'
+    })
 
-  if(transactionsExist === "err"){
-    return "err"
+  if (transactionsExist === 'err') {
+    return 'err'
   }
 
   let accountLevelTmp = 1
@@ -330,7 +330,7 @@ async function addToTransactionManager(db, gw2Account,account, key){
     })
 }
 
-async function deleteFromTransactionManager(db,gw2Account){
+async function deleteFromTransactionManager (db, gw2Account) {
   return await db.collection('transactionManager')
     .updateOne(
       { id: gw2Account.name },
@@ -343,18 +343,18 @@ async function deleteFromTransactionManager(db,gw2Account){
     })
 }
 
-async function addToWvWnManager(db, gw2Account,account, key){
+async function addToWvWnManager (db, gw2Account, account, key) {
   let transactionsExist = await db.collection('wvwStatsManager')
     .find({ id: gw2Account.name })
-    .project({ _id: 0, accountLevel: 1})
+    .project({ _id: 0, accountLevel: 1 })
     .toArray()
     .catch(async (err) => {
       await custom.logToDB(db, data.logDB, 'error', '/gw2/v1/website/account/apiKey', err)
       return 'err'
     })
 
-  if(transactionsExist === "err"){
-    return "err"
+  if (transactionsExist === 'err') {
+    return 'err'
   }
 
   let accountLevelTmp = 1
@@ -371,8 +371,8 @@ async function addToWvWnManager(db, gw2Account,account, key){
     firstAdded: new Date().toISOString(),
     nextUpdate: new Date(1).toISOString(),
     lastUpdate: '',
-    age:0,
-    characters:{}
+    age: 0,
+    characters: {}
   }
 
   if (transactionsExist.length !== 0) {
@@ -395,7 +395,7 @@ async function addToWvWnManager(db, gw2Account,account, key){
     })
 }
 
-async function deleteFromWvWnManager(db,gw2Account){
+async function deleteFromWvWnManager (db, gw2Account) {
   return await db.collection('wvwStatsManager')
     .updateOne(
       { id: gw2Account.name },

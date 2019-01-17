@@ -79,7 +79,7 @@ server.listen(config.port, async () => {
   db.collection('wvwStatsManager').createIndex({ 'id': 1 })
   db.collection('wvwStatsRaw').createIndex({ 'id': 1 })
   db.collection('wvwStats').createIndex({ 'id': 1 })
-  db.collection('wvwStats').createIndex({ 'character': 1, "date":1 })
+  db.collection('wvwStats').createIndex({ 'character': 1, 'date': 1 })
   db.collection('wvwStatsRaw').createIndex({ 'character': 1 })
 
   console.log(
