@@ -12,7 +12,7 @@ let iso = new Date().toISOString()
 let limitations = {}
 let stoppedEarly = 0
 let totalIDs = 0
-let requests = {requests:0}
+let requests = { requests: 0 }
 
 function sortArray (array, sortKey, order) { if (order === 'asc') { return array.sort(function (a, b) { return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0) }) } if (order === 'desc') { return array.sort(function (a, b) { return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0) }) } }
 
@@ -75,8 +75,8 @@ async function timerEnd (client) {
 
     requests.endTime = (Date.now() - startTimer) / 1000
     const db = client.db(config.db.database)
-    if(requests.requests >0){
-      await custom.logToDB(db, "monitoring", 'requests', 'controller_achievements', 'success', requests, true, 100)
+    if (requests.requests > 0) {
+      await custom.logToDB(db, 'monitoring', 'requests', 'controller_achievements', 'success', requests, true, 100)
     }
 
     client.close()

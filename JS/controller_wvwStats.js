@@ -7,7 +7,7 @@ const custom = require('silveress_custom')
 const dataJson = require('../data')
 
 let timer = { accounts: [] }
-let requests = {requests:0}
+let requests = { requests: 0 }
 let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0))
 let oneWeekAgo = new Date().setDate(zeroed.getDate() - 7)
 oneWeekAgo = new Date(oneWeekAgo).toISOString()
@@ -41,8 +41,8 @@ async function controller () {
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_wvwStats', 'success', timer, true)
 
   requests.endTime = (Date.now() - startTimer) / 1000
-  if(requests.requests >0){
-    await custom.logToDB(db, "monitoring", 'requests', 'controller_wvwStats', 'success', requests, true, 100)
+  if (requests.requests > 0) {
+    await custom.logToDB(db, 'monitoring', 'requests', 'controller_wvwStats', 'success', requests, true, 100)
   }
 
   client.close()

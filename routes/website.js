@@ -80,7 +80,7 @@ module.exports = function (ctx) {
   server.post('/gw2/v1/website/account/:sorting', async (req, res, next) => {
     let sorting = req.params.sorting.toString()
     let startTimer = Date.now()
-    let requests = {requests:0}
+    let requests = { requests: 0 }
     let session = await custom.verifySession(db, req.header('session'), req)
     if (session.result === 'error') {
       // session does not exist
@@ -168,8 +168,8 @@ module.exports = function (ctx) {
     res.sendRaw(200, custom.beautifyJSON({ result: 'success' }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
 
     requests.endTime = (Date.now() - startTimer) / 1000
-    if(requests.requests >0){
-      await custom.logToDB(db, "monitoring", 'requests', 'POST /gw2/v1/website/account', 'success', requests, true, 100)
+    if (requests.requests > 0) {
+      await custom.logToDB(db, 'monitoring', 'requests', 'POST /gw2/v1/website/account', 'success', requests, true, 100)
     }
 
     next()

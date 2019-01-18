@@ -13,7 +13,7 @@ let idsStr = []
 let updateArrayRecipes = []
 
 let timer = {}
-let requests = {requests:0}
+let requests = { requests: 0 }
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
@@ -44,8 +44,8 @@ async function controller () {
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_recipe', 'success', timer, true)
 
   requests.endTime = (Date.now() - startTimer) / 1000
-  if(requests.requests >0){
-    await custom.logToDB(db, "monitoring", 'requests', 'controller_recipe', 'success', requests, true, 100)
+  if (requests.requests > 0) {
+    await custom.logToDB(db, 'monitoring', 'requests', 'controller_recipe', 'success', requests, true, 100)
   }
 
   client.close()
