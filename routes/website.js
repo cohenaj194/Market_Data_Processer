@@ -169,7 +169,7 @@ module.exports = function (ctx) {
 
     requests.endTime = (Date.now() - startTimer) / 1000
     if(requests.requests >0){
-      await custom.logToDB(db, "monitoring", 'requests', 'POST /gw2/v1/website/account', 'success', requests, true)
+      await custom.logToDB(db, "monitoring", 'requests', 'POST /gw2/v1/website/account', 'success', requests, true, 100)
     }
 
     next()

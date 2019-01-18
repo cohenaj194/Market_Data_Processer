@@ -45,7 +45,7 @@ async function controller () {
 
   requests.endTime = (Date.now() - startTimer) / 1000
   if(requests.requests >0){
-    await custom.logToDB(db, "monitoring", 'requests', 'controller_recipe', 'success', requests, true)
+    await custom.logToDB(db, "monitoring", 'requests', 'controller_recipe', 'success', requests, true, 100)
   }
 
   client.close()

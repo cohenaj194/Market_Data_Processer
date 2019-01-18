@@ -76,7 +76,7 @@ async function timerEnd (client) {
     requests.endTime = (Date.now() - startTimer) / 1000
     const db = client.db(config.db.database)
     if(requests.requests >0){
-      await custom.logToDB(db, "monitoring", 'requests', 'controller_achievements', 'success', requests, true)
+      await custom.logToDB(db, "monitoring", 'requests', 'controller_achievements', 'success', requests, true, 100)
     }
 
     client.close()
