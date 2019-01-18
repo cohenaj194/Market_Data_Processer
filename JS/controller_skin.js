@@ -12,7 +12,22 @@ let idsStr = []
 let updateArrayItems = []
 
 let timer = {}
-let requests = { requests: 0 }
+let requests = { requests: { count: 0, times: {} } }
+function bumpRequests (type) {
+  requests.requests.count += 1
+
+  let time0 = new Date().toISOString()
+  time0 = time0.slice(0, 16) + ':00Z'
+  if (typeof requests.requests.times[time0] === 'undefined') {
+    requests.requests.times[time0] = { total: 0 }
+  }
+  if (typeof requests.requests.times[time0][type] === 'undefined') {
+    requests.requests.times[time0][type] = 0
+  }
+  requests.requests.times[time0].total += 1
+  requests.requests.times[time0][type] += 1
+}
+
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
@@ -25,9 +40,6 @@ async function controller () {
     const idsDB0 = await db.collection('skins').find({}).project({ id: 1 }).toArray().catch((err) => { console.log('error', err) })
     for (let i = 0; i < idsDB0.length; i++) { idsDB[idsDB0[i].id] = true }
   }
-
-  requests.timeStamp = new Date().toISOString()
-  requests.startTime = (Date.now() - startTimer) / 1000
 
   await getIDs(idsDB)
   timer.getIDs = (Date.now() - startTimer) / 1000
@@ -42,8 +54,7 @@ async function controller () {
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_skins', 'success', timer, true)
 
-  requests.endTime = (Date.now() - startTimer) / 1000
-  if (requests.requests > 0) {
+  if (requests.requests.count > 0) {
     await custom.logToDB(db, 'monitoring', 'requests', 'controller_skins', 'success', requests, true, 100)
   }
 
@@ -54,7 +65,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/skins')
-  requests.requests += 1
+  bumpRequests('controller_skins')
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -73,7 +84,7 @@ async function getSkins () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/skins?ids=' + idsStr[i])
-    requests.requests += 1
+    bumpRequests('controller_skins')
     for (let j = 0; j < tmp.length; j++) {
       updateArrayItems.push({
         updateOne:

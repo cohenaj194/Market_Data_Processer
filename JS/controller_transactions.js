@@ -15,15 +15,27 @@ let oneMonthAgo = new Date().setDate(zeroed.getDate() - 9)
 oneMonthAgo = new Date(oneMonthAgo).toISOString()
 
 let timer = { accounts: [] }
-let requests = { requests: 0 }
+let requests = { requests: { count: 0, times: {} } }
+function bumpRequests (type) {
+  requests.requests.count += 1
+
+  let time0 = new Date().toISOString()
+  time0 = time0.slice(0, 16) + ':00Z'
+  if (typeof requests.requests.times[time0] === 'undefined') {
+    requests.requests.times[time0] = { total: 0 }
+  }
+  if (typeof requests.requests.times[time0][type] === 'undefined') {
+    requests.requests.times[time0][type] = 0
+  }
+  requests.requests.times[time0].total += 1
+  requests.requests.times[time0][type] += 1
+}
+
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
   const db = client.db(config.db.database)
   timer.connection = (Date.now() - startTimer) / 1000
-
-  requests.timeStamp = new Date().toISOString()
-  requests.startTime = (Date.now() - startTimer) / 1000
 
   // get all accounts with a next update older than now, excludes new accounts
   let accounts = await db.collection('transactionManager').find({ nextUpdate: { $lte: new Date().toISOString() }, firstRun: { $eq: 2 }, active: { $eq: 0 } }).toArray().catch((err) => { console.log('error', err) })
@@ -38,8 +50,7 @@ async function controller () {
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_transactions', 'success', timer, true)
 
-  requests.endTime = (Date.now() - startTimer) / 1000
-  if (requests.requests > 0) {
+  if (requests.requests.count > 0) {
     await custom.logToDB(db, 'monitoring', 'requests', 'controller_transactions', 'success', requests, true, 100)
   }
 
@@ -115,7 +126,7 @@ async function processTransactions (account, type) {
 
   let temp = []
   let initial = await rp({ uri: 'https://api.guildwars2.com/v2/commerce/transactions/history/' + type + '?page_size=200&page=0&access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  requests.requests += 1
+  bumpRequests('controller_transactions')
   if (typeof initial.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = initial.text
@@ -135,7 +146,7 @@ async function processTransactions (account, type) {
 
   for (let j = start; j < initial.headers['x-page-total']; j++) {
     let page = await getURL('https://api.guildwars2.com/v2/commerce/transactions/history/' + type + '?page_size=200&page=' + j + '&access_token=' + account.apiKey)
-    requests.requests += 1
+    bumpRequests('controller_transactions')
     let counter = 0
     for (let k = 0; k < page.length; k++) {
       if (lastDate <= page[k].purchased) {

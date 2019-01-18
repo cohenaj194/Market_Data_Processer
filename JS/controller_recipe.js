@@ -13,7 +13,22 @@ let idsStr = []
 let updateArrayRecipes = []
 
 let timer = {}
-let requests = { requests: 0 }
+let requests = { requests: { count: 0, times: {} } }
+function bumpRequests (type) {
+  requests.requests.count += 1
+
+  let time0 = new Date().toISOString()
+  time0 = time0.slice(0, 16) + ':00Z'
+  if (typeof requests.requests.times[time0] === 'undefined') {
+    requests.requests.times[time0] = { total: 0 }
+  }
+  if (typeof requests.requests.times[time0][type] === 'undefined') {
+    requests.requests.times[time0][type] = 0
+  }
+  requests.requests.times[time0].total += 1
+  requests.requests.times[time0][type] += 1
+}
+
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
@@ -43,8 +58,7 @@ async function controller () {
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_recipe', 'success', timer, true)
 
-  requests.endTime = (Date.now() - startTimer) / 1000
-  if (requests.requests > 0) {
+  if (requests.requests.count > 0) {
     await custom.logToDB(db, 'monitoring', 'requests', 'controller_recipe', 'success', requests, true, 100)
   }
 
@@ -55,7 +69,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/recipes')
-  requests.requests += 1
+  bumpRequests('controller_recipe')
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -74,7 +88,7 @@ async function getRecipes () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/recipes?ids=' + idsStr[i])
-    requests.requests += 1
+    bumpRequests('controller_recipe')
     for (let j = 0; j < tmp.length; j++) {
       tmp[j].csv = {}
       tmp[j].csv.ingredients = {}

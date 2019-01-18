@@ -13,7 +13,21 @@ let iso = new Date().toISOString()
 let limitations = {}
 let stoppedEarly = 0
 let totalIDs = 0
-let requests = { requests: 0 }
+let requests = { requests: { count: 0, times: {} } }
+function bumpRequests (type) {
+  requests.requests.count += 1
+
+  let time0 = new Date().toISOString()
+  time0 = time0.slice(0, 16) + ':00Z'
+  if (typeof requests.requests.times[time0] === 'undefined') {
+    requests.requests.times[time0] = { total: 0 }
+  }
+  if (typeof requests.requests.times[time0][type] === 'undefined') {
+    requests.requests.times[time0][type] = 0
+  }
+  requests.requests.times[time0].total += 1
+  requests.requests.times[time0][type] += 1
+}
 
 function sortArray (array, sortKey, order) { if (order === 'asc') { return array.sort(function (a, b) { return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0) }) } if (order === 'desc') { return array.sort(function (a, b) { return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0) }) } }
 
@@ -28,11 +42,8 @@ mongodb.connect(config.db.uri, async (err, client) => {
   for (let i = 0; i < limitations0.length; i++) {
     limitations[limitations0[i].id] = limitations0[i]
   }
-  requests.timeStamp = new Date().toISOString()
-  requests.startTime = (Date.now() - startTimer) / 1000
-
   let ids = await rp('https://api.guildwars2.com/v2/commerce/listings').then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] })
-  requests.requests += 1
+  bumpRequests('getListings')
   // ids = [88914];
   totalIDs = ids.length
   calls = Math.floor(ids.length / limiter) + 1
@@ -50,7 +61,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
     }
     let urlIDs = tmpArray.join()
     let url = 'https://api.guildwars2.com/v2/commerce/listings?ids=' + urlIDs
-    requests.requests += 1
+    bumpRequests('getListings')
 
     rp(url).then((result) => {
       let data = []
@@ -74,10 +85,9 @@ async function timerEnd (client) {
     console.log('stoppedEarly', stoppedEarly + '/' + totalIDs + '    ' + stoppedEarly / totalIDs)
     console.log('errors: ' + errorcount)
 
-    requests.endTime = (Date.now() - startTimer) / 1000
     const db = client.db(config.db.database)
-    if (requests.requests > 0) {
-      await custom.logToDB(db, 'monitoring', 'requests', 'getListings', 'success', requests, true, 100)
+    if (requests.requests.count > 0) {
+      await custom.logToDB(db, 'monitoring2', 'requests', 'getListings', 'success', requests, true, 100)
     }
 
     client.close()
