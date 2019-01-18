@@ -1,13 +1,13 @@
-const custom 	= require('silveress_custom')
+const custom = require('silveress_custom')
 const customExtra = require('silveress_custom/silveress_custom_extra')
-const data 		= require('../data.json')
-const key 		= data.key
+const data = require('../data.json')
+const key = data.key
 
 module.exports = function (ctx) {
   const db = ctx.db
-  const server 	= ctx.server
-  const logger 	= ctx.logger
-  const ga		= ctx.ga
+  const server = ctx.server
+  const logger = ctx.logger
+  const ga = ctx.ga
 
   server.get('/gw2/v1/history', (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }

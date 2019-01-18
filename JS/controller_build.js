@@ -41,28 +41,28 @@ async function controller () {
   }
 
   if (build.length === 1) {
-    let timegap_min = Math.floor(((epoch - build[0].epoch) / 1000) / 60)
+    let timeGapMin = Math.floor(((epoch - build[0].epoch) / 1000) / 60)
     let run = 0
 
-    if (timegap_min >= 1 && timegap_min < 30) {
+    if (timeGapMin >= 1 && timeGapMin < 30) {
       run += 1
     }
-    if (timegap_min >= 30 && timegap_min < 60 && timegap_min % 3 === 0) {
+    if (timeGapMin >= 30 && timeGapMin < 60 && timeGapMin % 3 === 0) {
       run += 1
     }
-    if (timegap_min >= 60 && timegap_min < 180 && timegap_min % 7 === 0) {
+    if (timeGapMin >= 60 && timeGapMin < 180 && timeGapMin % 7 === 0) {
       run += 1
     }
-    if (timegap_min >= 180 && timegap_min < 360 && timegap_min % 15 === 0) {
+    if (timeGapMin >= 180 && timeGapMin < 360 && timeGapMin % 15 === 0) {
       run += 1
     }
-    if (timegap_min >= 360 && timegap_min < 720 && timegap_min % 30 === 0) {
+    if (timeGapMin >= 360 && timeGapMin < 720 && timeGapMin % 30 === 0) {
       run += 1
     }
-    if (timegap_min >= 720 && timegap_min < 1440 && timegap_min % 60 === 0) {
+    if (timeGapMin >= 720 && timeGapMin < 1440 && timeGapMin % 60 === 0) {
       run += 1
     }
-    if (timegap_min > 1440 && timegap_min % 1440 === 0) {
+    if (timeGapMin > 1440 && timeGapMin % 1440 === 0) {
       run += 1
     }
 
@@ -100,6 +100,6 @@ function runScript (scriptPath, successMsg, parms) {
   })
 }
 
-async function getURL (url) { return await rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
+async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
 
 // runScript('./controller_recipe.js','Finished Recipes',[]);

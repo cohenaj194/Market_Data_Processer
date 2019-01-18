@@ -1,8 +1,8 @@
-const request 	= require('request')
-const data 		= require('../data.json')
+const request = require('request')
+const data = require('../data.json')
 
-let recipes 	= []
-let IDs			= []
+let recipes = []
+let IDs = []
 
 let optionsPull = {
   method: 'GET',
@@ -10,6 +10,7 @@ let optionsPull = {
 }
 
 function pullingRecipes (error, response, body) {
+  if (error) { console.log(error) }
   let body2 = JSON.parse(body)
   let json = body2.values
 
@@ -17,16 +18,13 @@ function pullingRecipes (error, response, body) {
   let index = []
 
   for (let i = 0; i < json[0].length; i++) {
-    function addToIndex (searchTerm) {
-      if (json[0][i] === searchTerm) {
+    for (let j = 0; j < indexArray.length; j++) {
+      if (json[0][i] === indexArray[j]) {
         let temp = {}
-        temp.header = searchTerm
+        temp.header = indexArray[j]
         temp.index = i
         index.push(temp)
       }
-    }
-    for (let j = 0; j < indexArray.length; j++) {
-      addToIndex(indexArray[j])
     }
   }
 
@@ -41,10 +39,10 @@ function pullingRecipes (error, response, body) {
 
       if (
         index[j].header === 'id' ||
-				index[j].header === 'item_1_id' ||
-				index[j].header === 'item_2_id' ||
-				index[j].header === 'item_3_id' ||
-				index[j].header === 'item_4_id'
+  index[j].header === 'item_1_id' ||
+  index[j].header === 'item_2_id' ||
+  index[j].header === 'item_3_id' ||
+  index[j].header === 'item_4_id'
       ) {
         if (IDs.indexOf(json[i][index[j].index]) === -1 && json[i][index[j].index] !== '#N/A' && json[i][index[j].index] > 0) {
           IDs.push(json[i][index[j].index])

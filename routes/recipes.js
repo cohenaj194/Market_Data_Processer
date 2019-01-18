@@ -1,17 +1,17 @@
-const json2csv 	= require('json2csv')
-const data 		= require('../data.json')
-const custom 	= require('silveress_custom')
-const customExtra 	= require('silveress_custom/silveress_custom_extra')
-const key 		= data.key
+const json2csv = require('json2csv')
+const data = require('../data.json')
+const custom = require('silveress_custom')
+const customExtra = require('silveress_custom/silveress_custom_extra')
+const key = data.key
 
 module.exports = function (ctx) {
   const db = ctx.db
-  const server 	= ctx.server
-  const ga		= ctx.ga
+  const server = ctx.server
+  const ga = ctx.ga
 
   server.get('/gw2/v1/recipes/ids', (req, res, next) => {
     if (req.header('auth') !== key) { res.send(500, 'Access denied'); return next() }
-    let	beautify = req.query.beautify || 'human'
+    let beautify = req.query.beautify || 'human'
 
     db.collection('recipeInfo')
       .find({})
@@ -50,7 +50,7 @@ module.exports = function (ctx) {
   server.get('/gw2/v1/recipes/json', (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
 
-    let	beautify = req.query.beautify || 'human'
+    let beautify = req.query.beautify || 'human'
 
     db.collection('recipeInfo')
       .find({})

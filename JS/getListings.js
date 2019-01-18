@@ -1,8 +1,9 @@
 let startTimer = Date.now()
 
 const rp = require('request-promise-native')
-const	mongodb 	= require('mongodb').MongoClient
-const	config = require('../config')
+const mongodb = require('mongodb').MongoClient
+const config = require('../config')
+const custom = require('silveress_custom')
 
 let limiter = 200
 let calls = 0
@@ -23,7 +24,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
   }
 
   const db = client.db(config.db.database)
-  let limitations0 = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 }).toArray().catch((err) => { logger.bulkLogger('error', err) })
+  let limitations0 = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 }).toArray().catch((err) => { console.log('error', err) })
   for (let i = 0; i < limitations0.length; i++) {
     limitations[limitations0[i].id] = limitations0[i]
   }
@@ -91,17 +92,17 @@ function processingData (result, interation, client) {
     let snipeItArray = []
 
     tmp.id = result[j].id
-    tmp.marketable			= true
+    tmp.marketable = true
     tmp.lastUpdate = iso
 
     let ownData = [limitations[tmp.id]] || []
     // regular vars
-    tmp.buy_quantity 		= 0
-    tmp.buy_price 			= 0
-    tmp.buy_listings 		= 0
-    tmp.sell_quantity 		= 0
+    tmp.buy_quantity = 0
+    tmp.buy_price = 0
+    tmp.buy_listings = 0
+    tmp.sell_quantity = 0
     tmp.sell_price = 0
-    tmp.sell_listings 		= 0
+    tmp.sell_listings = 0
 
     let snipeItQuantityTemp = 0
     let snipeItValueTemp = 0

@@ -1,14 +1,14 @@
-const json2csv 	= require('json2csv')
-const custom 	= require('silveress_custom')
+const json2csv = require('json2csv')
+const custom = require('silveress_custom')
 const customExtra = require('silveress_custom/silveress_custom_extra')
-const data 		= require('../data.json')
-const key 		= data.key
+const data = require('../data.json')
+const key = data.key
 
 module.exports = function (ctx) {
   const db = ctx.db
-  const server 	= ctx.server
-  const logger 	= ctx.logger
-  const ga		= ctx.ga
+  const server = ctx.server
+  const logger = ctx.logger
+  const ga = ctx.ga
 
   server.get('/gw2/v1/items/csv', (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
@@ -62,9 +62,9 @@ module.exports = function (ctx) {
   })
   // personal use stuff
   server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
-    let	beautify = req.query.beautify || 'human'
+    let beautify = req.query.beautify || 'human'
     let sorting = req.params.sorting.toString().toLowerCase()
-    let	id = req.query.id || 24
+    let id = req.query.id || 24
 
     if (sorting === 'base') {
       if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); logger.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }

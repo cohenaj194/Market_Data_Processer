@@ -3,10 +3,10 @@
 /**
 * Module Dependencies
 */
-const	config = require('./config')
-const	restify = require('restify')
-const	mongodb = require('mongodb').MongoClient
-const	ObjectId = require('mongodb').ObjectID
+const config = require('./config')
+const restify = require('restify')
+const mongodb = require('mongodb').MongoClient
+const ObjectId = require('mongodb').ObjectID
 const corsMiddleware = require('restify-cors-middleware')
 const ga = config.ga
 

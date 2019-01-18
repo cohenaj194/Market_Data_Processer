@@ -6,7 +6,7 @@ let saltRounds = data.hashing
 
 module.exports = function (ctx) {
   const db = ctx.db
-  const server 	= ctx.server
+  const server = ctx.server
 
   server.get('/gw2/v1/website/login', async (req, res, next) => {
     let user = req.header('user')
@@ -331,7 +331,7 @@ async function addToTransactionManager (db, gw2Account, account, key) {
     setOnInsert.accountLevel = accountLevelTmp
   }
 
-  return await db.collection('transactionManager')
+  return db.collection('transactionManager')
     .updateOne(
       { id: gw2Account.name },
       { $set: set, $setOnInsert: setOnInsert },
@@ -344,7 +344,7 @@ async function addToTransactionManager (db, gw2Account, account, key) {
 }
 
 async function deleteFromTransactionManager (db, gw2Account) {
-  return await db.collection('transactionManager')
+  return db.collection('transactionManager')
     .updateOne(
       { id: gw2Account.name },
       { $set: { active: 1 } },
@@ -396,7 +396,7 @@ async function addToWvWnManager (db, gw2Account, account, key) {
     setOnInsert.accountLevel = accountLevelTmp
   }
 
-  return await db.collection('wvwStatsManager')
+  return db.collection('wvwStatsManager')
     .updateOne(
       { id: gw2Account.name },
       { $set: set, $setOnInsert: setOnInsert },
@@ -409,7 +409,7 @@ async function addToWvWnManager (db, gw2Account, account, key) {
 }
 
 async function deleteFromWvWnManager (db, gw2Account) {
-  return await db.collection('wvwStatsManager')
+  return db.collection('wvwStatsManager')
     .updateOne(
       { id: gw2Account.name },
       { $set: { active: 1 } },

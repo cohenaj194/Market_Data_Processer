@@ -73,7 +73,7 @@ async function controller () {
   client.close()
 }
 
-async function getURL (url) { return await rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
+async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/items')
@@ -123,7 +123,7 @@ async function getDetails () {
     tmp = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
     requests.requests += 1
     for (let j = 0; j < tmp.length; j++) {
-		    let data = processItemData(tmp[j])
+      let data = processItemData(tmp[j])
 
       let updateParameter = {
         updateOne:

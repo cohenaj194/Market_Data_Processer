@@ -3,11 +3,11 @@ const dataJson = require('../data')
 
 module.exports = function (ctx) {
   const db = ctx.db
-  const server 	= ctx.server
+  const server = ctx.server
 
   server.get('/gw2/v1/transactions/:sorting', async (req, res, next) => {
     let sorting = req.params.sorting.toString().toLowerCase()
-    let	beautify = req.query.beautify || 'human'
+    let beautify = req.query.beautify || 'human'
 
     let collection = ''
     if (sorting === 'buy') {

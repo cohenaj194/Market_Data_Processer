@@ -3,10 +3,10 @@ const dataJson = require('../data')
 
 module.exports = function (ctx) {
   const db = ctx.db
-  const server 	= ctx.server
+  const server = ctx.server
 
   server.get('/gw2/v1/wvwStats', async (req, res, next) => {
-    let	beautify = req.query.beautify || 'human'
+    let beautify = req.query.beautify || 'human'
 
     let session = await custom.verifySession(db, req.header('session'), req)
     if (session.result === 'error') {

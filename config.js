@@ -1,19 +1,19 @@
-const data 			= require('./data.json')
-const packageData 	= require('./package.json')
+const data = require('./data.json')
+const packageData = require('./package.json')
 
-const name 			= packageData.name
-const version 		= packageData.version
-const port 			= data.port
-const https 		= data.https
-const enviroment 	= data.env
+const name = packageData.name
+const version = packageData.version
+const port = data.port
+const https = data.https
+const enviroment = data.env
 
-const ga 			= data.ga
+const ga = data.ga
 
-const db 			= data.db
-const dbPort 		= data.dbPort
-const dbLocation	= data.dbLocation
-const dbUser		= data.dbUser
-const dbPass		= data.dbPass
+const db = data.db
+const dbPort = data.dbPort
+const dbLocation = data.dbLocation
+const dbUser = data.dbUser
+const dbPass = data.dbPass
 
 let dbURL = 'mongodb://' + dbUser + ':' + dbPass + '@' + dbLocation + ':' + dbPort + '/admin'
 if (dbUser === '' || dbPass === '') {

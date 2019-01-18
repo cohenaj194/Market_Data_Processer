@@ -1,7 +1,7 @@
 let startTimer = Date.now()
 
-const	mongodb 	= require('mongodb').MongoClient
-const	config = require('../config')
+const mongodb = require('mongodb').MongoClient
+const config = require('../config')
 const custom = require('silveress_custom')
 const dataJson = require('../data')
 

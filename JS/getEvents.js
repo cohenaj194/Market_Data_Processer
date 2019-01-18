@@ -1,9 +1,9 @@
 let startTimer = Date.now()
 
-const request 	= require('request')
-const data 		= require('../data.json')
-const	mongodb 	= require('mongodb').MongoClient
-const	config = require('../config')
+const request = require('request')
+const data = require('../data.json')
+const mongodb = require('mongodb').MongoClient
+const config = require('../config')
 
 let optionsPull = {
   method: 'GET',
@@ -18,6 +18,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
   const db = client.db(config.db.database)
 
   request(optionsPull, function (error, response, body) {
+    if (error) { console.log(error) }
     let requestData = JSON.parse(body)
     if (typeof requestData.values !== 'undefined' || requestData.values.length !== 0) {
       let updateArray = []

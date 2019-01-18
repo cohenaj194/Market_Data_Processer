@@ -6,7 +6,7 @@ const config = require('../config')
 const custom = require('silveress_custom')
 const dataJson = require('../data')
 
-async function getURL (url) { return await rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
+async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
 
 let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0))
 let oneWeekAgo = new Date().setDate(zeroed.getDate() - 7)
@@ -49,8 +49,8 @@ async function controller () {
 async function getTransacations (accounts, db, newAccount) {
   for (let i = 0; i < accounts.length; i++) {
     timer.accounts.push(accounts[i].id)
-	    if (newAccount) {
-	        // 1 means it is being processed and it wont be caught up in teh next db sweep
+    if (newAccount) {
+      // 1 means it is being processed and it wont be caught up in teh next db sweep
       await db.collection('transactionManager').updateOne({ id: accounts[i].id }, { $set: { firstRun: 1 } }, { upsert: true }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
 
