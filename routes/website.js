@@ -79,6 +79,8 @@ module.exports = function (ctx) {
 
   server.post('/gw2/v1/website/account/:sorting', async (req, res, next) => {
     let sorting = req.params.sorting.toString()
+    let startTimer = Date.now()
+    let requests = {requests:0}
     let session = await custom.verifySession(db, req.header('session'), req)
     if (session.result === 'error') {
       // session does not exist
@@ -93,6 +95,8 @@ module.exports = function (ctx) {
       res.sendRaw(401, custom.beautifyJSON({ result: 'error', error: 'Invalid user' }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
       return
     }
+    requests.timeStamp = new Date().toISOString()
+    requests.startTime = (Date.now() - startTimer) / 1000
     let account = verification[0]
     let tmp = {}
     if (sorting === 'email') {
@@ -106,6 +110,7 @@ module.exports = function (ctx) {
       let temp = {}
       let key = req.header('apiKey')
       let permissions = await rp('https://api.guildwars2.com/v2/tokeninfo?access_token=' + key).then((result) => { return JSON.parse(result) }).catch(() => { console.log('err'); return { error: 'Invalid Key', permissions: [] } })
+      requests.requests += 1
       if (typeof permissions.error !== 'undefined') {
         res.sendRaw(400, custom.beautifyJSON({ result: 'error', error: permissions.error }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
         return
@@ -117,6 +122,7 @@ module.exports = function (ctx) {
       }
 
       let gw2Account = await rp('https://api.guildwars2.com/v2/account?access_token=' + key).then((result) => { return JSON.parse(result) }).catch((err) => { console.log('err'); return { error: err } })
+      requests.requests += 1
       if (typeof gw2Account.error !== 'undefined') {
         res.sendRaw(400, custom.beautifyJSON({ error: gw2Account.error }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
         return
@@ -135,6 +141,7 @@ module.exports = function (ctx) {
       let deletingKey = req.header('apiKey')
 
       let gw2Account = await rp('https://api.guildwars2.com/v2/account?access_token=' + deletingKey).then((result) => { return JSON.parse(result) }).catch((err) => { console.log('err'); return { error: err } })
+      requests.requests += 1
       if (typeof gw2Account.error !== 'undefined') {
         res.sendRaw(400, custom.beautifyJSON({ error: gw2Account.error }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
         return
@@ -159,6 +166,12 @@ module.exports = function (ctx) {
       if (result === 'err') { return }
     }
     res.sendRaw(200, custom.beautifyJSON({ result: 'success' }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
+
+    requests.endTime = (Date.now() - startTimer) / 1000
+    if(requests.requests >0){
+      await custom.logToDB(db, "monitoring", 'requests', 'POST /gw2/v1/website/account', 'success', requests, true)
+    }
+
     next()
   })
 

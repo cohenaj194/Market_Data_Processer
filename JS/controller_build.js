@@ -8,13 +8,20 @@ const custom = require('silveress_custom')
 const dataJson = require('../data')
 
 let timer = {}
+let requests = {requests:0}
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
   const db = client.db(config.db.database)
   timer.connection = (Date.now() - startTimer) / 1000
 
+
+  requests.timeStamp = new Date().toISOString()
+  requests.startTime = (Date.now() - startTimer) / 1000
+
   let serverBuild = await getURL('https://api.guildwars2.com/v2/build')
+  requests.requests += 1
+
   const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch((err) => { console.log('error', err) })
   timer.getBuild = (Date.now() - startTimer) / 1000
 
@@ -67,6 +74,12 @@ async function controller () {
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_build', 'success', timer, true)
+
+  requests.endTime = (Date.now() - startTimer) / 1000
+  if(requests.requests >0){
+    await custom.logToDB(db, "monitoring", 'requests', 'controller_build', 'success', requests, true)
+  }
+
   client.close()
 }
 

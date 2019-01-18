@@ -17,6 +17,7 @@ let keys = []
 function uniq (a) { let seen = {}; return a.filter(function (item) { return seen.hasOwnProperty(item) ? false : (seen[item] = true) }) }
 
 let timer = {}
+let requests = {requests:0}
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
@@ -30,6 +31,8 @@ async function controller () {
     for (let i = 0; i < idsDB0.length; i++) { idsDB[idsDB0[i].id] = true }
   }
 
+  requests.timeStamp = new Date().toISOString()
+  requests.startTime = (Date.now() - startTimer) / 1000
   await getStats()
   timer.getStats = (Date.now() - startTimer) / 1000
 
@@ -61,6 +64,12 @@ async function controller () {
   }
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_item', 'success', timer, true)
+
+  requests.endTime = (Date.now() - startTimer) / 1000
+  if(requests.requests >0){
+    await custom.logToDB(db, "monitoring", 'requests', 'controller_item', 'success', requests, true)
+  }
+
   client.close()
 }
 
@@ -68,6 +77,7 @@ async function getURL (url) { return await rp(url).then((result) => { return JSO
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/items')
+  requests.requests += 1
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -85,6 +95,7 @@ async function getIDs (idsDB) {
 
 async function getStats () {
   let statsIDs = await getURL('https://api.guildwars2.com/v2/itemstats')
+  requests.requests += 1
   let statsStr = []
   let tmp = []
   for (let i = 0; i < statsIDs.length; i++) {
@@ -99,6 +110,7 @@ async function getStats () {
 
   for (let i = 0; i < statsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/itemstats?ids=' + statsStr[i])
+    requests.requests += 1
     for (let j = 0; j < tmp.length; j++) {
       stats[tmp[j].id] = tmp[j]
     }
@@ -109,6 +121,7 @@ async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
+    requests.requests += 1
     for (let j = 0; j < tmp.length; j++) {
 		    let data = processItemData(tmp[j])
 

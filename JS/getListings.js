@@ -12,6 +12,8 @@ let iso = new Date().toISOString()
 let limitations = {}
 let stoppedEarly = 0
 let totalIDs = 0
+let requests = {requests:0}
+
 function sortArray (array, sortKey, order) { if (order === 'asc') { return array.sort(function (a, b) { return (a[sortKey] > b[sortKey]) ? 1 : ((b[sortKey] > a[sortKey]) ? -1 : 0) }) } if (order === 'desc') { return array.sort(function (a, b) { return (a[sortKey] < b[sortKey]) ? 1 : ((b[sortKey] < a[sortKey]) ? -1 : 0) }) } }
 
 mongodb.connect(config.db.uri, async (err, client) => {
@@ -25,7 +27,11 @@ mongodb.connect(config.db.uri, async (err, client) => {
   for (let i = 0; i < limitations0.length; i++) {
     limitations[limitations0[i].id] = limitations0[i]
   }
+  requests.timeStamp = new Date().toISOString()
+  requests.startTime = (Date.now() - startTimer) / 1000
+
   let ids = await rp('https://api.guildwars2.com/v2/commerce/listings').then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] })
+  requests.requests += 1
   // ids = [88914];
   totalIDs = ids.length
   calls = Math.floor(ids.length / limiter) + 1
@@ -43,6 +49,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
     }
     let urlIDs = tmpArray.join()
     let url = 'https://api.guildwars2.com/v2/commerce/listings?ids=' + urlIDs
+    requests.requests += 1
 
     rp(url).then((result) => {
       let data = []
@@ -59,12 +66,19 @@ mongodb.connect(config.db.uri, async (err, client) => {
   }
 })
 
-function timerEnd (client) {
+async function timerEnd (client) {
   console.log('Finished:' + (done / 2) + '/' + calls)
   if ((calls * 2) === done) {
     console.log('info', 'Days: Time taken ' + (Date.now() - startTimer) / 1000 + 's')
     console.log('stoppedEarly', stoppedEarly + '/' + totalIDs + '    ' + stoppedEarly / totalIDs)
     console.log('errors: ' + errorcount)
+
+    requests.endTime = (Date.now() - startTimer) / 1000
+    const db = client.db(config.db.database)
+    if(requests.requests >0){
+      await custom.logToDB(db, "monitoring", 'requests', 'controller_achievements', 'success', requests, true)
+    }
+
     client.close()
   }
 }
