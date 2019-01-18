@@ -87,7 +87,7 @@ async function timerEnd (client) {
 
     const db = client.db(config.db.database)
     if (requests.requests.count > 0) {
-      await custom.logToDB(db, 'monitoring2', 'requests', 'getListings', 'success', requests, true, 100)
+      await custom.logToDB(db, 'monitoring', 'requests', 'getListings', 'success', requests, true, 100)
     }
 
     client.close()
