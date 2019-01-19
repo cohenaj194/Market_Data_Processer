@@ -10,4 +10,5 @@ module.exports = function (ctx) {
   require('./routes/website')(ctx)
   require('./routes/achievements')(ctx)
   require('./routes/wvwStats')(ctx)
+  require('./routes/siteStats')(ctx)
 }
