@@ -63,6 +63,11 @@ async function getWvwData (accounts, db) {
   let wvwStatsRawTmp = []
 
   for (let i = 0; i < accounts.length; i++) {
+    // flags it so other scripts dont pull it
+    await db.collection('wvwStatsManager').updateOne({ id: accounts[i].id }, { $set: { active: -1 } }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_wvwStats', err); return 'err' })
+  }
+
+  for (let i = 0; i < accounts.length; i++) {
     timer.accounts.push(accounts[i].id)
     let date = new Date().toISOString()
     let newAccount = false
@@ -104,6 +109,7 @@ async function getWvwData (accounts, db) {
         }
 
         accountManagerTmp.push({
+          active: 0,
           id: tmp.id,
           age: tmp.age,
           characters: characters,
@@ -124,6 +130,7 @@ async function getWvwData (accounts, db) {
       }
     } else {
       accountManagerTmp.push({
+        active: 0,
         id: tmp.id,
         lastUpdate: date,
         nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate)
