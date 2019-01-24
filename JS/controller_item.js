@@ -11,7 +11,7 @@ let patch = process.argv[2]
 let ids = []
 let idsStr = []
 let stats = {}
-let updateArrayItemData = { arrays: 0, 0: [] }
+//let updateArrayItemData = { arrays: 0, 0: [] }
 let keys = []
 
 function uniq (a) { let seen = {}; return a.filter(function (item) { return seen.hasOwnProperty(item) ? false : (seen[item] = true) }) }
@@ -42,7 +42,7 @@ async function controller () {
 
   let idsDB = {}
   if (patch !== 'true') {
-    const idsDB0 = await db.collection('allInfo').find({}).project({ id: 1 }).toArray().catch((err) => { console.log('error', err) })
+    const idsDB0 = await db.collection('allInfo').find({}).project({ _id:0,id: 1 }).toArray().catch((err) => { console.log('error', err) })
     for (let i = 0; i < idsDB0.length; i++) { idsDB[idsDB0[i].id] = true }
   }
 
@@ -54,7 +54,7 @@ async function controller () {
   await getIDs(idsDB)
   timer.getIDs = (Date.now() - startTimer) / 1000
 
-  await getDetails()
+  let baseData = await getDetails()
   timer.getDetails = (Date.now() - startTimer) / 1000
 
   keys = uniq(keys)
@@ -72,9 +72,11 @@ async function controller () {
   }
 
   timer.keys = (Date.now() - startTimer) / 1000
+
+  let updateArrayItemData = dataToDbArray (baseData, 25000)
   for (let i = 0; i < updateArrayItemData.arrays + 1; i++) {
     if (updateArrayItemData[i].length > 0) {
-      await db.collection('allInfo').bulkWrite(updateArrayItemData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+      await db.collection('allInfo').bulkWrite(updateArrayItemData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err);console.log(JSON.stringify(updateArrayItemData[i])) })
     }
   }
   timer.finish = (Date.now() - startTimer) / 1000
@@ -134,36 +136,13 @@ async function getStats () {
 async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    tmp = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
+    let result  = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
     bumpRequests('controller_item')
-    for (let j = 0; j < tmp.length; j++) {
-      let data = processItemData(tmp[j])
-
-      let updateParameter = {
-        updateOne:
-                    {
-                      'filter': { 'id': tmp[j].id },
-                      'update': {
-                        $set: data,
-                        $setOnInsert: {
-                          firstAdded: new Date().toISOString(),
-                          lastUpdate: new Date().toISOString(),
-                          lastHourlyUpdate: new Date(1).toISOString(),
-                          lastStatsUpdate: new Date(1).toISOString()
-
-                        }
-                      },
-                      'upsert': true
-                    }
-      }
-      if (updateArrayItemData[updateArrayItemData.arrays].length < 25000) {
-        updateArrayItemData[updateArrayItemData.arrays].push(updateParameter)
-      } else {
-        updateArrayItemData.arrays += 1
-        updateArrayItemData[updateArrayItemData.arrays] = [updateParameter]
-      }
+    for (let j = 0; j < result.length; j++) {
+      tmp.push(processItemData(result[j]))
     }
   }
+  return tmp
 }
 
 function processItemData (item) {
@@ -218,4 +197,24 @@ function processItemData (item) {
   }
 
   return itemData
+}
+
+function dataToDbArray (data, limit) {
+  let tmp = { arrays: 0, 0: [] }
+  for (let j = 0; j < data.length; j++) {
+    let updateParameter = {
+      updateOne: {
+        'filter': { 'id': data[j].id },
+        'update': { $set: data[j] },
+        'upsert': true
+      }
+    }
+    if (tmp[tmp.arrays].length < limit) {
+      tmp[tmp.arrays].push(updateParameter)
+    } else {
+      tmp.arrays += 1
+      tmp[tmp.arrays] = [updateParameter]
+    }
+  }
+  return tmp
 }
