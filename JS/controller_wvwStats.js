@@ -387,8 +387,14 @@ async function processRawStats (db, accounts) {
           if (typeof differenceData[time0].characters[characters[k]] === 'undefined') {
             differenceData[time0].characters[characters[k]] = { age: 0, deaths: 0 }
           }
-          differenceData[time0].characters[characters[k]].age += statsSorted[j + 1].characterData[characters[k]].age - statsSorted[j].characterData[characters[k]].age // || statsSorted[j + 1].characterData[characters[k]].age || 0
-          differenceData[time0].characters[characters[k]].deaths += statsSorted[j + 1].characterData[characters[k]].deaths - statsSorted[j].characterData[characters[k]].deaths // || statsSorted[j + 1].characterData[characters[k]].deaths || 0
+          let age=0
+          let deaths =0
+          if(typeof statsSorted[j].characterData[characters[k]] !== "undefined"){
+            age = statsSorted[j].characterData[characters[k]].age
+            deaths = statsSorted[j].characterData[characters[k]].deaths
+          }
+          differenceData[time0].characters[characters[k]].age += statsSorted[j + 1].characterData[characters[k]].age - age // || statsSorted[j + 1].characterData[characters[k]].age || 0
+          differenceData[time0].characters[characters[k]].deaths += statsSorted[j + 1].characterData[characters[k]].deaths - deaths // || statsSorted[j + 1].characterData[characters[k]].deaths || 0
         }
       }
     }
