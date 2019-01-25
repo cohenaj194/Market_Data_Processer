@@ -42,7 +42,7 @@ async function controller () {
     let timeGapMin = Math.floor(((epoch - build[0].epoch) / 1000) / 60)
     let run = 0
 
-    if (timeGapMin >= 1 && timeGapMin < 30) {
+    if (timeGapMin <=2) {
       run += 1
     }
     if (timeGapMin >= 30 && timeGapMin < 60 && timeGapMin % 3 === 0) {
