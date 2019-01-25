@@ -11,7 +11,7 @@ let patch = process.argv[2]
 let ids = []
 let idsStr = []
 let stats = {}
-//let updateArrayItemData = { arrays: 0, 0: [] }
+// let updateArrayItemData = { arrays: 0, 0: [] }
 let keys = []
 
 function uniq (a) { let seen = {}; return a.filter(function (item) { return seen.hasOwnProperty(item) ? false : (seen[item] = true) }) }
@@ -42,7 +42,7 @@ async function controller () {
 
   let idsDB = {}
   if (patch !== 'true') {
-    const idsDB0 = await db.collection('allInfo').find({}).project({ _id:0,id: 1 }).toArray().catch((err) => { console.log('error', err) })
+    const idsDB0 = await db.collection('allInfo').find({}).project({ _id: 0, id: 1 }).toArray().catch((err) => { console.log('error', err) })
     for (let i = 0; i < idsDB0.length; i++) { idsDB[idsDB0[i].id] = true }
   }
 
@@ -73,7 +73,7 @@ async function controller () {
 
   timer.keys = (Date.now() - startTimer) / 1000
 
-  let updateArrayItemData = dataToDbArray (baseData, 25000)
+  let updateArrayItemData = dataToDbArray(baseData, 25000)
   for (let i = 0; i < updateArrayItemData.arrays + 1; i++) {
     if (updateArrayItemData[i].length > 0) {
       await db.collection('allInfo').bulkWrite(updateArrayItemData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -136,7 +136,7 @@ async function getStats () {
 async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    let result  = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
+    let result = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
     bumpRequests('controller_item')
     for (let j = 0; j < result.length; j++) {
       tmp.push(processItemData(result[j]))
