@@ -55,7 +55,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/recipes')
-  requests = custom.bumpRequests('controller_recipe',requests)
+  requests = custom.bumpRequests('controller_recipe', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -74,7 +74,7 @@ async function getRecipes () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/recipes?ids=' + idsStr[i])
-    requests = custom.bumpRequests('controller_recipe',requests)
+    requests = custom.bumpRequests('controller_recipe', requests)
     for (let j = 0; j < tmp.length; j++) {
       tmp[j].csv = {}
       tmp[j].csv.ingredients = {}

@@ -59,7 +59,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 async function getIDs () {
   let idsStr = []
   let ids = await getURL('https://api.guildwars2.com/v2/commerce/listings')
-  requests = custom.bumpRequests('controller_listings',requests)
+  requests = custom.bumpRequests('controller_listings', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (tmp.length < 200) {
@@ -78,7 +78,7 @@ async function getListings (idsStr) {
   for (let i = 0; i < idsStr.length; i++) {
     // console.log(i,idsStr.length)
     let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr[i])
-    requests = custom.bumpRequests('controller_listings',requests)
+    requests = custom.bumpRequests('controller_listings', requests)
     for (let j = 0; j < result.length; j++) {
       tmp.push(result[j])
     }

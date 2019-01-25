@@ -17,7 +17,7 @@ async function controller () {
   timer.connection = (Date.now() - startTimer) / 1000
 
   let serverBuild = await getURL('https://api.guildwars2.com/v2/build')
-  requests = custom.bumpRequests('controller_build',requests)
+  requests = custom.bumpRequests('controller_build', requests)
 
   const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch((err) => { console.log('error', err) })
   timer.getBuild = (Date.now() - startTimer) / 1000
@@ -42,7 +42,7 @@ async function controller () {
     let timeGapMin = Math.floor(((epoch - build[0].epoch) / 1000) / 60)
     let run = 0
 
-    if (timeGapMin <=2) {
+    if (timeGapMin <= 2) {
       run += 1
     }
     if (timeGapMin >= 30 && timeGapMin < 60 && timeGapMin % 3 === 0) {

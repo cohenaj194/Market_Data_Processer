@@ -21,8 +21,8 @@ module.exports = function (ctx) {
       .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
-    let group = "/gw2/v1/recipes/ids"
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
+    let group = '/gw2/v1/recipes/ids'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -46,8 +46,8 @@ module.exports = function (ctx) {
       .then(csv => res.send(200, csv, { 'Content-Type': 'text/csv; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
-    let group = "/gw2/v1/recipes/csv"
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
+    let group = '/gw2/v1/recipes/csv'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -64,8 +64,8 @@ module.exports = function (ctx) {
       .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
-    let group = "/gw2/v1/recipes/json"
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
+    let group = '/gw2/v1/recipes/json'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -83,12 +83,12 @@ module.exports = function (ctx) {
       .then(result => res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
-    let group = "/gw2/v2/recipes"
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
+    let group = '/gw2/v2/recipes'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
-  server.get('/gw2/v2/recipes/new',async (req, res, next) => {
+  server.get('/gw2/v2/recipes/new', async (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     let limit = req.query.limit - 0 || 1000
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }, 'recipes', 'id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type')
@@ -102,12 +102,12 @@ module.exports = function (ctx) {
       .then(result => res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
-    let group = "/gw2/v2/recipes/new"
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
+    let group = '/gw2/v2/recipes/new'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
-  server.get('/gw2/v2/recipes/csv', async(req, res, next) => {
+  server.get('/gw2/v2/recipes/csv', async (req, res, next) => {
     if (req.header('auth') !== key) {
       customExtra.sendPageview(req, ga)
     }
@@ -179,8 +179,8 @@ module.exports = function (ctx) {
       .then(csv => res.send(200, csv, { 'Content-Type': 'text/csv; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
-    let group = "/gw2/v2/recipes/csv"
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
+    let group = '/gw2/v2/recipes/csv'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 }

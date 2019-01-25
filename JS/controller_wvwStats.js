@@ -132,7 +132,7 @@ async function getWvwData (accounts, db) {
 
 async function getAccount (tmp, account) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/account?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  requests = custom.bumpRequests('controller_wvwStats',requests)
+  requests = custom.bumpRequests('controller_wvwStats', requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -149,7 +149,7 @@ async function getAccount (tmp, account) {
 
 async function getAchievements (tmp, account) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/account/achievements?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  requests = custom.bumpRequests('controller_wvwStats',requests)
+  requests = custom.bumpRequests('controller_wvwStats', requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -221,7 +221,7 @@ async function getAchievements (tmp, account) {
 
 async function getCharacters (tmp, account) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/characters?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  requests = custom.bumpRequests('controller_wvwStats',requests)
+  requests = custom.bumpRequests('controller_wvwStats', requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -234,7 +234,7 @@ async function getCharacters (tmp, account) {
 
 async function getCharacter (tmp, account, character) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/characters/' + character + '/core?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  requests = custom.bumpRequests('controller_wvwStats',requests)
+  requests = custom.bumpRequests('controller_wvwStats', requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -387,9 +387,9 @@ async function processRawStats (db, accounts) {
           if (typeof differenceData[time0].characters[characters[k]] === 'undefined') {
             differenceData[time0].characters[characters[k]] = { age: 0, deaths: 0 }
           }
-          let age=0
-          let deaths =0
-          if(typeof statsSorted[j].characterData[characters[k]] !== "undefined"){
+          let age = 0
+          let deaths = 0
+          if (typeof statsSorted[j].characterData[characters[k]] !== 'undefined') {
             age = statsSorted[j].characterData[characters[k]].age
             deaths = statsSorted[j].characterData[characters[k]].deaths
           }

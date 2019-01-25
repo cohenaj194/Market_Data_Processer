@@ -51,7 +51,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/skins')
-  requests = custom.bumpRequests('controller_skins',requests)
+  requests = custom.bumpRequests('controller_skins', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -70,7 +70,7 @@ async function getSkins () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/skins?ids=' + idsStr[i])
-    requests = custom.bumpRequests('controller_skins',requests)
+    requests = custom.bumpRequests('controller_skins', requests)
     for (let j = 0; j < tmp.length; j++) {
       updateArrayItems.push({
         updateOne:

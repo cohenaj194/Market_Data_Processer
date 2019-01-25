@@ -77,7 +77,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/items')
-  requests = custom.bumpRequests('controller_item',requests)
+  requests = custom.bumpRequests('controller_item', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -95,7 +95,7 @@ async function getIDs (idsDB) {
 
 async function getStats () {
   let statsIDs = await getURL('https://api.guildwars2.com/v2/itemstats')
-  requests = custom.bumpRequests('controller_item',requests)
+  requests = custom.bumpRequests('controller_item', requests)
   let statsStr = []
   let tmp = []
   for (let i = 0; i < statsIDs.length; i++) {
@@ -110,7 +110,7 @@ async function getStats () {
 
   for (let i = 0; i < statsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/itemstats?ids=' + statsStr[i])
-    requests = custom.bumpRequests('controller_item',requests)
+    requests = custom.bumpRequests('controller_item', requests)
     for (let j = 0; j < tmp.length; j++) {
       stats[tmp[j].id] = tmp[j]
     }
@@ -121,7 +121,7 @@ async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     let result = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
-    requests = custom.bumpRequests('controller_item',requests)
+    requests = custom.bumpRequests('controller_item', requests)
     for (let j = 0; j < result.length; j++) {
       tmp.push(processItemData(result[j]))
     }
@@ -160,15 +160,15 @@ function processItemData (item) {
       itemData.upgrade2 = item.details.secondary_suffix_item_id - 0 || 0
     }
   }
-  itemData.binding = "None"
+  itemData.binding = 'None'
   if (typeof item.flags !== 'undefined') {
     for (let ii = 0; ii < item.flags.length; ii++) {
       itemData[item.flags[ii]] = true
-      if(item.flags[ii] ==="AccountBound"){
-        itemData.binding = "Account"
+      if (item.flags[ii] === 'AccountBound') {
+        itemData.binding = 'Account'
       }
-      if(item.flags[ii] ==="SoulbindOnAcquire"){
-        itemData.binding = "Soul"
+      if (item.flags[ii] === 'SoulbindOnAcquire') {
+        itemData.binding = 'Soul'
       }
     }
   }
