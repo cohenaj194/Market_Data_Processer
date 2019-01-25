@@ -82,6 +82,9 @@ server.listen(config.port, async () => {
   db.collection('wvwStats').createIndex({ 'character': 1, 'date': 1 })
   db.collection('wvwStatsRaw').createIndex({ 'character': 1 })
 
+  db.collection('requestsToOfficialAPI').createIndex({ 'active': 1 })
+  db.collection('requestsIn').createIndex({ 'active': 1 })
+
   console.log(
     'info: %s v%s ready to accept connections on port %s in %s environment.',
     server.name,
