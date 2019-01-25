@@ -18,7 +18,6 @@ twoDaysAgo.setUTCHours(0, 0, 0, 0)
 
 let keys = []
 let timer = {}
-function uniq (a) { let seen = {}; return a.filter(function (item) { return seen.hasOwnProperty(item) ? false : (seen[item] = true) }) }
 
 mongodb.connect(config.db.uri, async (err, client) => {
   if (err) {
@@ -47,7 +46,7 @@ mongodb.connect(config.db.uri, async (err, client) => {
   await createTotalStats(client, db, sortedIDs, divider)
   timer.createTotalStats = (Date.now() - startTimer) / 1000
 
-  keys = uniq(keys)
+  keys = custom.uniq(keys)
   if (keys.length > 0) {
     let tmp = {}
     for (let i = 0; i < keys.length; i++) {

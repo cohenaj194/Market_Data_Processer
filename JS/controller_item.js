@@ -14,8 +14,6 @@ let stats = {}
 // let updateArrayItemData = { arrays: 0, 0: [] }
 let keys = []
 
-function uniq (a) { let seen = {}; return a.filter(function (item) { return seen.hasOwnProperty(item) ? false : (seen[item] = true) }) }
-
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
 
@@ -43,7 +41,7 @@ async function controller () {
   let baseData = await getDetails()
   timer.getDetails = (Date.now() - startTimer) / 1000
 
-  keys = uniq(keys)
+  keys = custom.uniq(keys)
   if (keys.length > 0) {
     let tmp = {}
     for (let i = 0; i < keys.length; i++) {
