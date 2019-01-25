@@ -13,20 +13,6 @@ let updateArrayItems = []
 
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
-function bumpRequests (type) {
-  requests.requests.count += 1
-
-  let time0 = new Date().toISOString()
-  time0 = time0.slice(0, 16) + ':00Z'
-  if (typeof requests.requests.times[time0] === 'undefined') {
-    requests.requests.times[time0] = { total: 0 }
-  }
-  if (typeof requests.requests.times[time0][type] === 'undefined') {
-    requests.requests.times[time0][type] = 0
-  }
-  requests.requests.times[time0].total += 1
-  requests.requests.times[time0][type] += 1
-}
 
 controller()
 async function controller () {
@@ -65,7 +51,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 async function getIDs (idsDB) {
   ids = await getURL('https://api.guildwars2.com/v2/skins')
-  bumpRequests('controller_skins')
+  requests = custom.bumpRequests('controller_skins',requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (idsDB[ids[i]] !== true) {
@@ -84,7 +70,7 @@ async function getSkins () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
     tmp = await getURL('https://api.guildwars2.com/v2/skins?ids=' + idsStr[i])
-    bumpRequests('controller_skins')
+    requests = custom.bumpRequests('controller_skins',requests)
     for (let j = 0; j < tmp.length; j++) {
       updateArrayItems.push({
         updateOne:

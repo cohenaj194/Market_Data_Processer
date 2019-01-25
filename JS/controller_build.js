@@ -9,20 +9,6 @@ const dataJson = require('../data')
 
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
-function bumpRequests (type) {
-  requests.requests.count += 1
-
-  let time0 = new Date().toISOString()
-  time0 = time0.slice(0, 16) + ':00Z'
-  if (typeof requests.requests.times[time0] === 'undefined') {
-    requests.requests.times[time0] = { total: 0 }
-  }
-  if (typeof requests.requests.times[time0][type] === 'undefined') {
-    requests.requests.times[time0][type] = 0
-  }
-  requests.requests.times[time0].total += 1
-  requests.requests.times[time0][type] += 1
-}
 
 controller()
 async function controller () {
@@ -31,7 +17,7 @@ async function controller () {
   timer.connection = (Date.now() - startTimer) / 1000
 
   let serverBuild = await getURL('https://api.guildwars2.com/v2/build')
-  bumpRequests('controller_build')
+  requests = custom.bumpRequests('controller_build',requests)
 
   const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch((err) => { console.log('error', err) })
   timer.getBuild = (Date.now() - startTimer) / 1000

@@ -16,20 +16,6 @@ oneMonthAgo = new Date(oneMonthAgo).toISOString()
 
 let timer = { accounts: [] }
 let requests = { requests: { count: 0, times: {} } }
-function bumpRequests (type) {
-  requests.requests.count += 1
-
-  let time0 = new Date().toISOString()
-  time0 = time0.slice(0, 16) + ':00Z'
-  if (typeof requests.requests.times[time0] === 'undefined') {
-    requests.requests.times[time0] = { total: 0 }
-  }
-  if (typeof requests.requests.times[time0][type] === 'undefined') {
-    requests.requests.times[time0][type] = 0
-  }
-  requests.requests.times[time0].total += 1
-  requests.requests.times[time0][type] += 1
-}
 
 controller()
 async function controller () {
@@ -126,7 +112,7 @@ async function processTransactions (account, type) {
 
   let temp = []
   let initial = await rp({ uri: 'https://api.guildwars2.com/v2/commerce/transactions/history/' + type + '?page_size=200&page=0&access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  bumpRequests('controller_transactions')
+  requests = custom.bumpRequests('controller_transactions',requests)
   if (typeof initial.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = initial.text
@@ -146,7 +132,7 @@ async function processTransactions (account, type) {
 
   for (let j = start; j < initial.headers['x-page-total']; j++) {
     let page = await getURL('https://api.guildwars2.com/v2/commerce/transactions/history/' + type + '?page_size=200&page=' + j + '&access_token=' + account.apiKey)
-    bumpRequests('controller_transactions')
+    requests = custom.bumpRequests('controller_transactions',requests)
     let counter = 0
     for (let k = 0; k < page.length; k++) {
       if (lastDate <= page[k].purchased) {

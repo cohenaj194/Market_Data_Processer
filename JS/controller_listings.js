@@ -9,36 +9,6 @@ const patch = process.argv[2]
 
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
-function bumpRequests (type) {
-  requests.requests.count += 1
-
-  let time0 = new Date().toISOString()
-  time0 = time0.slice(0, 16) + ':00Z'
-  if (typeof requests.requests.times[time0] === 'undefined') {
-    requests.requests.times[time0] = { total: 0 }
-  }
-  if (typeof requests.requests.times[time0][type] === 'undefined') {
-    requests.requests.times[time0][type] = 0
-  }
-  requests.requests.times[time0].total += 1
-  requests.requests.times[time0][type] += 1
-}
-function sorting (array, attribute, reverse) {
-  return array.sort(function (a, b) {
-    let attrA = a[attribute]
-    let attrB = b[attribute]
-
-    if (reverse) {
-      if (attrA < attrB) { return 1 }
-      if (attrA > attrB) { return -1 }
-    } else {
-      if (attrA < attrB) { return -1 }
-      if (attrA > attrB) { return 1 }
-    }
-
-    return 0
-  })
-}
 
 controller()
 async function controller () {
@@ -89,7 +59,7 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 async function getIDs () {
   let idsStr = []
   let ids = await getURL('https://api.guildwars2.com/v2/commerce/listings')
-  bumpRequests('controller_listings')
+  requests = custom.bumpRequests('controller_listings',requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (tmp.length < 200) {
@@ -108,7 +78,7 @@ async function getListings (idsStr) {
   for (let i = 0; i < idsStr.length; i++) {
     // console.log(i,idsStr.length)
     let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr[i])
-    bumpRequests('controller_listings')
+    requests = custom.bumpRequests('controller_listings',requests)
     for (let j = 0; j < result.length; j++) {
       tmp.push(result[j])
     }
@@ -213,7 +183,7 @@ function processData (dataRaw, existingItems) {
       tmp.buy_price = dataRaw[j].buys[0].unit_price
     }
 
-    let profitArrayTmp = sorting(snipeItArray, 'sorting', false)
+    let profitArrayTmp = custom.sorting(snipeItArray, 'sorting', false)
 
     if (profitArrayTmp.length > 0) {
       delete profitArrayTmp[0].profit

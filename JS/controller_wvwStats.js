@@ -8,20 +8,6 @@ const dataJson = require('../data')
 
 let timer = { accounts: [] }
 let requests = { requests: { count: 0, times: {} } }
-function bumpRequests (type) {
-  requests.requests.count += 1
-
-  let time0 = new Date().toISOString()
-  time0 = time0.slice(0, 16) + ':00Z'
-  if (typeof requests.requests.times[time0] === 'undefined') {
-    requests.requests.times[time0] = { total: 0 }
-  }
-  if (typeof requests.requests.times[time0][type] === 'undefined') {
-    requests.requests.times[time0][type] = 0
-  }
-  requests.requests.times[time0].total += 1
-  requests.requests.times[time0][type] += 1
-}
 
 let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0))
 let oneWeekAgo = new Date().setDate(zeroed.getDate() - 7)
@@ -146,7 +132,7 @@ async function getWvwData (accounts, db) {
 
 async function getAccount (tmp, account) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/account?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  bumpRequests('controller_wvwStats')
+  requests = custom.bumpRequests('controller_wvwStats',requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -163,7 +149,7 @@ async function getAccount (tmp, account) {
 
 async function getAchievements (tmp, account) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/account/achievements?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  bumpRequests('controller_wvwStats')
+  requests = custom.bumpRequests('controller_wvwStats',requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -235,7 +221,7 @@ async function getAchievements (tmp, account) {
 
 async function getCharacters (tmp, account) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/characters?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  bumpRequests('controller_wvwStats')
+  requests = custom.bumpRequests('controller_wvwStats',requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
@@ -248,7 +234,7 @@ async function getCharacters (tmp, account) {
 
 async function getCharacter (tmp, account, character) {
   let dataRequest = await rp({ uri: 'https://api.guildwars2.com/v2/characters/' + character + '/core?access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  bumpRequests('controller_wvwStats')
+  requests = custom.bumpRequests('controller_wvwStats',requests)
   if (typeof dataRequest.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = dataRequest.text
