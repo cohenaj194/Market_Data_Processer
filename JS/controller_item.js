@@ -76,7 +76,7 @@ async function controller () {
   let updateArrayItemData = dataToDbArray (baseData, 25000)
   for (let i = 0; i < updateArrayItemData.arrays + 1; i++) {
     if (updateArrayItemData[i].length > 0) {
-      await db.collection('allInfo').bulkWrite(updateArrayItemData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err);console.log(JSON.stringify(updateArrayItemData[i])) })
+      await db.collection('allInfo').bulkWrite(updateArrayItemData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
   timer.finish = (Date.now() - startTimer) / 1000
