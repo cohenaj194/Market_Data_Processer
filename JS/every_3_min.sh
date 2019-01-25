@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # Kill previous scripts
-pkill -f "node getListings.js"
-wait 
-echo "Get: Prices"
-node getListings.js
+#pkill -f "node getListings.js"
+wait
+echo "Controller: Listings"
+node controller_listings.js
 wait
 pkill -f "node processingController.js"
 wait
