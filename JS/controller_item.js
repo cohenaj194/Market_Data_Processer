@@ -176,9 +176,16 @@ function processItemData (item) {
       itemData.upgrade2 = item.details.secondary_suffix_item_id - 0 || 0
     }
   }
+  itemData.binding = "None"
   if (typeof item.flags !== 'undefined') {
     for (let ii = 0; ii < item.flags.length; ii++) {
       itemData[item.flags[ii]] = true
+      if(item.flags[ii] ==="AccountBound"){
+        itemData.binding = "Account"
+      }
+      if(item.flags[ii] ==="SoulbindOnAcquire"){
+        itemData.binding = "Soul"
+      }
     }
   }
   if (typeof item.description !== 'undefined' && item.description.indexOf('Element:') !== -1) {
