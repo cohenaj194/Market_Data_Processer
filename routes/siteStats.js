@@ -8,7 +8,7 @@ module.exports = function (ctx) {
   const server = ctx.server
   const ga = ctx.ga
 
-  server.get('/gw2/v1/siteStats', (req, res, next) => {
+  server.get('/gw2/v1/siteStats', async(req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }, 'skins', 'id,details,flags,icon,name,rarity,restrictions,type')
 
@@ -20,6 +20,8 @@ module.exports = function (ctx) {
       .then(result => res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
+    let group = "/gw2/v1/siteStats"
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 }

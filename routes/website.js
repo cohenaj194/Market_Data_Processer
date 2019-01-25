@@ -54,6 +54,8 @@ module.exports = function (ctx) {
 
     let session = await custom.createUniqueSession(db, user, req)
     res.sendRaw(200, custom.beautifyJSON({ result: 'success', session: session }, 'min'), { 'Content-Type': 'application/json; charset=utf-8' })
+    let group = "/gw2/v1/website/login"
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -74,6 +76,8 @@ module.exports = function (ctx) {
     }
     let account = verification[0]
     res.sendRaw(200, custom.beautifyJSON({ result: 'success', account: account }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
+    let group = "/gw2/v1/website/account"
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -186,6 +190,8 @@ module.exports = function (ctx) {
       await custom.logToDB(db, 'monitoring', 'requests', 'POST /gw2/v1/website/account', 'success', requests, true, 100)
     }
 
+    let group = "/gw2/v1/website/account/"+ sorting
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -278,6 +284,8 @@ module.exports = function (ctx) {
       await db.collection('lists').bulkWrite(listsData, { ordered: false }).catch((err) => { console.log('error', 'settingdeletedArray: ' + err) })
     }
     res.sendRaw(200, custom.beautifyJSON(result, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
+    let group = "/gw2/v1/website/lists/"+ sorting
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 
@@ -298,6 +306,8 @@ module.exports = function (ctx) {
     }
 
     res.sendRaw(200, custom.beautifyJSON({ result: 'success', success: list[0] }, 'human'), { 'Content-Type': 'application/json; charset=utf-8' })
+    let group = "/gw2/v1/website/lists"
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group,{ requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 }
