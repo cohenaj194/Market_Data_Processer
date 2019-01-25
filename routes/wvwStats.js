@@ -65,6 +65,8 @@ module.exports = function (ctx) {
         res.send(500, 'Contact Silver')
       })
 
+    let group = '/gw2/v1/wvwStats'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 }

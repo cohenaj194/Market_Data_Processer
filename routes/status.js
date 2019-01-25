@@ -5,7 +5,7 @@ module.exports = function (ctx) {
   const server = ctx.server
 
   // Returns Name, ID and the img link
-  server.get('/gw2/v1/status', (req, res, next) => {
+  server.get('/gw2/v1/status', async (req, res, next) => {
     let beautify = req.query.beautify || 'human'
 
     db.collection('allInfo').find({ id: { $eq: -1 } }).project({ _id: 0 }).toArray()
@@ -14,6 +14,8 @@ module.exports = function (ctx) {
       })
       .catch(err => res.send(500, err))
 
+    let group = '/gw2/v1/status'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 }

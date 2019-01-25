@@ -8,7 +8,7 @@ module.exports = function (ctx) {
   const server = ctx.server
   const ga = ctx.ga
 
-  server.get('/gw2/v1/events', (req, res, next) => {
+  server.get('/gw2/v1/events', async (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     const beautify = req.query.beautify || 'human'
 
@@ -20,6 +20,8 @@ module.exports = function (ctx) {
       .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
       .catch(err => res.send(500, err))
 
+    let group = '/gw2/v1/events'
+    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
   })
 }

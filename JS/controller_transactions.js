@@ -112,7 +112,7 @@ async function processTransactions (account, type) {
 
   let temp = []
   let initial = await rp({ uri: 'https://api.guildwars2.com/v2/commerce/transactions/history/' + type + '?page_size=200&page=0&access_token=' + account.apiKey, resolveWithFullResponse: true }).catch((err) => { return JSON.parse(err.error) })
-  requests = custom.bumpRequests('controller_transactions',requests)
+  requests = custom.bumpRequests('controller_transactions', requests)
   if (typeof initial.text !== 'undefined') {
     tmp.error = true
     tmp.errorMsg = initial.text
@@ -132,7 +132,7 @@ async function processTransactions (account, type) {
 
   for (let j = start; j < initial.headers['x-page-total']; j++) {
     let page = await getURL('https://api.guildwars2.com/v2/commerce/transactions/history/' + type + '?page_size=200&page=' + j + '&access_token=' + account.apiKey)
-    requests = custom.bumpRequests('controller_transactions',requests)
+    requests = custom.bumpRequests('controller_transactions', requests)
     let counter = 0
     for (let k = 0; k < page.length; k++) {
       if (lastDate <= page[k].purchased) {
