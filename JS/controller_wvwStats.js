@@ -101,7 +101,7 @@ async function getWvwData (accounts, db) {
           age: tmp.age,
           characters: characters,
           lastUpdate: date,
-          nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate,dataJson.userTiers)
+          nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
         })
         wvwStatsRawTmp.push({
           id: date + '_' + tmp.id,
@@ -121,7 +121,7 @@ async function getWvwData (accounts, db) {
         active: 0,
         id: tmp.id,
         lastUpdate: date,
-        nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate,dataJson.userTiers)
+        nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
       })
     }
   }

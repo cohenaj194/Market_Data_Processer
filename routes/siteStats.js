@@ -26,7 +26,7 @@ module.exports = function (ctx) {
       .toArray()
       .catch(err => res.send(500, err))
 
-    res.sendRaw(200, custom.beautifyJSON({in:requestsIn,out:requestsOut}, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
+    res.sendRaw(200, custom.beautifyJSON({ in: requestsIn, out: requestsOut }, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 
     let group = '/gw2/v1/siteStats'
     await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)

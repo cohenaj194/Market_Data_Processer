@@ -19,14 +19,14 @@ async function controller () {
   const db = client.db(config.db.database)
   timer.connection = (Date.now() - startTimer) / 1000
 
-  let logs,processed
+  let logs, processed
   logs = await db.collection('monitoring').find({ time: { $gte: oneWeekAgo }, type: 'requests' }).toArray().catch((err) => { console.log('error', err) })
   processed = processLogs(logs)
-  await dbController(db, processed,"requestsToOfficialAPI")
+  await dbController(db, processed, 'requestsToOfficialAPI')
 
   logs = await db.collection('monitoring').find({ time: { $gte: oneWeekAgo }, type: 'requestsIn' }).toArray().catch((err) => { console.log('error', err) })
   processed = processLogs(logs)
-  await dbController(db, processed,"requestsIn")
+  await dbController(db, processed, 'requestsIn')
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, data.logDB, 'info', 'controller_monitoring', 'success', timer, true)
@@ -122,24 +122,24 @@ function dataToDbArray (data, limit) {
   return tmp
 }
 
-async function dbController (db, processed,collection) {
+async function dbController (db, processed, collection) {
   if (typeof processed !== 'undefined') {
     for (let i = 0; i < processed.arrays + 1; i++) {
       if (processed[i].length > 0) {
         await db.collection(collection).bulkWrite(processed[i], { ordered: false }).catch((err) => { console.log('error', 'settingCharacters: ' + err) })
       }
     }
-    timer["processed_"+collection]= (Date.now() - startTimer) / 1000
+    timer['processed_' + collection] = (Date.now() - startTimer) / 1000
   }
   // make hours visible
   await db.collection(collection).updateMany({ type: 'hour', date: { $lte: oneWeekAgo } }, { $set: { active: true } }).catch((err) => { console.log('error', 'settingCharacters: ' + err) })
   // make days visible
   await db.collection(collection).updateMany({ type: 'day', date: { $lte: eightWeekAgo } }, { $set: { active: true } }).catch((err) => { console.log('error', 'settingCharacters: ' + err) })
-  timer["madeVisible_"+collection] = (Date.now() - startTimer) / 1000
+  timer['madeVisible_' + collection] = (Date.now() - startTimer) / 1000
 
   // delete excess min
   await db.collection(collection).deleteMany({ type: 'min', date: { $lt: oneWeekAgo }, active: false }).catch((err) => { console.log('error', err) })
   // delete excess hours
   await db.collection(collection).deleteMany({ type: 'hour', date: { $lt: eightWeekAgo }, active: false }).catch((err) => { console.log('error', err) })
-  timer["deleted_"+collection] = (Date.now() - startTimer) / 1000
+  timer['deleted_' + collection] = (Date.now() - startTimer) / 1000
 }
