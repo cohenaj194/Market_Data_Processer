@@ -47,6 +47,7 @@ async function controller () {
 async function getWvwData (accounts, db) {
   let accountManagerTmp = []
   let wvwStatsRawTmp = []
+  let accountsTmp = []
 
   for (let i = 0; i < accounts.length; i++) {
     // flags it so other scripts dont pull it
@@ -114,6 +115,7 @@ async function getWvwData (accounts, db) {
           characterData: characters
         })
       }
+      accountsTmp.push(accounts[i])
     } else {
       accountManagerTmp.push({
         active: 0,
@@ -121,10 +123,10 @@ async function getWvwData (accounts, db) {
         lastUpdate: date,
         nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate)
       })
-      accounts = accounts.filter(item => item.id !== accounts[i].id)
     }
   }
 
+  accounts = accountsTmp
   let accountManager = dataToDbArray(accountManagerTmp, 25000)
   let wvwStatsRaw = dataToDbArray(wvwStatsRawTmp, 25000)
   return [accountManager, wvwStatsRaw, accounts]
