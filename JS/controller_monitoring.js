@@ -44,13 +44,13 @@ function processLogs (logs) {
       let day = date.slice(0, 10) + 'T00:00:00Z'
 
       if (typeof tmp[min] === 'undefined') {
-        tmp[min] = {counter:0}
+        tmp[min] = { counter: 0 }
       }
       if (typeof tmp[hour] === 'undefined') {
-        tmp[hour] = {counter:0}
+        tmp[hour] = { counter: 0 }
       }
       if (typeof tmp[day] === 'undefined') {
-        tmp[day] = {counter:0}
+        tmp[day] = { counter: 0 }
       }
 
       let keys = Object.keys(logs[i].requests.times[dates[j]])
