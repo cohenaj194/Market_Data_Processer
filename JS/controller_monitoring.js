@@ -44,13 +44,13 @@ function processLogs (logs) {
       let day = date.slice(0, 10) + 'T00:00:00Z'
 
       if (typeof tmp[min] === 'undefined') {
-        tmp[min] = {}
+        tmp[min] = {counter:0}
       }
       if (typeof tmp[hour] === 'undefined') {
-        tmp[hour] = {}
+        tmp[hour] = {counter:0}
       }
       if (typeof tmp[day] === 'undefined') {
-        tmp[day] = {}
+        tmp[day] = {counter:0}
       }
 
       let keys = Object.keys(logs[i].requests.times[dates[j]])
@@ -67,23 +67,25 @@ function processLogs (logs) {
         tmp[min][keys[k]] += logs[i].requests.times[dates[j]][keys[k]]
         tmp[hour][keys[k]] += logs[i].requests.times[dates[j]][keys[k]]
         tmp[day][keys[k]] += logs[i].requests.times[dates[j]][keys[k]]
+
+        tmp[min].counter += 1
+        tmp[hour].counter += 1
+        tmp[day].counter += 1
       }
     }
   }
   let allDates = Object.keys(tmp)
   let temp = []
   for (let i = 0; i < allDates.length; i++) {
-    let diviser = 1
+    let divider = tmp[allDates[i]].counter
     if (allDates[i].indexOf(':00Z') !== -1) {
       tmp[allDates[i]].type = 'min'
     }
     if (allDates[i].indexOf(':00:00Z') !== -1) {
       tmp[allDates[i]].type = 'hour'
-      diviser = 60
     }
     if (allDates[i].indexOf('T00:00:00Z') !== -1) {
       tmp[allDates[i]].type = 'day'
-      diviser = 60 * 24
     }
     tmp[allDates[i]].date = allDates[i]
     tmp[allDates[i]].id = tmp[allDates[i]].type + '_' + allDates[i]
@@ -95,7 +97,7 @@ function processLogs (logs) {
       if (keys[j] === 'date') { continue }
       if (keys[j] === 'type') { continue }
       if (keys[j] === 'active') { continue }
-      tmp[allDates[i]][keys[j]] = (tmp[allDates[i]][keys[j]] / diviser).toFixed(4) - 0
+      tmp[allDates[i]][keys[j]] = (tmp[allDates[i]][keys[j]] / divider).toFixed(4) - 0
     }
     temp.push(tmp[allDates[i]])
   }
@@ -138,8 +140,8 @@ async function dbController (db, processed, collection) {
   timer['madeVisible_' + collection] = (Date.now() - startTimer) / 1000
 
   // delete excess min
-  await db.collection(collection).deleteMany({ type: 'min', date: { $lt: oneWeekAgo }, active: false }).catch((err) => { console.log('error', err) })
+  await db.collection(collection).deleteMany({ type: 'min', date: { $lt: oneWeekAgo }, active: true }).catch((err) => { console.log('error', err) })
   // delete excess hours
-  await db.collection(collection).deleteMany({ type: 'hour', date: { $lt: eightWeekAgo }, active: false }).catch((err) => { console.log('error', err) })
+  await db.collection(collection).deleteMany({ type: 'hour', date: { $lt: eightWeekAgo }, active: true }).catch((err) => { console.log('error', err) })
   timer['deleted_' + collection] = (Date.now() - startTimer) / 1000
 }
