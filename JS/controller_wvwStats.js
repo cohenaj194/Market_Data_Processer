@@ -101,7 +101,7 @@ async function getWvwData (accounts, db) {
           age: tmp.age,
           characters: characters,
           lastUpdate: date,
-          nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate)
+          nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate,dataJson.userTiers)
         })
         wvwStatsRawTmp.push({
           id: date + '_' + tmp.id,
@@ -121,7 +121,7 @@ async function getWvwData (accounts, db) {
         active: 0,
         id: tmp.id,
         lastUpdate: date,
-        nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate)
+        nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate,dataJson.userTiers)
       })
     }
   }
@@ -307,28 +307,6 @@ async function dbController (db, accountsArray, wvwStatsArray, processedStats) {
     }
     timer.processedStats = (Date.now() - startTimer) / 1000
   }
-}
-
-function getNextUpdate (level, newAccount, old) {
-  let now = new Date()
-  let randomHour = 0
-  if (newAccount) { randomHour = Math.random() * 23 }
-  switch (level) {
-    case 1: now.setHours(now.getHours() + 12 + randomHour); break
-    case 2: now.setHours(now.getHours() + 6 + randomHour); break
-    case 3: now.setHours(now.getHours() + 1 + randomHour); break
-    default: now.setHours(now.getHours() + 12 + randomHour)
-  }
-  if (newAccount) {
-    // when first added it randomises the time it is called for teh future.
-    // First second run ignores the above levels
-    now.setMinutes(Math.floor(Math.random() * 59))
-  } else {
-    // minutes are preserved
-    now.setMinutes(new Date(old).getMinutes())
-  }
-
-  return now.toISOString()
 }
 
 async function processRawStats (db, accounts) {

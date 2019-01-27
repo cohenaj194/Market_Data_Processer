@@ -96,9 +96,9 @@ async function getTransacations (accounts, db, newAccount) {
     // deletes older non compacted data
     await deleteOlderData(db, accounts[i].id)
 
-    let updateSet = { '$set': { lastScrape: firstDate, lastUpdate: new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate) } }
+    let updateSet = { '$set': { lastScrape: firstDate, lastUpdate: new Date().toISOString(), nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers) } }
     if (newAccount) {
-      updateSet = { '$set': { lastScrape: firstDate, lastUpdate: new Date().toISOString(), nextUpdate: getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate), firstRun: 2, initialPages: { buy: buyData.initialPages - 0, sell: sellData.initialPages - 0 } } }
+      updateSet = { '$set': { lastScrape: firstDate, lastUpdate: new Date().toISOString(), nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers), firstRun: 2, initialPages: { buy: buyData.initialPages - 0, sell: sellData.initialPages - 0 } } }
     }
     // Sets teh vars for scraping, what time to go back to as well as what time to do the next scrape.
     // Also flags it as done first run
@@ -152,28 +152,6 @@ async function processTransactions (account, type) {
   }
   tmp.data = temp
   return tmp
-}
-
-function getNextUpdate (level, newAccount, old) {
-  let now = new Date()
-
-  switch (level) {
-    case 1: now.setHours(now.getHours() + 72); break
-    case 2: now.setHours(now.getHours() + 24); break
-    case 3: now.setHours(now.getHours() + 1); break
-    default: now.setHours(now.getHours() + 72)
-  }
-  if (newAccount) {
-    // when first added it randomises the time it is called for teh future
-    // First second run ignores the above levels
-    now.setHours(Math.floor(Math.random() * 23))
-    now.setMinutes(Math.floor(Math.random() * 59))
-  } else {
-    // minutes are preserved
-    now.setMinutes(new Date(old).getMinutes())
-  }
-
-  return now.toISOString()
 }
 
 function dataToDbArray (data, account, limit, main) {
