@@ -63,9 +63,12 @@ async function getWvwData (accounts, db) {
     }
 
     let tmp = {}
+    let characters = accounts[i].characters
+
+    // section that gets the data
     // get v2/account
     tmp = await getAccount(tmp, accounts[i])
-
+    // if the account has been used it proceeds here
     if (typeof tmp.age !== 'undefined' && tmp.age > accounts[i].age) {
       // get v2/account/achievements
       tmp = await getAchievements(tmp, accounts[i])
@@ -75,55 +78,73 @@ async function getWvwData (accounts, db) {
       for (let j = 0; j < tmp.characters.length; j++) {
         tmp = await getCharacter(tmp, accounts[i], tmp.characters[j])
       }
+    }
 
-      if (tmp.error) {
-        if (tmp.errorMsg === 'invalid key') {
-          await db.collection('wvwStatsManager')
-            .updateOne(
-              { id: accounts[i].id },
-              { $set: { active: 2 } },
-              { upsert: true }
-            )
-            .catch(async (err) => {
-              console.log(err)
-            })
-        }
-      } else {
-        let characters = accounts[i].characters
-        let characterKeys = Object.keys(tmp.characterDataAccount)
-        for (let j = 0; j < characterKeys.length; j++) {
-          characters[characterKeys[j]] = tmp.characterDataAccount[characterKeys[j]]
-        }
-
+    // handles errors first
+    if (tmp.error) {
+      if (typeof tmp.errorMsg !== 'undefined') {
         accountManagerTmp.push({
-          active: 0,
-          id: tmp.id,
-          age: tmp.age,
-          characters: characters,
-          lastUpdate: date,
-          nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
-        })
-        wvwStatsRawTmp.push({
-          id: date + '_' + tmp.id,
-          time: date,
-          character: tmp.id,
-          age: tmp.age,
-          world: tmp.world,
-          commander: tmp.commander,
-          wvw_rank: tmp.wvw_rank,
-          achievements: tmp.achievements,
-          characterData: characters
+          active: 2,
+          id: tmp.id
         })
       }
-      accountsTmp.push(accounts[i])
-    } else {
+      continue
+    }
+
+    // if the age is the same nothing happened and no stats pulled
+    // schedule next pull
+    if (tmp.age === accounts[i].age) {
       accountManagerTmp.push({
         active: 0,
         id: tmp.id,
         lastUpdate: date,
         nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
       })
+      continue
     }
+
+    // if no wvw stuff happened then update teh account age but not add more data
+    let lastData = { world: tmp.world, commander: tmp.commander, wvw_rank: tmp.wvw_rank, achievements: tmp.achievements }
+    if (compareLastData(accounts[i].lastData, lastData)) {
+      accountManagerTmp.push({
+        active: 0,
+        lastData: lastData,
+        id: tmp.id,
+        age: tmp.age,
+        characters: characters,
+        lastUpdate: date,
+        nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
+      })
+      continue
+    }
+
+    // these accounts have new data thus can be added to the processing queue
+    accountsTmp.push(accounts[i])
+    let characterKeys = Object.keys(tmp.characterDataAccount)
+    for (let j = 0; j < characterKeys.length; j++) {
+      characters[characterKeys[j]] = tmp.characterDataAccount[characterKeys[j]]
+    }
+
+    accountManagerTmp.push({
+      active: 0,
+      lastData: lastData,
+      id: tmp.id,
+      age: tmp.age,
+      characters: characters,
+      lastUpdate: date,
+      nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
+    })
+    wvwStatsRawTmp.push({
+      id: date + '_' + tmp.id,
+      time: date,
+      character: tmp.id,
+      age: tmp.age,
+      world: tmp.world,
+      commander: tmp.commander,
+      wvw_rank: tmp.wvw_rank,
+      achievements: tmp.achievements,
+      characterData: characters
+    })
   }
 
   accounts = accountsTmp
@@ -426,4 +447,32 @@ async function deleteOlderData (db, accounts) {
     let character = accounts[i].id
     await db.collection('wvwStatsRaw').deleteMany({ character: character, time: { $lt: oneWeekAgo } }).catch((err) => { console.log('error', err) })
   }
+}
+
+function compareLastData (oldData, newData) {
+  if (typeof oldData === 'undefined' || typeof newData === 'undefined') { return false }
+  // if they have equal values it returrns true.
+  let equality = true
+  let mainKeys = ['world', 'commander', 'wvw_rank']
+  let achievmentKeys = ['kills', 'yakDefend', 'yakCapture', 'campCapture', 'towerCapture', 'keepCapture', 'objectiveCapture', 'supplySpentRepair', 'campDefend', 'stoneMistDefend', 'keepDefend', 'objectiveDefend', 'towerDefend']
+
+  for (let i = 0; i < mainKeys.length; i++) {
+    if (typeof oldData[mainKeys[i]] !== 'undefined' && typeof newData[mainKeys[i]] !== 'undefined') {
+      if (oldData[mainKeys[i]] !== newData[mainKeys[i]]) {
+        equality = false
+        break
+      }
+    }
+  }
+  if (typeof oldData.achievements !== 'undefined' && typeof newData.achievements !== 'undefined') {
+    for (let i = 0; i < achievmentKeys.length; i++) {
+      if (typeof oldData.achievements[achievmentKeys[i]] !== 'undefined' && typeof newData.achievements[achievmentKeys[i]] !== 'undefined') {
+        if (oldData.achievements[achievmentKeys[i]] !== newData.achievements[achievmentKeys[i]]) {
+          equality = false
+          break
+        }
+      }
+    }
+  }
+  return equality
 }
