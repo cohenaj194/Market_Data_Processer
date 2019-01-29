@@ -20,11 +20,11 @@ async function controller () {
   timer.connection = (Date.now() - startTimer) / 1000
 
   let logs, processed
-  logs = await db.collection('monitoring').find({ time: { $gte: oneWeekAgo }, type: 'requests' }).toArray().catch((err) => { console.log('error', err) })
+  logs = await db.collection('monitoring').find({  type: 'requests' }).toArray().catch((err) => { console.log('error', err) })
   processed = processLogs(logs)
   await dbController(db, processed, 'requestsToOfficialAPI')
 
-  logs = await db.collection('monitoring').find({ time: { $gte: oneWeekAgo }, type: 'requestsIn' }).toArray().catch((err) => { console.log('error', err) })
+  logs = await db.collection('monitoring').find({ type: 'requestsIn' }).toArray().catch((err) => { console.log('error', err) })
   processed = processLogs(logs)
   await dbController(db, processed, 'requestsIn')
 
@@ -44,13 +44,13 @@ function processLogs (logs) {
       let day = date.slice(0, 10) + 'T00:00:00Z'
 
       if (typeof tmp[min] === 'undefined') {
-        tmp[min] = { counter: 0 }
+        tmp[min] = {}
       }
       if (typeof tmp[hour] === 'undefined') {
-        tmp[hour] = { counter: 0 }
+        tmp[hour] = {}
       }
       if (typeof tmp[day] === 'undefined') {
-        tmp[day] = { counter: 0 }
+        tmp[day] = {}
       }
 
       let keys = Object.keys(logs[i].requests.times[dates[j]])
@@ -67,25 +67,23 @@ function processLogs (logs) {
         tmp[min][keys[k]] += logs[i].requests.times[dates[j]][keys[k]]
         tmp[hour][keys[k]] += logs[i].requests.times[dates[j]][keys[k]]
         tmp[day][keys[k]] += logs[i].requests.times[dates[j]][keys[k]]
-
-        tmp[min].counter += 1
-        tmp[hour].counter += 1
-        tmp[day].counter += 1
       }
     }
   }
   let allDates = Object.keys(tmp)
   let temp = []
   for (let i = 0; i < allDates.length; i++) {
-    let divider = tmp[allDates[i]].counter
+    let divider = 1
     if (allDates[i].indexOf(':00Z') !== -1) {
       tmp[allDates[i]].type = 'min'
     }
     if (allDates[i].indexOf(':00:00Z') !== -1) {
       tmp[allDates[i]].type = 'hour'
+      divider = 60
     }
     if (allDates[i].indexOf('T00:00:00Z') !== -1) {
       tmp[allDates[i]].type = 'day'
+      divider = 60 * 24
     }
     tmp[allDates[i]].date = allDates[i]
     tmp[allDates[i]].id = tmp[allDates[i]].type + '_' + allDates[i]
@@ -97,7 +95,7 @@ function processLogs (logs) {
       if (keys[j] === 'date') { continue }
       if (keys[j] === 'type') { continue }
       if (keys[j] === 'active') { continue }
-      tmp[allDates[i]][keys[j]] = (tmp[allDates[i]][keys[j]] / divider).toFixed(4) - 0
+      tmp[allDates[i]][keys[j]] = (tmp[allDates[i]][keys[j]] / divider)//.toFixed(4) - 0
     }
     temp.push(tmp[allDates[i]])
   }
