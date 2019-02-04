@@ -22,7 +22,7 @@ async function controller () {
   timer.updating = existingItemsRaw.length
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
-      existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
+    existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
   }
 
   if (currentMin === 0) {
@@ -34,7 +34,7 @@ async function controller () {
   client.close()
 }
 
-async function processItems(db,existingItems){
+async function processItems (db, existingItems) {
   let twoDaysAgo = new Date()
   twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
   twoDaysAgo.setUTCHours(0, 0, 0, 0)
@@ -54,13 +54,13 @@ async function processItems(db,existingItems){
 
   for (let i = 0; i < tmp.arrays + 1; i++) {
     if (tmp[i].length > 0) {
-      let promises = tmp[i].map((id) => processItemsSub(db,existingItems, id));
+      let promises = tmp[i].map((id) => processItemsSub(db, existingItems, id))
       await Promise.all(promises)
     }
   }
 }
 
-async function processItemsSub(db,existingItems, itemID) {
+async function processItemsSub (db, existingItems, itemID) {
   itemID = itemID - 0
   let itemData = await db.collection('marketDataOfficial').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
   // itemData[0] is the most up to date version
@@ -74,12 +74,12 @@ async function processItemsSub(db,existingItems, itemID) {
 
   for (let j = 0; j < itemData.length; j++) {
     let data = processRawDataForAllData(itemData[j], existingItems)
-    if (j === 0) {allData = data.allData}
+    if (j === 0) { allData = data.allData }
     let marketData = data.marketData
-    await db.collection('_marketData').updateOne({ id: marketData.id }, { $set: marketData }, { upsert: true }).catch(async (err) => {await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err);return 'err'})
+    await db.collection('_marketData').updateOne({ id: marketData.id }, { $set: marketData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
   }
 
-  //console.log(currentMin)
+  // console.log(currentMin)
 
   // compression
   let marketData = await db.collection('_marketData').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
@@ -94,23 +94,21 @@ async function processItemsSub(db,existingItems, itemID) {
 
   let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
-  //smallStats
+  // smallStats
   allData = createSmallStats(allData, marketData)
 
-  //createOverallStats
+  // createOverallStats
   allData = createOverallStats(allData, marketDataArchive)
 
-  //createTotalStats
-
+  // createTotalStats
 
   // add allData to db
-  await db.collection('_allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => {await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err);return 'err'})
+  await db.collection('_allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
 
   // deletion
   // cleanup
-  await cleanupCollection(db, "_marketData", itemID, twoDaysAgo)
-  await cleanupCollection(db, "marketDataOfficial", itemID, itemData[0].iso)
-
+  await cleanupCollection(db, '_marketData', itemID, twoDaysAgo)
+  await cleanupCollection(db, 'marketDataOfficial', itemID, itemData[0].iso)
 }
 
 function processRawDataForAllData (dataRaw, existingItems) {
@@ -161,16 +159,16 @@ function processRawDataForAllData (dataRaw, existingItems) {
   }
 
   snipeItTmpArray = snipeItTmpArray.filter(
-    (listing)=>{
+    (listing) => {
       let result = true
       result = result && typeof ownData[0] !== 'undefined'
       result = result && listing.buyMax <= ownData[0].month_sell_max
       result = result && listing.buyMax < ownData[0].month_sell_avg * 2
       result = result && listing.buyMax < ownData[0].week_sell_avg * 3
-      //result = result && listing.profit > 0
-      return  result
-      }
-    )
+      // result = result && listing.profit > 0
+      return result
+    }
+  )
 
   snipeItTmpArray = custom.sorting(snipeItTmpArray, 'sorting', false)
 
@@ -178,7 +176,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
     delete snipeItTmpArray[0].profit
     delete snipeItTmpArray[0].sorting
     tmp.snipeIt = snipeItTmpArray[0]
-  }else{
+  } else {
     tmp.snipeIt = {}
   }
 
@@ -194,12 +192,12 @@ function processRawDataForAllData (dataRaw, existingItems) {
     tmp.buy_price = dataRaw.buys[0].unit_price
   }
 
-  return {allData: tmp, marketData:processMarketData(tmp)}
+  return { allData: tmp, marketData: processMarketData(tmp) }
 }
 
 function processMarketData (tmp) {
   let marketDataTmp = {}
-  marketDataTmp.id = tmp.lastUpdate + "_" + tmp.id
+  marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
   marketDataTmp.iso = tmp.lastUpdate
   marketDataTmp.itemID = tmp.id
   marketDataTmp.deleteDate = Date.parse(tmp.lastUpdate)
@@ -213,7 +211,7 @@ function processMarketData (tmp) {
   return marketDataTmp
 }
 
-function compressItem(marketData) {
+function compressItem (marketData) {
   let dayTmp = {}
   for (let i = 0; i < marketData.length; i++) {
     let itemDate = marketData[i].lastUpdate
@@ -221,9 +219,9 @@ function compressItem(marketData) {
     itemDate.setUTCHours(0, 0, 0, 0)
     itemDate = itemDate.toISOString()
 
-    if (typeof dayTmp[itemDate] === "undefined") {
+    if (typeof dayTmp[itemDate] === 'undefined') {
       dayTmp[itemDate] = {}
-      dayTmp[itemDate].id = itemDate +"_"+ marketData[i].itemID
+      dayTmp[itemDate].id = itemDate + '_' + marketData[i].itemID
       dayTmp[itemDate].itemID = marketData[i].itemID
       dayTmp[itemDate].date = itemDate
       dayTmp[itemDate].count = 1
@@ -266,7 +264,7 @@ function compressItem(marketData) {
     dayTmp[itemDate].sell_quantity_min = returnMin(dayTmp[itemDate].sell_quantity_min, marketData[i].sell_quantity)
     dayTmp[itemDate].sell_price_min = returnMin(dayTmp[itemDate].sell_price_min, marketData[i].sell_price)
 
-    if(typeof marketData[i - 1] !== "undefined"){
+    if (typeof marketData[i - 1] !== 'undefined') {
       if (marketData[i].sell_quantity < marketData[i - 1].sell_quantity) {
         temp.sold = marketData[i - 1].sell_quantity - marketData[i].sell_quantity
       }
@@ -283,7 +281,7 @@ function compressItem(marketData) {
 
   let tmp = []
   let keys = Object.keys(dayTmp)
-  for(let i=0;i<keys.length;i++){
+  for (let i = 0; i < keys.length; i++) {
     tmp.push(dayTmp[keys[i]])
   }
   return tmp
@@ -325,11 +323,11 @@ function dataToDbArray (data, limit) {
   return tmp
 }
 
-async function cleanupCollection(db,collection, id, date){
+async function cleanupCollection (db, collection, id, date) {
   await db.collection(collection).deleteMany({ itemID: id, iso: { $lt: date } }).catch((err) => { console.log('error', err) })
 }
 
-function createSmallStats(allData,marketData) {
+function createSmallStats (allData, marketData) {
   let oneDayAgo = new Date()
   oneDayAgo.setDate(oneDayAgo.getDate() - 1)
   oneDayAgo = Date.parse(oneDayAgo.toISOString())
@@ -386,16 +384,15 @@ function createSmallStats(allData,marketData) {
   delete allData.day_buy_quantity
   delete allData.day_sell_quantity
 
-
   return allData
 }
 
 function createOverallStats (allData, data) {
   let currentDate = new Date()
 
-  //let oneDayAgo = new Date()
-  //oneDayAgo.setDate(currentDate.getDate() - 1)
-  //oneDayAgo = oneDayAgo.toISOString()
+  // let oneDayAgo = new Date()
+  // oneDayAgo.setDate(currentDate.getDate() - 1)
+  // oneDayAgo = oneDayAgo.toISOString()
 
   let oneWeekAgo = new Date()
   oneWeekAgo.setDate(currentDate.getDate() - 7)
@@ -408,7 +405,6 @@ function createOverallStats (allData, data) {
   let oneYearAgo = new Date()
   oneYearAgo.setFullYear(currentDate.getFullYear() - 1)
   oneYearAgo = oneYearAgo.toISOString()
-
 
   allData.week_buy = []
   allData.week_sell = []

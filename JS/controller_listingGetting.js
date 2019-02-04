@@ -29,7 +29,7 @@ async function controller () {
   let marketOfficialRaw = await getListings(idsStr)
   timer.getMarketDataRaw = (Date.now() - startTimer) / 1000
 
-  let marketOfficial = dataToDbArray (marketOfficialRaw, 25000)
+  let marketOfficial = dataToDbArray(marketOfficialRaw, 25000)
   timer.getMarketData = (Date.now() - startTimer) / 1000
 
   for (let i = 0; i < marketOfficial.arrays + 1; i++) {
@@ -40,9 +40,9 @@ async function controller () {
   timer.getMarketDataDB = (Date.now() - startTimer) / 1000
 
   // alldata items
-  let allDataRaw = processMarketData (marketOfficialRaw)
+  let allDataRaw = processMarketData(marketOfficialRaw)
   timer.allDataRaw = (Date.now() - startTimer) / 1000
-  let allData = dataToDbArray (allDataRaw, 25000)
+  let allData = dataToDbArray(allDataRaw, 25000)
   timer.allData = (Date.now() - startTimer) / 1000
 
   for (let i = 0; i < allData.arrays + 1; i++) {
@@ -51,8 +51,6 @@ async function controller () {
     }
   }
   timer.allDataDB = (Date.now() - startTimer) / 1000
-
-
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_getListings', 'success', timer, true)
@@ -71,7 +69,7 @@ async function getIDs () {
   let ids = await getURL('https://api.guildwars2.com/v2/commerce/listings')
   requests = custom.bumpRequests('controller_getListings', requests)
   let tmp = []
-  //for (let i = 0; i < 10; i++) {
+  // for (let i = 0; i < 10; i++) {
   for (let i = 0; i < ids.length; i++) {
     if (tmp.length < 200) {
       tmp.push(ids[i])
@@ -87,14 +85,14 @@ async function getIDs () {
 async function getListings (idsStr) {
   let marketOfficialRaw = []
   for (let i = 0; i < idsStr.length; i++) {
-    //console.log(i,idsStr.length)
+    // console.log(i,idsStr.length)
     let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr[i])
     let iso = new Date().toISOString()
     requests = custom.bumpRequests('controller_getListings', requests)
     for (let j = 0; j < result.length; j++) {
       result[j].itemID = result[j].id
       result[j].iso = iso
-      result[j].id =  iso + "_" +result[j].itemID
+      result[j].id = iso + '_' + result[j].itemID
       marketOfficialRaw.push(result[j])
     }
   }
@@ -103,8 +101,8 @@ async function getListings (idsStr) {
 
 function processMarketData (dataRaw) {
   let marketData = []
-  for(let i=0;i<dataRaw.length;i++){
-    //console.log(1,dataRaw.length)
+  for (let i = 0; i < dataRaw.length; i++) {
+    // console.log(1,dataRaw.length)
     let buyPrice = 0
     let buyQuantity = 0
     let buyListings = 0
@@ -112,21 +110,21 @@ function processMarketData (dataRaw) {
     let sellQuantity = 0
     let sellListings = 0
 
-    for(let j=0;j<dataRaw[i].buys.length;j++){
-      if(j===0){buyPrice = dataRaw[i].buys[j].unit_price}
+    for (let j = 0; j < dataRaw[i].buys.length; j++) {
+      if (j === 0) { buyPrice = dataRaw[i].buys[j].unit_price }
       buyQuantity += dataRaw[i].buys[j].quantity
       buyListings += dataRaw[i].buys[j].listings
     }
 
-    for(let j=0;j<dataRaw[i].sells.length;j++){
-      if(j===0){sellPrice = dataRaw[i].sells[j].unit_price}
+    for (let j = 0; j < dataRaw[i].sells.length; j++) {
+      if (j === 0) { sellPrice = dataRaw[i].sells[j].unit_price }
       sellQuantity += dataRaw[i].sells[j].quantity
       sellListings += dataRaw[i].sells[j].listings
     }
 
     let marketDataTmp = {}
     marketDataTmp.id = dataRaw[i].itemID
-    //marketDataTmp.deleteDate = Date.parse(dataRaw[i].iso)
+    // marketDataTmp.deleteDate = Date.parse(dataRaw[i].iso)
     marketDataTmp.lastUpdate = dataRaw[i].iso
 
     marketDataTmp.buy_price = buyPrice

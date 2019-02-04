@@ -20,7 +20,7 @@ async function controller () {
   timer.connection = (Date.now() - startTimer) / 1000
 
   let logs, processed
-  logs = await db.collection('monitoring').find({  type: 'requests' }).toArray().catch((err) => { console.log('error', err) })
+  logs = await db.collection('monitoring').find({ type: 'requests' }).toArray().catch((err) => { console.log('error', err) })
   processed = processLogs(logs)
   await dbController(db, processed, 'requestsToOfficialAPI')
 
@@ -95,7 +95,7 @@ function processLogs (logs) {
       if (keys[j] === 'date') { continue }
       if (keys[j] === 'type') { continue }
       if (keys[j] === 'active') { continue }
-      tmp[allDates[i]][keys[j]] = (tmp[allDates[i]][keys[j]] / divider)//.toFixed(4) - 0
+      tmp[allDates[i]][keys[j]] = (tmp[allDates[i]][keys[j]] / divider)// .toFixed(4) - 0
     }
     temp.push(tmp[allDates[i]])
   }

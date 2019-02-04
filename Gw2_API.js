@@ -98,10 +98,10 @@ server.listen(config.port, async () => {
   db.collection('_marketData').createIndex({ 'itemID': 1 })
   db.collection('_marketDataArchive').createIndex({ 'itemID': 1 })
 
-  //_marketData
+  // _marketData
   // _marketDataArchive
-  //itemID
-//marketDataOfficial
+  // itemID
+  // marketDataOfficial
   console.log(
     'info: %s v%s ready to accept connections on port %s in %s environment.',
     server.name,
