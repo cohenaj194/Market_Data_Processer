@@ -94,9 +94,8 @@ server.listen(config.port, async () => {
   db.collection('marketDataOfficial').createIndex({ 'id': 1 })
   db.collection('marketDataOfficial').createIndex({ 'itemID': 1 })
 
-  db.collection('_allInfo').createIndex({ 'id': 1 })
   db.collection('_marketData').createIndex({ 'itemID': 1 })
-  db.collection('_marketDataArchive').createIndex({ 'itemID': 1 })
+  db.collection('marketDataArchive').createIndex({ 'itemID': 1 })
 
   // _marketData
   // _marketDataArchive

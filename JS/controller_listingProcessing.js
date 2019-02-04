@@ -88,11 +88,11 @@ async function processItemsSub (db, existingItems, itemID) {
 
   for (let i = 0; i < compressedDataDB.arrays + 1; i++) {
     if (compressedDataDB[i].length > 0) {
-      await db.collection('_marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+      await db.collection('marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
 
-  let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
+  let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
   // smallStats
   allData = createSmallStats(allData, marketData)
@@ -103,7 +103,7 @@ async function processItemsSub (db, existingItems, itemID) {
   // createTotalStats
 
   // add allData to db
-  await db.collection('_allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
+  await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
 
   // deletion
   // cleanup
