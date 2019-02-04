@@ -6,7 +6,7 @@ const custom = require('silveress_custom')
 const dataJson = require('../data')
 
 let timer = {}
-let currentMin = new Date().getMinutes()
+// let currentMin = new Date().getMinutes()
 let twoDaysAgo = new Date()
 twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
 twoDaysAgo.setUTCHours(0, 0, 0, 0)
@@ -25,9 +25,9 @@ async function controller () {
     existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
   }
 
-  if (currentMin === 0) {
-    await processItems(db, existingItems)
-  }
+  // if (currentMin === 0) {
+  await processItems(db, existingItems)
+  // }
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
@@ -108,7 +108,9 @@ async function processItemsSub (db, existingItems, itemID) {
   // deletion
   // cleanup
   await cleanupCollection(db, '_marketData', itemID, twoDaysAgo)
-  await cleanupCollection(db, 'marketDataOfficial', itemID, itemData[0].iso)
+  if (itemData.length !== 0) {
+    await cleanupCollection(db, 'marketDataOfficial', itemID, itemData[0].iso)
+  }
 }
 
 function processRawDataForAllData (dataRaw, existingItems) {

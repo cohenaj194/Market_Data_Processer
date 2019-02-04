@@ -39,6 +39,7 @@ async function controller () {
   }
   timer.getMarketDataDB = (Date.now() - startTimer) / 1000
 
+  /*
   // alldata items
   let allDataRaw = processMarketData(marketOfficialRaw)
   timer.allDataRaw = (Date.now() - startTimer) / 1000
@@ -51,6 +52,7 @@ async function controller () {
     }
   }
   timer.allDataDB = (Date.now() - startTimer) / 1000
+  */
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_getListings', 'success', timer, true)
@@ -99,6 +101,7 @@ async function getListings (idsStr) {
   return marketOfficialRaw
 }
 
+/*
 function processMarketData (dataRaw) {
   let marketData = []
   for (let i = 0; i < dataRaw.length; i++) {
@@ -139,6 +142,7 @@ function processMarketData (dataRaw) {
   }
   return marketData
 }
+*/
 
 function dataToDbArray (data, limit) {
   let tmp = { arrays: 0, 0: [] }

@@ -11,5 +11,5 @@ node controller_wvwStats.js
 
 #pkill -f "node controller_listingProcessing.js"
 #wait
-echo "Controller: Listings - Process"
-node controller_listingProcessing.js
+#echo "Controller: Listings - Process"
+#node controller_listingProcessing.js
