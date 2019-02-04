@@ -49,6 +49,7 @@ server.listen(config.port, async () => {
   db.collection('allInfo').createIndex({ 'lastStatsUpdate': 1 })
   db.collection('allInfo').createIndex({ 'lastUpdate': 1 })
   db.collection('allInfo').createIndex({ 'name': 1 })
+  db.collection('allInfo').createIndex({ 'marketable': 1 })
   db.collection('baseInfo2').createIndex({ 'id': 1 })
   db.collection('baseInfo2').createIndex({ 'data.ISO': 1 })
   db.collection('recipes').createIndex({ 'id': 1 })
@@ -90,6 +91,17 @@ server.listen(config.port, async () => {
 
   db.collection('monitoring').createIndex({ 'time': 1, 'type': 1 })
 
+  db.collection('marketDataOfficial').createIndex({ 'id': 1 })
+  db.collection('marketDataOfficial').createIndex({ 'itemID': 1 })
+
+  db.collection('_allInfo').createIndex({ 'id': 1 })
+  db.collection('_marketData').createIndex({ 'itemID': 1 })
+  db.collection('_marketDataArchive').createIndex({ 'itemID': 1 })
+
+  //_marketData
+  // _marketDataArchive
+  //itemID
+//marketDataOfficial
   console.log(
     'info: %s v%s ready to accept connections on port %s in %s environment.',
     server.name,
