@@ -51,17 +51,16 @@ async function getWvwData (accounts, db) {
 
   for (let i = 0; i < accounts.length; i++) {
     // flags it so other scripts dont pull it
-    await db.collection('wvwStatsManager').updateOne({ id: accounts[i].id }, { $set: { active: -1 } }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_wvwStats', err); return 'err' })
+    let newAccount = false
+    if (accounts[i].age === 0) {
+      newAccount = true
+    }
+    await db.collection('wvwStatsManager').updateOne({ id: accounts[i].id }, { $set: { nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers) } }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_wvwStats', err); return 'err' })
   }
 
   for (let i = 0; i < accounts.length; i++) {
     timer.accounts.push(accounts[i].id)
     let date = new Date().toISOString()
-    let newAccount = false
-    if (accounts[i].age === 0) {
-      newAccount = true
-    }
-
     let tmp = {}
     let characters = accounts[i].characters
 
@@ -97,8 +96,7 @@ async function getWvwData (accounts, db) {
       accountManagerTmp.push({
         active: 0,
         id: tmp.id,
-        lastUpdate: date,
-        nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
+        lastUpdate: date
       })
       continue
     }
@@ -112,8 +110,7 @@ async function getWvwData (accounts, db) {
         id: tmp.id,
         age: tmp.age,
         characters: characters,
-        lastUpdate: date,
-        nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
+        lastUpdate: date
       })
       continue
     }
@@ -131,8 +128,7 @@ async function getWvwData (accounts, db) {
       id: tmp.id,
       age: tmp.age,
       characters: characters,
-      lastUpdate: date,
-      nextUpdate: custom.getNextUpdate(accounts[i].accountLevel, newAccount, accounts[i].nextUpdate, dataJson.userTiers)
+      lastUpdate: date
     })
     wvwStatsRawTmp.push({
       id: date + '_' + tmp.id,
