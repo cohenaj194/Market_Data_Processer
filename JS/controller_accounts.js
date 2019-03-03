@@ -134,7 +134,7 @@ async function setAccountsLevel (db) {
 
     for (let j = 0; j < gameIDs.length; j++) {
       if (typeof allTransactionAccounts[gameIDs[j]] !== 'undefined') {
-        if (userAccount.accountLevel === allTransactionAccounts[gameIDs[j]]._accountLevel) {
+        if (userAccount.accountLevel <= allTransactionAccounts[gameIDs[j]]._accountLevel) {
           continue
         }
 
