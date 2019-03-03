@@ -39,7 +39,7 @@ module.exports = function (ctx) {
     twelveMonths = new Date(twelveMonths).toISOString()
 
     let find
-    if (account.accountLevel === 3) {
+    if (account.accountLevel >= 3) {
       find = { character: accountID }
     }
     if (account.accountLevel === 2) {
