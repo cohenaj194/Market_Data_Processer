@@ -65,9 +65,7 @@ async function processItems (db, existingItems) {
 async function processItemsSub (db, existingItems, itemID) {
   // compression
   let marketData = await db.collection('_marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
-  //console.log("Pull Data after")
   let compressedData = compressItem(marketData)
-  console.log(compressedData)
   let compressedDataDB = dataToDbArray(compressedData, 25000)
 
   // need to pop these in teh db so I can pull them out later
@@ -76,15 +74,15 @@ async function processItemsSub (db, existingItems, itemID) {
       await db.collection('_marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
+
+  let allData = { id: itemID }
+
+  // smallStats
+  allData = createSmallStats(allData, marketData)
+  console.log(allData)
+
   /*
-
     let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
-
-    let allData = { id: itemID }
-
-    // smallStats
-    allData = createSmallStats(allData, marketData)
-
     // createOverallStats
     allData = createOverallStats(allData, marketDataArchive)
 
@@ -469,25 +467,25 @@ function createSmallStats (allData, marketData) {
     }
   }
 
-  allData.day_buy_min = Math.min(...allData.day_buy)
-  allData.day_buy_max = Math.max(...allData.day_buy)
-  allData.day_buy_avg = arrayAvg(allData.day_buy)
-  allData.day_buy_stdev = getSD(allData.day_buy, allData.day_buy_avg)
+  allData.day_buy_min = Math.round(Math.min(...allData.day_buy))
+  allData.day_buy_max = Math.round(Math.max(...allData.day_buy))
+  allData.day_buy_avg = Math.round(arrayAvg(allData.day_buy))
+  allData.day_buy_stdev = Math.round(getSD(allData.day_buy, allData.day_buy_avg))
 
-  allData.day_sell_min = Math.min(...allData.day_sell)
-  allData.day_sell_max = Math.max(...allData.day_sell)
-  allData.day_sell_avg = arrayAvg(allData.day_sell)
-  allData.day_sell_stdev = getSD(allData.day_sell, allData.day_sell_avg)
+  allData.day_sell_min = Math.round(Math.min(...allData.day_sell))
+  allData.day_sell_max = Math.round(Math.max(...allData.day_sell))
+  allData.day_sell_avg = Math.round(arrayAvg(allData.day_sell))
+  allData.day_sell_stdev = Math.round(getSD(allData.day_sell, allData.day_sell_avg))
 
-  allData.day_buy_quantity_min = Math.min(...allData.day_buy_quantity)
-  allData.day_buy_quantity_max = Math.max(...allData.day_buy_quantity)
-  allData.day_buy_quantity_avg = arrayAvg(allData.day_buy_quantity)
-  allData.day_buy_quantity_stdev = getSD(allData.day_buy_quantity, allData.day_buy_quantity_avg)
+  allData.day_buy_quantity_min = Math.round(Math.min(...allData.day_buy_quantity))
+  allData.day_buy_quantity_max = Math.round(Math.max(...allData.day_buy_quantity))
+  allData.day_buy_quantity_avg = Math.round(arrayAvg(allData.day_buy_quantity))
+  allData.day_buy_quantity_stdev = Math.round(getSD(allData.day_buy_quantity, allData.day_buy_quantity_avg))
 
-  allData.day_sell_quantity_min = Math.min(...allData.day_sell_quantity)
-  allData.day_sell_quantity_max = Math.max(...allData.day_sell_quantity)
-  allData.day_sell_quantity_avg = arrayAvg(allData.day_sell_quantity)
-  allData.day_sell_quantity_stdev = getSD(allData.day_sell_quantity, allData.day_sell_quantity_avg)
+  allData.day_sell_quantity_min = Math.round(Math.min(...allData.day_sell_quantity))
+  allData.day_sell_quantity_max = Math.round(Math.max(...allData.day_sell_quantity))
+  allData.day_sell_quantity_avg = Math.round(arrayAvg(allData.day_sell_quantity))
+  allData.day_sell_quantity_stdev = Math.round(getSD(allData.day_sell_quantity, allData.day_sell_quantity_avg))
 
   delete allData.day_buy
   delete allData.day_sell
