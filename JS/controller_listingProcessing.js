@@ -43,14 +43,16 @@ async function processItems (db, existingItems) {
   let quantity = 10
 
   let tmp = { arrays: 0, 0: [] }
-  for (let i = 0; i < ids.length; i++) {
+  //for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < ids.length/60; i++) {
     if (tmp[tmp.arrays].length < quantity) {
-      tmp[tmp.arrays].push(ids[i])
+      tmp[tmp.arrays].push(ids[i]-0)
     } else {
       tmp.arrays += 1
       tmp[tmp.arrays] = [ids[i]]
     }
   }
+  tmp = { arrays: 0, 0: [19721] }
 
   for (let i = 0; i < tmp.arrays + 1; i++) {
     if (tmp[i].length > 0) {
@@ -61,56 +63,43 @@ async function processItems (db, existingItems) {
 }
 
 async function processItemsSub (db, existingItems, itemID) {
-  itemID = itemID - 0
-  let itemData = await db.collection('marketDataOfficial').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
-  // itemData[0] is the most up to date version
-  // do normal processes off itemData[0]
-
-  // Process raw data
-  let allData
-  if (itemData.length === 0) {
-    allData = { id: itemID }
-  }
-
-  for (let j = 0; j < itemData.length; j++) {
-    let data = processRawDataForAllData(itemData[j], existingItems)
-    if (j === 0) { allData = data.allData }
-    let marketData = data.marketData
-    await db.collection('_marketData').updateOne({ id: marketData.id }, { $set: marketData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
-  }
-
-  // console.log(currentMin)
-
   // compression
-  let marketData = await db.collection('_marketData').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
+  let marketData = await db.collection('_marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+  //console.log("Pull Data after")
   let compressedData = compressItem(marketData)
+  console.log(compressedData)
   let compressedDataDB = dataToDbArray(compressedData, 25000)
 
+  // need to pop these in teh db so I can pull them out later
   for (let i = 0; i < compressedDataDB.arrays + 1; i++) {
     if (compressedDataDB[i].length > 0) {
-      await db.collection('marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+      await db.collection('_marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
+  /*
 
-  let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
+    let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
-  // smallStats
-  allData = createSmallStats(allData, marketData)
+    let allData = { id: itemID }
 
-  // createOverallStats
-  allData = createOverallStats(allData, marketDataArchive)
+    // smallStats
+    allData = createSmallStats(allData, marketData)
 
-  // createTotalStats
+    // createOverallStats
+    allData = createOverallStats(allData, marketDataArchive)
 
-  // add allData to db
-  await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
+    // createTotalStats
 
-  // deletion
-  // cleanup
-  await cleanupCollection(db, '_marketData', itemID, twoDaysAgo)
-  if (itemData.length !== 0) {
-    await cleanupCollection(db, 'marketDataOfficial', itemID, itemData[0].iso)
-  }
+    // add allData to db
+    await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
+
+    // deletion
+    // cleanup
+    await cleanupCollection(db, '_marketData', itemID, twoDaysAgo)
+    //if (itemData.length !== 0) {
+    await cleanupCollection(db, '_marketDataOfficial', itemID, itemData[0].iso)
+   //}
+    //*/
 }
 
 function processRawDataForAllData (dataRaw, existingItems) {
@@ -213,7 +202,34 @@ function processMarketData (tmp) {
   return marketDataTmp
 }
 
-function compressItem (marketData) {
+function compressItem (marketDataRaw) {
+  let marketData = []
+  for (let i = 1; i < marketDataRaw.length; i++) {
+    //console.log("subprocess: ", i,marketDataRaw.length)
+    if((new Date(marketDataRaw[i].lastUpdate).getTime() - new Date(marketDataRaw[i-1].lastUpdate).getTime()) >= 180000){
+      marketData.push(marketDataRaw[i])
+    }else{
+      let keys  = Object.keys(marketDataRaw[i])
+      //console.log(keys)
+      for(let j=0;j<keys.length;j++){
+        if(
+          keys[j] === "_id"
+          || keys[j] === "id"
+          || keys[j] === "iso"
+          || keys[j] === "deleteDate"
+          || keys[j] === "lastUpdate"
+        ){continue}
+        if(marketDataRaw[i][keys[j]] !== marketDataRaw[i-1][keys[j]]){
+          marketData.push(marketDataRaw[i])
+          break
+        }
+      }
+
+    }
+  }
+  //console.log(marketDataRaw.length)
+  // console.log(marketData.length)
+
   let dayTmp = {}
   for (let i = 0; i < marketData.length; i++) {
     let itemDate = marketData[i].lastUpdate
@@ -226,7 +242,7 @@ function compressItem (marketData) {
       dayTmp[itemDate].id = itemDate + '_' + marketData[i].itemID
       dayTmp[itemDate].itemID = marketData[i].itemID
       dayTmp[itemDate].date = itemDate
-      dayTmp[itemDate].count = 1
+      dayTmp[itemDate].count = 0
       dayTmp[itemDate].buy_quantity_total = 0
       dayTmp[itemDate].buy_price_total = 0
       dayTmp[itemDate].sell_quantity_total = 0
@@ -247,9 +263,16 @@ function compressItem (marketData) {
 
       dayTmp[itemDate].sell_value = 0
       dayTmp[itemDate].buy_value = 0
+
+      dayTmp[itemDate].sell_listed = 0
+      dayTmp[itemDate].sell_delisted = 0
+      dayTmp[itemDate].sell_sold = 0
+
+      dayTmp[itemDate].buy_listed = 0
+      dayTmp[itemDate].buy_delisted = 0
+      dayTmp[itemDate].buy_sold = 0
     }
 
-    let temp = { sold: 0, bought: 0 }
     dayTmp[itemDate].count += 1
     dayTmp[itemDate].buy_quantity_total += marketData[i].buy_quantity
     dayTmp[itemDate].buy_price_total += marketData[i].buy_price
@@ -267,17 +290,44 @@ function compressItem (marketData) {
     dayTmp[itemDate].sell_price_min = returnMin(dayTmp[itemDate].sell_price_min, marketData[i].sell_price)
 
     if (typeof marketData[i - 1] !== 'undefined') {
-      if (marketData[i].sell_quantity < marketData[i - 1].sell_quantity) {
-        temp.sold = marketData[i - 1].sell_quantity - marketData[i].sell_quantity
-      }
-      if (marketData[i].buy_quantity < marketData[i - 1].buy_quantity) {
-        temp.bought = marketData[i - 1].buy_quantity - marketData[i].buy_quantity
-      }
-      dayTmp[itemDate].sell_velocity += temp.sold
-      dayTmp[itemDate].buy_velocity += temp.bought
+      // set basic vars here
+      let progressionValues = [0.01,0.05,0.10,0.25,0.50]
+      let listed
+      let delisted
+      let sold
 
-      dayTmp[itemDate].sell_value += (temp.sold * marketData[i].sell_price)
-      dayTmp[itemDate].buy_value += (temp.bought * marketData[i].buy_price)
+      // Offers
+      let totalChangedSell = marketData[i].sell_quantity - marketData[i - 1].sell_quantity
+      let cutoffChangeSell = 0
+      for(let j=0;j<progressionValues.length;j++){
+        if(marketData[i].sell_cutoff_qty_after[progressionValues[j]] === 0){continue}
+        cutoffChangeSell = marketData[i].sell_cutoff_qty_after[progressionValues[j]] - marketData[i-1].sell_cutoff_qty_before[progressionValues[j]]
+        break
+      }
+
+      [sold,listed,delisted] = calculateSold(totalChangedSell, cutoffChangeSell)
+      dayTmp[itemDate].sell_listed += listed
+      dayTmp[itemDate].sell_delisted += delisted
+      dayTmp[itemDate].sell_sold += sold
+      dayTmp[itemDate].sell_value += (sold * marketData[i].sell_price)
+
+      // requests
+      let totalChangedBuy = marketData[i].buy_quantity - marketData[i - 1].buy_quantity
+      let cutoffChangeBuy = 0
+      for(let j=0;j<progressionValues.length;j++){
+        if(marketData[i].buy_cutoff_qty_after[progressionValues[j]] === 0){continue}
+        cutoffChangeBuy = marketData[i].buy_cutoff_qty_after[progressionValues[j]] - marketData[i-1].buy_cutoff_qty_before[progressionValues[j]]
+        break
+      }
+      [sold,listed,delisted] = calculateSold(totalChangedBuy, cutoffChangeBuy)
+      dayTmp[itemDate].buy_listed += listed
+      dayTmp[itemDate].buy_delisted += delisted
+      dayTmp[itemDate].buy_sold += sold
+      dayTmp[itemDate].buy_value += (sold * marketData[i].buy_price)
+
+      // for backwards comparability
+      dayTmp[itemDate].sell_velocity = dayTmp[itemDate].sell_sold
+      dayTmp[itemDate].buy_velocity = dayTmp[itemDate].buy_sold
     }
   }
 
@@ -287,6 +337,64 @@ function compressItem (marketData) {
     tmp.push(dayTmp[keys[i]])
   }
   return tmp
+}
+
+function calculateSold(total, cutoff){
+  let listed = 0
+  let delisted = 0
+  let sold = 0
+
+  // if total is negative then there is a reduced amount if items / sold + delisted
+  if(total <= 0){
+    // then if cutoff is negative then roughly that many sold
+    if(cutoff <= 0){
+      // then if cutoff is negative then roughly that many sold
+      let tempSold = cutoff *-1
+      sold += tempSold
+
+      if(total > cutoff){
+        // if more sold than the total change then some were listed
+        listed += tempSold + total
+      }else{
+        delisted +=  (total *-1) - tempSold
+      }
+
+    }
+
+    if(cutoff > 0){
+      // cutoff is positive then there were some listed
+      listed += cutoff
+      // here despite some being listed at the lower price the overall amount dropped
+      delisted +=  (total *-1) - cutoff
+    }
+  }
+
+  // if total is positive then there is an increased amount if items
+  if(total > 0){
+    if(cutoff <= 0){
+      // then if cutoff is negative then roughly that many sold
+      let tempSold = cutoff *-1
+      sold += tempSold
+      // then if that many sold then there more listed
+      listed +=  total - tempSold
+    }
+
+    if(cutoff > 0){
+      // cutoff is positive then there were some listed
+      listed += cutoff
+
+      if(total < cutoff){
+        // if more listed than the total change then some were delisted
+        delisted += cutoff - total
+      }else{
+        listed += total - cutoff
+
+      }
+      // here despite some being listed at the lower price the overall amount dropped
+      delisted +=  (total *-1) - cutoff
+    }
+  }
+  return [sold,listed,delisted]
 }
 
 function arrayAvg (arr) {
