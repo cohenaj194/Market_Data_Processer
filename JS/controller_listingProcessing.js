@@ -7,9 +7,6 @@ const dataJson = require('../data')
 
 let timer = {}
 // let currentMin = new Date().getMinutes()
-let twoDaysAgo = new Date()
-twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
-twoDaysAgo.setUTCHours(0, 0, 0, 0)
 
 controller()
 async function controller () {
@@ -19,15 +16,13 @@ async function controller () {
 
   let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 }).toArray().catch((err) => { console.log('error', err) })
   timer.gotAllInfo = (Date.now() - startTimer) / 1000
-  timer.updating = existingItemsRaw.length
+
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
     existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
   }
 
-  // if (currentMin === 0) {
   await processItems(db, existingItems)
-  // }
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
@@ -35,13 +30,10 @@ async function controller () {
 }
 
 async function processItems (db, existingItems) {
-  let twoDaysAgo = new Date()
-  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
-  twoDaysAgo.setUTCHours(0, 0, 0, 0)
-
   let ids = Object.keys(existingItems)
   let quantity = 10
 
+  timer.updating = ids.length
   let tmp = { arrays: 0, 0: [] }
   //for (let i = 0; i < 55; i++) {
   for (let i = 0; i < ids.length/60; i++) {
@@ -52,7 +44,7 @@ async function processItems (db, existingItems) {
       tmp[tmp.arrays] = [ids[i]]
     }
   }
-  tmp = { arrays: 0, 0: [19721] }
+  //tmp = { arrays: 0, 0: [19721] }
 
   for (let i = 0; i < tmp.arrays + 1; i++) {
     if (tmp[i].length > 0) {
@@ -75,136 +67,38 @@ async function processItemsSub (db, existingItems, itemID) {
     }
   }
 
-  let allData = { id: itemID }
+  // and pull out all I can within teh last 12 months
+  let startDate = new Date()
+  startDate.setMonth(startDate.getMonth() - 13)
+  startDate = startDate.toISOString()
+  let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID, date: {$gte:startDate} }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
   // smallStats
-  allData = createSmallStats(allData, marketData)
+  let allData = createSmallStats({ id: itemID }, marketData, compressedData)
 
-
-  let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
   // createOverallStats
   allData = createOverallStats(allData, marketDataArchive)
-  console.log(allData)
+
+  // Make sure each number is a whole number
   let keys = Object.keys(allData)
-  for(let i=0;i<keys.length;i++){
-    if(typeof allData[keys[i]] === "number"){
+  for (let i = 0; i < keys.length; i++) {
+    if (typeof allData[keys[i]] === "number") {
       allData[keys[i]] = Math.round(allData[keys[i]])
     }
   }
-  console.log(allData)
-/*
-    // createTotalStats
 
-    // add allData to db
-    await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
+  // createTotalStats - todo, may do this in another script
 
-    // deletion
-    // cleanup
-    await cleanupCollection(db, '_marketData', itemID, twoDaysAgo)
-    //if (itemData.length !== 0) {
-    await cleanupCollection(db, '_marketDataOfficial', itemID, itemData[0].iso)
-   //}
-    //*/
-}
+  // add allData to db
+  await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => {await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err);return 'err'})
 
-function processRawDataForAllData (dataRaw, existingItems) {
-  let tmp = {}
-  tmp.id = dataRaw.itemID
-  tmp.marketable = true
-  tmp.AccountBound = false
-  tmp.lastUpdate = new Date(dataRaw.iso).toISOString()
+  // deletion
+  let cleanupDate = new Date()
+  cleanupDate.setDate(cleanupDate.getDate() - 3)
+  cleanupDate = Date.parse(cleanupDate.toISOString())
 
-  let ownData = [existingItems[tmp.id]] || []
-  // regular vars
-  tmp.buy_quantity = 0
-  tmp.buy_price = 0
-  tmp.buy_listings = 0
-  tmp.sell_quantity = 0
-  tmp.sell_price = 0
-  tmp.sell_listings = 0
-
-  // get snatchIt
-  if (typeof dataRaw.sells[1] !== 'undefined') {
-    tmp.snatchIt = {
-      buy: dataRaw.sells[0].unit_price,
-      sell: dataRaw.sells[1].unit_price,
-      quantity: dataRaw.sells[0].quantity
-    }
-  }
-
-  let snipeItTmpArray = []
-  let snipeItQuantityTemp = 0
-  let snipeItValueTemp = 0
-  for (let k = 0; k < dataRaw.sells.length; k++) {
-    tmp.sell_quantity += dataRaw.sells[k].quantity
-    tmp.sell_listings += dataRaw.sells[k].listings
-
-    snipeItQuantityTemp += dataRaw.sells[k].quantity
-    snipeItValueTemp += dataRaw.sells[k].quantity * dataRaw.sells[k].unit_price
-
-    let temp = {}
-    temp.buyMin = dataRaw.sells[0].unit_price
-    temp.buyMax = dataRaw.sells[k].unit_price
-    temp.quantity = snipeItQuantityTemp
-    temp.avgBuyPrice = snipeItValueTemp / snipeItQuantityTemp
-    temp.sellPrice = dataRaw.sells[k].unit_price
-
-    temp.profit = ((temp.sellPrice * 0.85) * temp.quantity) - snipeItValueTemp
-    temp.sorting = temp.profit / Math.pow(temp.quantity, 2)
-    snipeItTmpArray.push(temp)
-  }
-
-  snipeItTmpArray = snipeItTmpArray.filter(
-    (listing) => {
-      let result = true
-      result = result && typeof ownData[0] !== 'undefined'
-      result = result && listing.buyMax <= ownData[0].month_sell_max
-      result = result && listing.buyMax < ownData[0].month_sell_avg * 2
-      result = result && listing.buyMax < ownData[0].week_sell_avg * 3
-      // result = result && listing.profit > 0
-      return result
-    }
-  )
-
-  snipeItTmpArray = custom.sorting(snipeItTmpArray, 'sorting', false)
-
-  if (snipeItTmpArray.length > 0) {
-    delete snipeItTmpArray[0].profit
-    delete snipeItTmpArray[0].sorting
-    tmp.snipeIt = snipeItTmpArray[0]
-  } else {
-    tmp.snipeIt = {}
-  }
-
-  for (let k = 0; k < dataRaw.buys.length; k++) {
-    tmp.buy_quantity += dataRaw.buys[k].quantity
-    tmp.buy_listings += dataRaw.buys[k].listings
-  }
-
-  if (dataRaw.sells.length > 0) {
-    tmp.sell_price = dataRaw.sells[0].unit_price
-  }
-  if (dataRaw.buys.length > 0) {
-    tmp.buy_price = dataRaw.buys[0].unit_price
-  }
-
-  return { allData: tmp, marketData: processMarketData(tmp) }
-}
-
-function processMarketData (tmp) {
-  let marketDataTmp = {}
-  marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
-  marketDataTmp.iso = tmp.lastUpdate
-  marketDataTmp.itemID = tmp.id
-  marketDataTmp.deleteDate = Date.parse(tmp.lastUpdate)
-  marketDataTmp.lastUpdate = tmp.lastUpdate
-  marketDataTmp.buy_quantity = tmp.buy_quantity
-  marketDataTmp.buy_price = tmp.buy_price
-  marketDataTmp.buy_listings = tmp.buy_listings
-  marketDataTmp.sell_quantity = tmp.sell_quantity
-  marketDataTmp.sell_price = tmp.sell_price
-  marketDataTmp.sell_listings = tmp.sell_listings
-  return marketDataTmp
+  // cleanup
+  await cleanupCollection(db, '_marketData', itemID, cleanupDate)
 }
 
 function compressItem (marketDataRaw) {
@@ -442,7 +336,10 @@ async function cleanupCollection (db, collection, id, date) {
   await db.collection(collection).deleteMany({ itemID: id, iso: { $lt: date } }).catch((err) => { console.log('error', err) })
 }
 
-function createSmallStats (allData, marketData) {
+function createSmallStats (allData, marketData, compressed) {
+  let today = new Date()
+  today.setUTCHours(0, 0, 0, 0)
+  today = today.toISOString()
   let oneDayAgo = new Date()
   oneDayAgo.setDate(oneDayAgo.getDate() - 1)
   oneDayAgo = Date.parse(oneDayAgo.toISOString())
@@ -455,6 +352,13 @@ function createSmallStats (allData, marketData) {
   allData.sell_velocity = 0
   allData.buy_velocity = 0
 
+  for(let i=0;i<compressed.length;i++){
+    if(compressed[i].date === today){
+      allData.sell_velocity = compressed[i].sell_sold
+      allData.buy_velocity = compressed[i].buy_sold
+    }
+  }
+
   for (let i = 0; i < marketData.length; i++) {
     let infoDate = marketData[i].deleteDate
     if (oneDayAgo < infoDate && infoDate < now) {
@@ -462,15 +366,6 @@ function createSmallStats (allData, marketData) {
       allData.day_sell.push(marketData[i].sell_price)
       allData.day_buy_quantity.push(marketData[i].buy_quantity)
       allData.day_sell_quantity.push(marketData[i].sell_quantity)
-
-      if (typeof marketData[i - 1] !== 'undefined') {
-        if (marketData[i].sell_quantity < marketData[i - 1].sell_quantity) {
-          allData.sell_velocity = allData.sell_velocity + (marketData[i - 1].sell_quantity - marketData[i].sell_quantity)
-        }
-        if (marketData[i].buy_quantity < marketData[i - 1].buy_quantity) {
-          allData.buy_velocity = allData.buy_velocity + (marketData[i - 1].buy_quantity - marketData[i].buy_quantity)
-        }
-      }
     }
   }
 
