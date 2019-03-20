@@ -17,7 +17,7 @@ async function controller () {
   timer.connection = (Date.now() - startTimer) / 1000
   timer.patch = patch
 
-  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 }).toArray().catch((err) => { console.log('error', err) })
+  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 , buy_price: 1, sell_price: 1, buy_cutoff_price:1, sell_cutoff_price:1}).toArray().catch((err) => { console.log('error', err) })
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
     existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
@@ -29,30 +29,7 @@ async function controller () {
   let marketOfficialRaw = await getListings(idsStr)
   timer.getMarketDataRaw = (Date.now() - startTimer) / 1000
 
-  let marketOfficial = dataToDbArray(marketOfficialRaw, 25000)
-  timer.getMarketData = (Date.now() - startTimer) / 1000
-
-  for (let i = 0; i < marketOfficial.arrays + 1; i++) {
-    if (marketOfficial[i].length > 0) {
-      await db.collection('marketDataOfficial').bulkWrite(marketOfficial[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
-    }
-  }
-  timer.getMarketDataDB = (Date.now() - startTimer) / 1000
-
-  /*
-  // alldata items
-  let allDataRaw = processMarketData(marketOfficialRaw)
-  timer.allDataRaw = (Date.now() - startTimer) / 1000
-  let allData = dataToDbArray(allDataRaw, 25000)
-  timer.allData = (Date.now() - startTimer) / 1000
-
-  for (let i = 0; i < allData.arrays + 1; i++) {
-    if (allData[i].length > 0) {
-      await db.collection('allData').bulkWrite(allData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
-    }
-  }
-  timer.allDataDB = (Date.now() - startTimer) / 1000
-  */
+  await processItemsSub (db, existingItems,  marketOfficialRaw)
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_getListings', 'success', timer, true)
@@ -71,7 +48,6 @@ async function getIDs () {
   let ids = await getURL('https://api.guildwars2.com/v2/commerce/listings')
   requests = custom.bumpRequests('controller_getListings', requests)
   let tmp = []
-  // for (let i = 0; i < 10; i++) {
   for (let i = 0; i < ids.length; i++) {
     if (tmp.length < 200) {
       tmp.push(ids[i])
@@ -81,6 +57,7 @@ async function getIDs () {
     }
   }
   if (tmp.length > 0) { idsStr.push(tmp.join(',')) }
+  //idsStr = ["19721"]
   return idsStr
 }
 
@@ -101,49 +78,6 @@ async function getListings (idsStr) {
   return marketOfficialRaw
 }
 
-/*
-function processMarketData (dataRaw) {
-  let marketData = []
-  for (let i = 0; i < dataRaw.length; i++) {
-    // console.log(1,dataRaw.length)
-    let buyPrice = 0
-    let buyQuantity = 0
-    let buyListings = 0
-    let sellPrice = 0
-    let sellQuantity = 0
-    let sellListings = 0
-
-    for (let j = 0; j < dataRaw[i].buys.length; j++) {
-      if (j === 0) { buyPrice = dataRaw[i].buys[j].unit_price }
-      buyQuantity += dataRaw[i].buys[j].quantity
-      buyListings += dataRaw[i].buys[j].listings
-    }
-
-    for (let j = 0; j < dataRaw[i].sells.length; j++) {
-      if (j === 0) { sellPrice = dataRaw[i].sells[j].unit_price }
-      sellQuantity += dataRaw[i].sells[j].quantity
-      sellListings += dataRaw[i].sells[j].listings
-    }
-
-    let marketDataTmp = {}
-    marketDataTmp.id = dataRaw[i].itemID
-    // marketDataTmp.deleteDate = Date.parse(dataRaw[i].iso)
-    marketDataTmp.lastUpdate = dataRaw[i].iso
-
-    marketDataTmp.buy_price = buyPrice
-    marketDataTmp.buy_quantity = buyQuantity
-    marketDataTmp.buy_listings = buyListings
-
-    marketDataTmp.sell_price = sellPrice
-    marketDataTmp.sell_quantity = sellQuantity
-    marketDataTmp.sell_listings = sellListings
-
-    marketData.push(marketDataTmp)
-  }
-  return marketData
-}
-*/
-
 function dataToDbArray (data, limit) {
   let tmp = { arrays: 0, 0: [] }
   for (let j = 0; j < data.length; j++) {
@@ -162,4 +96,242 @@ function dataToDbArray (data, limit) {
     }
   }
   return tmp
+}
+
+async function processItemsSub (db, existingItems, itemData) {
+  let allMarketData = []
+  let allInfoArray = []
+
+  for (let j = 0; j < itemData.length; j++) {
+    let data = processRawDataForAllData(itemData[j], existingItems)
+    allMarketData.push(data.marketData)
+    allInfoArray.push(data.allData)
+  }
+  timer.processRawDataForAllData = (Date.now() - startTimer) / 1000
+  let marketData = dataToDbArray (allMarketData, 25000)
+  for (let i = 0; i < marketData.arrays + 1; i++) {
+    if (marketData[i].length > 0) {
+      await db.collection('_marketData').bulkWrite(marketData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+    }
+  }
+
+  timer._marketData = (Date.now() - startTimer) / 1000
+
+  let allInfo = dataToDbArray (allInfoArray, 25000)
+  for (let i = 0; i < allInfo.arrays + 1; i++) {
+    if (allInfo[i].length > 0) {
+      await db.collection('allInfo').bulkWrite(allInfo[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+    }
+  }
+  timer.allInfo = (Date.now() - startTimer) / 1000
+
+}
+
+function processRawDataForAllData (dataRaw, existingItems) {
+  let tmp = {}
+  tmp.id = dataRaw.itemID
+  tmp.marketable = true
+  tmp.AccountBound = false
+  tmp.lastUpdate = new Date(dataRaw.iso).toISOString()
+
+  let progressionValues = [0,0.01,0.05,0.10,0.25,0.50]
+  let ownData = [existingItems[tmp.id]]
+
+  let example = [{ buy_cutoff_price:{}, sell_cutoff_price:{} }]
+  for(let l=0;l<progressionValues.length;l++){
+    example[0].buy_cutoff_price[progressionValues[l]] = 0
+    example[0].sell_cutoff_price[progressionValues[l]] = 0
+  }
+
+  if(typeof ownData === "undefined"){ownData = example}
+
+  // regular vars
+  tmp.buy_quantity = 0
+  tmp.buy_price = 0
+  tmp.buy_listings = 0
+  tmp.sell_quantity = 0
+  tmp.sell_price = 0
+  tmp.sell_listings = 0
+
+  // for cutoff
+  // using current price
+  tmp.buy_cutoff_price_before = {}
+  tmp.buy_cutoff_qty_before = {}
+
+  // using last price data
+  tmp.buy_cutoff_price_after = ownData[0].buy_cutoff_price || example[0].buy_cutoff_price
+  tmp.buy_cutoff_qty_after = {}
+
+  // using current price
+  tmp.sell_cutoff_price_before = {}
+  tmp.sell_cutoff_qty_before = {}
+
+  // using last price data
+  tmp.sell_cutoff_price_after = ownData[0].sell_cutoff_price || example[0].sell_cutoff_price
+  tmp.sell_cutoff_qty_after = {}
+
+
+  // get snatchIt
+  if (typeof dataRaw.sells[1] !== 'undefined') {
+    tmp.snatchIt = {
+      buy: dataRaw.sells[0].unit_price,
+      sell: dataRaw.sells[1].unit_price,
+      quantity: dataRaw.sells[0].quantity
+    }
+  }
+
+  let snipeItTmpArray = []
+  let snipeItQuantityTemp = 0
+  let snipeItValueTemp = 0
+
+  for (let k = 0; k < dataRaw.sells.length; k++) {
+
+    let progression = k/dataRaw.sells.length
+    for(let l=0;l<progressionValues.length;l++){
+      // Before =  the current one
+      // after is based on last runs prices
+
+      // create teh before qty element
+      if(typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === "undefined"){
+        tmp.sell_cutoff_qty_before[progressionValues[l]] = 0
+      }
+
+      // create teh after qty element
+      if(typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === "undefined"){
+        tmp.sell_cutoff_qty_after[progressionValues[l]] = 0
+      }
+
+      if(progression <= progressionValues[l]){
+        // price cutoff for teh next run
+        tmp.sell_cutoff_price_before[progressionValues[l]] = dataRaw.sells[k].unit_price
+
+        // uses current price to do the current breakdown
+        tmp.sell_cutoff_qty_before[progressionValues[l]] += dataRaw.sells[k].quantity
+
+        if(dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]){
+          // uses previous price to do the current breakdown
+          tmp.sell_cutoff_qty_after[progressionValues[l]] += dataRaw.sells[k].quantity
+        }
+      }
+    }
+
+    tmp.sell_quantity += dataRaw.sells[k].quantity
+    tmp.sell_listings += dataRaw.sells[k].listings
+
+    snipeItQuantityTemp += dataRaw.sells[k].quantity
+    snipeItValueTemp += dataRaw.sells[k].quantity * dataRaw.sells[k].unit_price
+
+    let temp = {}
+    temp.buyMin = dataRaw.sells[0].unit_price
+    temp.buyMax = dataRaw.sells[k].unit_price
+    temp.quantity = snipeItQuantityTemp
+    temp.avgBuyPrice = snipeItValueTemp / snipeItQuantityTemp
+    temp.sellPrice = dataRaw.sells[k].unit_price
+
+    temp.profit = ((temp.sellPrice * 0.85) * temp.quantity) - snipeItValueTemp
+    temp.sorting = temp.profit / Math.pow(temp.quantity, 2)
+    snipeItTmpArray.push(temp)
+  }
+
+  snipeItTmpArray = snipeItTmpArray.filter(
+    (listing) => {
+      let result = true
+      result = result && typeof ownData[0] !== 'undefined'
+      result = result && listing.buyMax <= ownData[0].month_sell_max
+      result = result && listing.buyMax < ownData[0].month_sell_avg * 2
+      result = result && listing.buyMax < ownData[0].week_sell_avg * 3
+      return result
+    }
+  )
+
+  snipeItTmpArray = custom.sorting(snipeItTmpArray, 'sorting', false)
+
+  if (snipeItTmpArray.length > 0) {
+    delete snipeItTmpArray[0].profit
+    delete snipeItTmpArray[0].sorting
+    tmp.snipeIt = snipeItTmpArray[0]
+  } else {
+    tmp.snipeIt = {}
+  }
+
+  for (let k = 0; k < dataRaw.buys.length; k++) {
+    tmp.buy_quantity += dataRaw.buys[k].quantity
+    tmp.buy_listings += dataRaw.buys[k].listings
+
+    let progression = k/dataRaw.sells.length
+    for(let l=0;l<progressionValues.length;l++){
+      // Before =  the current one
+      // after is based on last runs prices
+
+      // create teh before qty element
+      if(typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === "undefined"){
+        tmp.buy_cutoff_qty_before[progressionValues[l]] = 0
+      }
+
+      // create teh after qty element
+      if(typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === "undefined"){
+        tmp.buy_cutoff_qty_after[progressionValues[l]] = 0
+      }
+
+      if(progression <= progressionValues[l]){
+        // price cutoff for teh next run
+        tmp.buy_cutoff_price_before[progressionValues[l]] = dataRaw.buys[k].unit_price
+
+        // uses current price to do the current breakdown
+        tmp.buy_cutoff_qty_before[progressionValues[l]] += dataRaw.buys[k].quantity
+
+        if(dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]){
+          // uses previous price to do the current breakdown
+          tmp.buy_cutoff_qty_after[progressionValues[l]] += dataRaw.buys[k].quantity
+        }
+      }
+    }
+  }
+
+  if (dataRaw.sells.length > 0) {
+    tmp.sell_price = dataRaw.sells[0].unit_price
+  }
+  if (dataRaw.buys.length > 0) {
+    tmp.buy_price = dataRaw.buys[0].unit_price
+  }
+
+  let marketData = processMarketData(tmp)
+
+  tmp.buy_cutoff_price = tmp.buy_cutoff_price_before
+  tmp.sell_cutoff_price = tmp.sell_cutoff_price_before
+
+  delete tmp.buy_cutoff_price_before
+  delete tmp.buy_cutoff_qty_before
+  delete tmp.buy_cutoff_price_after
+  delete tmp.buy_cutoff_qty_after
+  delete tmp.sell_cutoff_price_before
+  delete tmp.sell_cutoff_qty_before
+  delete tmp.sell_cutoff_price_after
+  delete tmp.sell_cutoff_qty_after
+
+  return { allData: tmp, marketData: marketData }
+}
+
+
+function processMarketData (tmp) {
+
+  let marketDataTmp = {}
+  marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
+  marketDataTmp.iso = tmp.lastUpdate
+  marketDataTmp.itemID = tmp.id
+  marketDataTmp.deleteDate = Date.parse(tmp.lastUpdate)
+  marketDataTmp.lastUpdate = tmp.lastUpdate
+  marketDataTmp.buy_quantity = tmp.buy_quantity
+  marketDataTmp.buy_price = tmp.buy_price
+  marketDataTmp.buy_listings = tmp.buy_listings
+  marketDataTmp.sell_quantity = tmp.sell_quantity
+  marketDataTmp.sell_price = tmp.sell_price
+  marketDataTmp.sell_listings = tmp.sell_listings
+
+  marketDataTmp.buy_cutoff_qty_before = tmp.buy_cutoff_qty_before
+  marketDataTmp.buy_cutoff_qty_after = tmp.buy_cutoff_qty_after
+  marketDataTmp.sell_cutoff_qty_before = tmp.sell_cutoff_qty_before
+  marketDataTmp.sell_cutoff_qty_after = tmp.sell_cutoff_qty_after
+
+  return marketDataTmp
 }
