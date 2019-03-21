@@ -143,8 +143,6 @@ function compressItem (marketDataRaw) {
 
     }
   }
-  //console.log(marketDataRaw.length)
-  // console.log(marketData.length)
 
   let dayTmp = {}
   for (let i = 0; i < marketData.length; i++) {
@@ -207,7 +205,7 @@ function compressItem (marketDataRaw) {
 
     if (typeof marketData[i - 1] !== 'undefined') {
       // set basic vars here
-      let progressionValues = [0.01,0.05,0.10,0.25,0.50]
+      let progressionValues = dataJson.cutoffPercentages
       let listed
       let delisted
       let sold

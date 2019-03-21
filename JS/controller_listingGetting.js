@@ -64,7 +64,6 @@ async function getIDs () {
 async function getListings (idsStr) {
   let marketOfficialRaw = []
   for (let i = 0; i < idsStr.length; i++) {
-    // console.log(i,idsStr.length)
     let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr[i])
     let iso = new Date().toISOString()
     requests = custom.bumpRequests('controller_getListings', requests)
@@ -134,7 +133,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
   tmp.AccountBound = false
   tmp.lastUpdate = new Date(dataRaw.iso).toISOString()
 
-  let progressionValues = [0,0.01,0.05,0.10,0.25,0.50]
+  let progressionValues = dataJson.cutoffPercentages
   let ownData = [existingItems[tmp.id]]
 
   let example = [{ buy_cutoff_price:{}, sell_cutoff_price:{} }]
