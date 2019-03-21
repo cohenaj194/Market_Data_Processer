@@ -319,6 +319,7 @@ function processMarketData (tmp) {
   marketDataTmp.iso = tmp.lastUpdate
   marketDataTmp.itemID = tmp.id
   marketDataTmp.buy_quantity = tmp.buy_quantity
+
   marketDataTmp.buy_price = tmp.buy_price
   marketDataTmp.buy_listings = tmp.buy_listings
   marketDataTmp.sell_quantity = tmp.sell_quantity
