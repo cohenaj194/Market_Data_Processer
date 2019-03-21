@@ -122,7 +122,7 @@ function compressItem (marketDataRaw) {
   let marketData = []
   for (let i = 1; i < marketDataRaw.length; i++) {
     //console.log("subprocess: ", i,marketDataRaw.length)
-    if((new Date(marketDataRaw[i].lastUpdate).getTime() - new Date(marketDataRaw[i-1].lastUpdate).getTime()) >= 180000){
+    if((new Date(marketDataRaw[i].iso).getTime() - new Date(marketDataRaw[i-1].iso).getTime()) >= 180000){
       marketData.push(marketDataRaw[i])
     }else{
       let keys  = Object.keys(marketDataRaw[i])
@@ -132,8 +132,6 @@ function compressItem (marketDataRaw) {
           keys[j] === "_id"
           || keys[j] === "id"
           || keys[j] === "iso"
-          || keys[j] === "deleteDate"
-          || keys[j] === "lastUpdate"
         ){continue}
         if(marketDataRaw[i][keys[j]] !== marketDataRaw[i-1][keys[j]]){
           marketData.push(marketDataRaw[i])
@@ -146,8 +144,8 @@ function compressItem (marketDataRaw) {
 
   let dayTmp = {}
   for (let i = 0; i < marketData.length; i++) {
-    let itemDate = marketData[i].lastUpdate
-    itemDate = new Date(marketData[i].lastUpdate)
+    let itemDate = marketData[i].iso
+    itemDate = new Date(marketData[i].iso)
     itemDate.setUTCHours(0, 0, 0, 0)
     itemDate = itemDate.toISOString()
 
@@ -375,7 +373,7 @@ function createSmallStats (allData, marketData, compressed) {
   }
 
   for (let i = 0; i < marketData.length; i++) {
-    let infoDate = marketData[i].deleteDate
+    let infoDate = Date.parse(marketData[i].iso)
     if (oneDayAgo < infoDate && infoDate < now) {
       allData.day_buy.push(marketData[i].buy_price)
       allData.day_sell.push(marketData[i].sell_price)

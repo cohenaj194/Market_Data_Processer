@@ -318,8 +318,6 @@ function processMarketData (tmp) {
   marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
   marketDataTmp.iso = tmp.lastUpdate
   marketDataTmp.itemID = tmp.id
-  marketDataTmp.deleteDate = Date.parse(tmp.lastUpdate)
-  marketDataTmp.lastUpdate = tmp.lastUpdate
   marketDataTmp.buy_quantity = tmp.buy_quantity
   marketDataTmp.buy_price = tmp.buy_price
   marketDataTmp.buy_listings = tmp.buy_listings
