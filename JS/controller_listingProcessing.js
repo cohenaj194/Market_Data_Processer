@@ -30,28 +30,45 @@ async function controller () {
 }
 
 async function processItems (db, existingItems) {
-  let ids = Object.keys(existingItems)
-  let quantity = 10
-
-  timer.updating = ids.length
   let tmp = { arrays: 0, 0: [] }
-  //for (let i = 0; i < 55; i++) {
-  for (let i = 0; i < ids.length/60; i++) {
-    if (tmp[tmp.arrays].length < quantity) {
-      tmp[tmp.arrays].push(ids[i]-0)
+  let ids = Object.keys(existingItems)
+  ids.sort()
+
+  let currentMinute = Math.round((new Date()- new Date().setUTCHours(0, 0, 0, 0))/60000)
+  let dividing = 60
+  let selectedArray = 0
+  for(let i = 0;i<1440;i=i+3){
+    if(currentMinute > i+3){selectedArray++}
+    if(selectedArray === dividing){selectedArray = 0}
+  }
+  let chunkedIds = chunkArray(ids, dividing)
+
+  for (let i = 0; i < chunkedIds[selectedArray].length; i++) {
+    if (tmp[tmp.arrays].length < 10) {
+      tmp[tmp.arrays].push(chunkedIds[selectedArray][i]-0)
     } else {
       tmp.arrays += 1
-      tmp[tmp.arrays] = [ids[i]]
+      tmp[tmp.arrays] = [chunkedIds[selectedArray][i]]
     }
   }
   //tmp = { arrays: 0, 0: [19721] }
 
+  timer.updating = chunkedIds[selectedArray].length
   for (let i = 0; i < tmp.arrays + 1; i++) {
     if (tmp[i].length > 0) {
       let promises = tmp[i].map((id) => processItemsSub(db, existingItems, id))
       await Promise.all(promises)
     }
   }
+}
+
+function chunkArray(myArray, chunks){
+  let size = (myArray.length/chunks)+1
+  let results = []
+  while (myArray.length) {
+    results.push(myArray.splice(0, size))
+  }
+  return results
 }
 
 async function processItemsSub (db, existingItems, itemID) {
