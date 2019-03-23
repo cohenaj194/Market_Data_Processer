@@ -26,7 +26,7 @@ module.exports = function (ctx) {
         }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
-      .catch((err) => { logger.log('error', err); res.send(500, 'Error') })
+      .catch((err) => { console.log('error', err); res.send(500, 'Error') })
     let group = '/gw2/v1/history'
     await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
@@ -48,7 +48,7 @@ module.exports = function (ctx) {
         }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
-      .catch((err) => { logger.log('error', err); res.send(500, 'Error') })
+      .catch((err) => { console.log('error', err); res.send(500, 'Error') })
     let group = '/gw2/v2/history/json'
     await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
@@ -79,7 +79,7 @@ module.exports = function (ctx) {
 
           // this gets the main body
           if (decimal === '.') {
-            convertedArray.push(JSON.parse(result[i]))
+            convertedArray.push(result[i])
           } else {
             let jsonString = JSON.stringify(result[i])
             jsonString.replace(/./g, decimal)
@@ -92,7 +92,7 @@ module.exports = function (ctx) {
         let csv = json2csv({ data: result, fields: fields })
         res.send(200, csv, { 'Content-Type': 'text/csv; charset=utf-8' })
       })
-      .catch((err) => { logger.log('error', err); res.send(500, 'Error') })
+      .catch((err) => { console.log('error', err); res.send(500, 'Error') })
     let group = '/gw2/v2/history/csv'
     await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
     next()
