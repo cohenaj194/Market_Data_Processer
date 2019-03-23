@@ -51,7 +51,7 @@ async function processItems (db, existingItems) {
       tmp[tmp.arrays] = [chunkedIds[selectedArray][i]]
     }
   }
-  // tmp = { arrays: 0, 0: [19721] }
+  //tmp = { arrays: 0, 0: [19721] }
 
   timer.updating = chunkedIds[selectedArray].length
   for (let i = 0; i < tmp.arrays + 1; i++) {
@@ -74,7 +74,7 @@ function chunkArray (myArray, chunks) {
 async function processItemsSub (db, existingItems, itemID) {
   // compression
   let marketData = await db.collection('marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
-  let compressedData = compressItem(marketData)
+  let [compressedData, lastDay] = compressItem(marketData)
   let compressedDataDB = dataToDbArray(compressedData, 25000)
 
   // need to pop these in teh db so I can pull them out later
@@ -91,7 +91,7 @@ async function processItemsSub (db, existingItems, itemID) {
   let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID, date: { $gte: startDate } }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
   // smallStats
-  let allData = createSmallStats({ id: itemID }, marketData, compressedData)
+  let allData = createSmallStats(lastDay, marketData)
 
   // createOverallStats
   allData = createOverallStats(allData, marketDataArchive)
@@ -119,8 +119,24 @@ async function processItemsSub (db, existingItems, itemID) {
 }
 
 function compressItem (marketDataRaw) {
+  let lastDay = {
+    id:null,
+    sell_value:0,
+    buy_value:0,
+    sell_listed:0,
+    sell_delisted:0,
+    sell_sold:0,
+    buy_listed:0,
+    buy_delisted:0,
+    buy_sold:0
+  }
+  let oneDay = new Date()
+  oneDay.setDate(oneDay.getDate() - 1)
+  oneDay = Date.parse(oneDay.toISOString())
+
   let marketData = []
   for (let i = 1; i < marketDataRaw.length; i++) {
+    lastDay.id = marketDataRaw[i].itemID
     // console.log("subprocess: ", i,marketDataRaw.length)
     if ((new Date(marketDataRaw[i].iso).getTime() - new Date(marketDataRaw[i - 1].iso).getTime()) >= 180000) {
       marketData.push(marketDataRaw[i])
@@ -222,6 +238,14 @@ function compressItem (marketDataRaw) {
       dayTmp[itemDate].sell_sold += sold
       dayTmp[itemDate].sell_value += (sold * marketData[i].sell_price)
 
+      if(Date.parse(marketData[i].iso) > oneDay){
+        // for the last 24 hours
+        lastDay.sell_listed += listed
+        lastDay.sell_delisted += delisted
+        lastDay.sell_sold += sold
+        lastDay.sell_value += (sold * marketData[i].sell_price)
+      }
+
       // if(sold < 0 || listed < 0 || delisted < 0){console.log(itemDate, totalChangedSell, cutoffChangeSell, sold, listed, delisted)}
 
       // requests
@@ -238,6 +262,14 @@ function compressItem (marketDataRaw) {
       dayTmp[itemDate].buy_sold += sold
       dayTmp[itemDate].buy_value += (sold * marketData[i].buy_price)
 
+      if(Date.parse(marketData[i].iso) > oneDay) {
+        // for the last 24 hours
+        lastDay.buy_listed += listed
+        lastDay.buy_delisted += delisted
+        lastDay.buy_sold += sold
+        lastDay.buy_value += (sold * marketData[i].buy_price)
+      }
+
       // for backwards comparability
       dayTmp[itemDate].sell_velocity = dayTmp[itemDate].sell_sold
       dayTmp[itemDate].buy_velocity = dayTmp[itemDate].buy_sold
@@ -249,7 +281,7 @@ function compressItem (marketDataRaw) {
   for (let i = 0; i < keys.length; i++) {
     tmp.push(dayTmp[keys[i]])
   }
-  return tmp
+  return [tmp,lastDay]
 }
 
 function calculateSold (total, cutoff) {
@@ -353,10 +385,7 @@ async function cleanupCollection (db, collection, id, date) {
   await db.collection(collection).deleteMany({ itemID: id, iso: { $lt: date } }).catch((err) => { console.log('error', err) })
 }
 
-function createSmallStats (allData, marketData, compressed) {
-  let today = new Date()
-  today.setUTCHours(0, 0, 0, 0)
-  today = today.toISOString()
+function createSmallStats (allData, marketData) {
   let oneDayAgo = new Date()
   oneDayAgo.setDate(oneDayAgo.getDate() - 1)
   oneDayAgo = Date.parse(oneDayAgo.toISOString())
@@ -366,15 +395,6 @@ function createSmallStats (allData, marketData, compressed) {
   allData.day_sell = []
   allData.day_buy_quantity = []
   allData.day_sell_quantity = []
-  allData.sell_velocity = 0
-  allData.buy_velocity = 0
-
-  for (let i = 0; i < compressed.length; i++) {
-    if (compressed[i].date === today) {
-      allData.sell_velocity = compressed[i].sell_sold
-      allData.buy_velocity = compressed[i].buy_sold
-    }
-  }
 
   for (let i = 0; i < marketData.length; i++) {
     let infoDate = Date.parse(marketData[i].iso)
