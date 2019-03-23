@@ -53,12 +53,8 @@ server.listen(config.port, async () => {
   db.collection('recipes').createIndex({ 'id': 1 })
   db.collection('achievements').createIndex({ 'id': 1 })
 
-  db.collection('marketData').createIndex({ 'id': 1 })
-
   db.collection('marketTotals').createIndex({ 'dateSort': 1 })
   db.collection('marketTotals').createIndex({ 'date': 1 })
-
-  db.collection('marketDataArchiveNew').createIndex({ 'id': 1, date: 1 })
 
   db.collection('transactionManager').createIndex({ 'guid': 1 })
   db.collection('transactionManager').createIndex({ 'email': 1 })
@@ -88,11 +84,11 @@ server.listen(config.port, async () => {
 
   db.collection('monitoring').createIndex({ 'time': 1, 'type': 1 })
 
-  db.collection('_marketData').createIndex({ 'id': 1 })
-  db.collection('_marketData').createIndex({ 'itemID': 1 })
-  db.collection('_marketDataArchive').createIndex({ 'id': 1 })
-  db.collection('_marketDataArchive').createIndex({ 'itemID': 1 })
-  db.collection('_marketDataArchive').createIndex({ 'itemID': 1 , 'date':1})
+  db.collection('marketData').createIndex({ 'id': 1 })
+  db.collection('marketData').createIndex({ 'itemID': 1 })
+  db.collection('marketDataArchive').createIndex({ 'id': 1 })
+  db.collection('marketDataArchive').createIndex({ 'itemID': 1 })
+  db.collection('marketDataArchive').createIndex({ 'itemID': 1 , 'date':1})
 
   console.log(
     'info: %s v%s ready to accept connections on port %s in %s environment.',

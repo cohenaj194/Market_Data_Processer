@@ -14,7 +14,7 @@ module.exports = function (ctx) {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, ids: true, start: true, end: true }, 'history')
 
-    db.collection('marketDataArchiveNew')
+    db.collection('marketDataArchive')
       .find(sortedQuery.find)
       .project(sortedQuery.project)
       .toArray()
@@ -31,7 +31,7 @@ module.exports = function (ctx) {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, ids: true, start: true, end: true }, 'history')
 
-    db.collection('marketDataArchiveNew')
+    db.collection('marketDataArchive')
     .find(sortedQuery.find)
     .project(sortedQuery.project)
     .toArray()
@@ -49,7 +49,7 @@ module.exports = function (ctx) {
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, ids: true, start: true, end: true }, 'history')
     let decimal = req.query.decimal || '.'
 
-    db.collection('marketDataArchiveNew')
+    db.collection('marketDataArchive')
     .find(sortedQuery.find)
     .project(sortedQuery.project)
     .toArray()

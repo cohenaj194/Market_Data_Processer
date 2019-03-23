@@ -110,11 +110,11 @@ async function processItemsSub (db, existingItems, itemData) {
   let marketData = dataToDbArray (allMarketData, 25000)
   for (let i = 0; i < marketData.arrays + 1; i++) {
     if (marketData[i].length > 0) {
-      await db.collection('_marketData').bulkWrite(marketData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+      await db.collection('marketData').bulkWrite(marketData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
 
-  timer._marketData = (Date.now() - startTimer) / 1000
+  timer.marketData = (Date.now() - startTimer) / 1000
 
   let allInfo = dataToDbArray (allInfoArray, 25000)
   for (let i = 0; i < allInfo.arrays + 1; i++) {

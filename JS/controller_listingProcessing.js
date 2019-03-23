@@ -73,14 +73,14 @@ function chunkArray(myArray, chunks){
 
 async function processItemsSub (db, existingItems, itemID) {
   // compression
-  let marketData = await db.collection('_marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+  let marketData = await db.collection('marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
   let compressedData = compressItem(marketData)
   let compressedDataDB = dataToDbArray(compressedData, 25000)
 
   // need to pop these in teh db so I can pull them out later
   for (let i = 0; i < compressedDataDB.arrays + 1; i++) {
     if (compressedDataDB[i].length > 0) {
-      await db.collection('_marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+      await db.collection('marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
 
@@ -88,7 +88,7 @@ async function processItemsSub (db, existingItems, itemID) {
   let startDate = new Date()
   startDate.setMonth(startDate.getMonth() - 13)
   startDate = startDate.toISOString()
-  let marketDataArchive = await db.collection('_marketDataArchive').find({ itemID: itemID, date: {$gte:startDate} }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
+  let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID, date: {$gte:startDate} }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
   // smallStats
   let allData = createSmallStats({ id: itemID }, marketData, compressedData)
@@ -115,7 +115,7 @@ async function processItemsSub (db, existingItems, itemID) {
   cleanupDate = Date.parse(cleanupDate.toISOString())
 
   // cleanup
-  await cleanupCollection(db, '_marketData', itemID, cleanupDate)
+  await cleanupCollection(db, 'marketData', itemID, cleanupDate)
 }
 
 function compressItem (marketDataRaw) {
