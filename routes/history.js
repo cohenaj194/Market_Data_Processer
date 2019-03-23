@@ -7,7 +7,6 @@ const key = data.key
 module.exports = function (ctx) {
   const db = ctx.db
   const server = ctx.server
-  const logger = ctx.logger
   const ga = ctx.ga
 
   server.get('/gw2/v1/history', async (req, res, next) => {
