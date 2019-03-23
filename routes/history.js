@@ -19,6 +19,11 @@ module.exports = function (ctx) {
       .project(sortedQuery.project)
       .toArray()
       .then((result) => {
+        for(let i=0;i<result.length;i++){
+          // change itemID to id
+          result[i].id = result[i].itemID
+          delete result[i].itemID
+        }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
       .catch((err) => { logger.log('error', err); res.send(500, 'Error') })
@@ -36,6 +41,11 @@ module.exports = function (ctx) {
     .project(sortedQuery.project)
     .toArray()
     .then((result) => {
+      for(let i=0;i<result.length;i++){
+        // change itemID to id
+        result[i].id = result[i].itemID
+        delete result[i].itemID
+      }
       res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
     })
     .catch((err) => { logger.log('error', err); res.send(500, 'Error') })
@@ -57,6 +67,10 @@ module.exports = function (ctx) {
       let fieldsRaw = {}
       let convertedArray = []
       for(let i=0;i<result.length;i++){
+        // change itemID to id
+        result[i].id = result[i].itemID
+        delete result[i].itemID
+
         // This gets teh headers
         let tempKeys = Object.keys(result[i])
         for(let j=0;j<tempKeys.length;j++){
