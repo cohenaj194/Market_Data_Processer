@@ -48,10 +48,10 @@ function getAccountTierPermanent (donation, patreonCurrent, patreonLifetime) {
 
   let total = donation.private + (patreonLifetime / 100)
   if (total >= 12 && total < 24) {
-    if(tier < 2){tier = 2}
+    if (tier < 2) { tier = 2 }
   }
   if (total >= 24) {
-    if(tier < 3){tier = 3}
+    if (tier < 3) { tier = 3 }
   }
 
   if (typeof donation.custom !== 'undefined') {

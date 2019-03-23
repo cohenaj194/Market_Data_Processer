@@ -17,7 +17,7 @@ async function controller () {
   timer.connection = (Date.now() - startTimer) / 1000
   timer.patch = patch
 
-  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 , buy_price: 1, sell_price: 1, buy_cutoff_price:1, sell_cutoff_price:1}).toArray().catch((err) => { console.log('error', err) })
+  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1, buy_price: 1, sell_price: 1, buy_cutoff_price: 1, sell_cutoff_price: 1 }).toArray().catch((err) => { console.log('error', err) })
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
     existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
@@ -29,7 +29,7 @@ async function controller () {
   let marketOfficialRaw = await getListings(idsStr)
   timer.getMarketDataRaw = (Date.now() - startTimer) / 1000
 
-  await processItemsSub (db, existingItems,  marketOfficialRaw)
+  await processItemsSub(db, existingItems, marketOfficialRaw)
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_getListings', 'success', timer, true)
@@ -57,7 +57,7 @@ async function getIDs () {
     }
   }
   if (tmp.length > 0) { idsStr.push(tmp.join(',')) }
-  //idsStr = ["19721"]
+  // idsStr = ["19721"]
   return idsStr
 }
 
@@ -107,7 +107,7 @@ async function processItemsSub (db, existingItems, itemData) {
     allInfoArray.push(data.allData)
   }
   timer.processRawDataForAllData = (Date.now() - startTimer) / 1000
-  let marketData = dataToDbArray (allMarketData, 25000)
+  let marketData = dataToDbArray(allMarketData, 25000)
   for (let i = 0; i < marketData.arrays + 1; i++) {
     if (marketData[i].length > 0) {
       await db.collection('marketData').bulkWrite(marketData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -116,14 +116,13 @@ async function processItemsSub (db, existingItems, itemData) {
 
   timer.marketData = (Date.now() - startTimer) / 1000
 
-  let allInfo = dataToDbArray (allInfoArray, 25000)
+  let allInfo = dataToDbArray(allInfoArray, 25000)
   for (let i = 0; i < allInfo.arrays + 1; i++) {
     if (allInfo[i].length > 0) {
       await db.collection('allInfo').bulkWrite(allInfo[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
     }
   }
   timer.allInfo = (Date.now() - startTimer) / 1000
-
 }
 
 function processRawDataForAllData (dataRaw, existingItems) {
@@ -136,13 +135,13 @@ function processRawDataForAllData (dataRaw, existingItems) {
   let progressionValues = dataJson.cutoffPercentages
   let ownData = [existingItems[tmp.id]]
 
-  let example = [{ buy_cutoff_price:{}, sell_cutoff_price:{} }]
-  for(let l=0;l<progressionValues.length;l++){
+  let example = [{ buy_cutoff_price: {}, sell_cutoff_price: {} }]
+  for (let l = 0; l < progressionValues.length; l++) {
     example[0].buy_cutoff_price[progressionValues[l]] = 0
     example[0].sell_cutoff_price[progressionValues[l]] = 0
   }
 
-  if(typeof ownData === "undefined"){ownData = example}
+  if (typeof ownData === 'undefined') { ownData = example }
 
   // regular vars
   tmp.buy_quantity = 0
@@ -169,7 +168,6 @@ function processRawDataForAllData (dataRaw, existingItems) {
   tmp.sell_cutoff_price_after = ownData[0].sell_cutoff_price || example[0].sell_cutoff_price
   tmp.sell_cutoff_qty_after = {}
 
-
   // get snatchIt
   if (typeof dataRaw.sells[1] !== 'undefined') {
     tmp.snatchIt = {
@@ -184,30 +182,29 @@ function processRawDataForAllData (dataRaw, existingItems) {
   let snipeItValueTemp = 0
 
   for (let k = 0; k < dataRaw.sells.length; k++) {
-
-    let progression = k/dataRaw.sells.length
-    for(let l=0;l<progressionValues.length;l++){
+    let progression = k / dataRaw.sells.length
+    for (let l = 0; l < progressionValues.length; l++) {
       // Before =  the current one
       // after is based on last runs prices
 
       // create teh before qty element
-      if(typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === "undefined"){
+      if (typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === 'undefined') {
         tmp.sell_cutoff_qty_before[progressionValues[l]] = 0
       }
 
       // create teh after qty element
-      if(typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === "undefined"){
+      if (typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === 'undefined') {
         tmp.sell_cutoff_qty_after[progressionValues[l]] = 0
       }
 
-      if(progression <= progressionValues[l]){
+      if (progression <= progressionValues[l]) {
         // price cutoff for teh next run
         tmp.sell_cutoff_price_before[progressionValues[l]] = dataRaw.sells[k].unit_price
 
         // uses current price to do the current breakdown
         tmp.sell_cutoff_qty_before[progressionValues[l]] += dataRaw.sells[k].quantity
 
-        if(dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]){
+        if (dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]) {
           // uses previous price to do the current breakdown
           tmp.sell_cutoff_qty_after[progressionValues[l]] += dataRaw.sells[k].quantity
         }
@@ -257,29 +254,29 @@ function processRawDataForAllData (dataRaw, existingItems) {
     tmp.buy_quantity += dataRaw.buys[k].quantity
     tmp.buy_listings += dataRaw.buys[k].listings
 
-    let progression = k/dataRaw.sells.length
-    for(let l=0;l<progressionValues.length;l++){
+    let progression = k / dataRaw.sells.length
+    for (let l = 0; l < progressionValues.length; l++) {
       // Before =  the current one
       // after is based on last runs prices
 
       // create teh before qty element
-      if(typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === "undefined"){
+      if (typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === 'undefined') {
         tmp.buy_cutoff_qty_before[progressionValues[l]] = 0
       }
 
       // create teh after qty element
-      if(typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === "undefined"){
+      if (typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === 'undefined') {
         tmp.buy_cutoff_qty_after[progressionValues[l]] = 0
       }
 
-      if(progression <= progressionValues[l]){
+      if (progression <= progressionValues[l]) {
         // price cutoff for teh next run
         tmp.buy_cutoff_price_before[progressionValues[l]] = dataRaw.buys[k].unit_price
 
         // uses current price to do the current breakdown
         tmp.buy_cutoff_qty_before[progressionValues[l]] += dataRaw.buys[k].quantity
 
-        if(dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]){
+        if (dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]) {
           // uses previous price to do the current breakdown
           tmp.buy_cutoff_qty_after[progressionValues[l]] += dataRaw.buys[k].quantity
         }
@@ -311,9 +308,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
   return { allData: tmp, marketData: marketData }
 }
 
-
 function processMarketData (tmp) {
-
   let marketDataTmp = {}
   marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
   marketDataTmp.iso = tmp.lastUpdate

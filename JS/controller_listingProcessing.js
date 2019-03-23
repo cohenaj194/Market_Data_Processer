@@ -34,24 +34,24 @@ async function processItems (db, existingItems) {
   let ids = Object.keys(existingItems)
   ids.sort()
 
-  let currentMinute = Math.round((new Date()- new Date().setUTCHours(0, 0, 0, 0))/60000)
+  let currentMinute = Math.round((new Date() - new Date().setUTCHours(0, 0, 0, 0)) / 60000)
   let dividing = 60
   let selectedArray = 0
-  for(let i = 0;i<1440;i=i+3){
-    if(currentMinute > i+3){selectedArray++}
-    if(selectedArray === dividing){selectedArray = 0}
+  for (let i = 0; i < 1440; i = i + 3) {
+    if (currentMinute > i + 3) { selectedArray++ }
+    if (selectedArray === dividing) { selectedArray = 0 }
   }
   let chunkedIds = chunkArray(ids, dividing)
 
   for (let i = 0; i < chunkedIds[selectedArray].length; i++) {
     if (tmp[tmp.arrays].length < 10) {
-      tmp[tmp.arrays].push(chunkedIds[selectedArray][i]-0)
+      tmp[tmp.arrays].push(chunkedIds[selectedArray][i] - 0)
     } else {
       tmp.arrays += 1
       tmp[tmp.arrays] = [chunkedIds[selectedArray][i]]
     }
   }
-  //tmp = { arrays: 0, 0: [19721] }
+  // tmp = { arrays: 0, 0: [19721] }
 
   timer.updating = chunkedIds[selectedArray].length
   for (let i = 0; i < tmp.arrays + 1; i++) {
@@ -62,8 +62,8 @@ async function processItems (db, existingItems) {
   }
 }
 
-function chunkArray(myArray, chunks){
-  let size = (myArray.length/chunks)+1
+function chunkArray (myArray, chunks) {
+  let size = (myArray.length / chunks) + 1
   let results = []
   while (myArray.length) {
     results.push(myArray.splice(0, size))
@@ -88,7 +88,7 @@ async function processItemsSub (db, existingItems, itemID) {
   let startDate = new Date()
   startDate.setMonth(startDate.getMonth() - 13)
   startDate = startDate.toISOString()
-  let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID, date: {$gte:startDate} }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
+  let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID, date: { $gte: startDate } }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
 
   // smallStats
   let allData = createSmallStats({ id: itemID }, marketData, compressedData)
@@ -99,7 +99,7 @@ async function processItemsSub (db, existingItems, itemID) {
   // Make sure each number is a whole number
   let keys = Object.keys(allData)
   for (let i = 0; i < keys.length; i++) {
-    if (typeof allData[keys[i]] === "number") {
+    if (typeof allData[keys[i]] === 'number') {
       allData[keys[i]] = Math.round(allData[keys[i]])
     }
   }
@@ -107,7 +107,7 @@ async function processItemsSub (db, existingItems, itemID) {
   // createTotalStats - todo, may do this in another script
 
   // add allData to db
-  await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => {await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err);return 'err'})
+  await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
 
   // deletion
   let cleanupDate = new Date()
@@ -121,24 +121,23 @@ async function processItemsSub (db, existingItems, itemID) {
 function compressItem (marketDataRaw) {
   let marketData = []
   for (let i = 1; i < marketDataRaw.length; i++) {
-    //console.log("subprocess: ", i,marketDataRaw.length)
-    if((new Date(marketDataRaw[i].iso).getTime() - new Date(marketDataRaw[i-1].iso).getTime()) >= 180000){
+    // console.log("subprocess: ", i,marketDataRaw.length)
+    if ((new Date(marketDataRaw[i].iso).getTime() - new Date(marketDataRaw[i - 1].iso).getTime()) >= 180000) {
       marketData.push(marketDataRaw[i])
-    }else{
-      let keys  = Object.keys(marketDataRaw[i])
-      //console.log(keys)
-      for(let j=0;j<keys.length;j++){
-        if(
-          keys[j] === "_id"
-          || keys[j] === "id"
-          || keys[j] === "iso"
-        ){continue}
-        if(marketDataRaw[i][keys[j]] !== marketDataRaw[i-1][keys[j]]){
+    } else {
+      let keys = Object.keys(marketDataRaw[i])
+      // console.log(keys)
+      for (let j = 0; j < keys.length; j++) {
+        if (
+          keys[j] === '_id' ||
+          keys[j] === 'id' ||
+          keys[j] === 'iso'
+        ) { continue }
+        if (marketDataRaw[i][keys[j]] !== marketDataRaw[i - 1][keys[j]]) {
           marketData.push(marketDataRaw[i])
           break
         }
       }
-
     }
   }
 
@@ -211,29 +210,29 @@ function compressItem (marketDataRaw) {
       // Offers
       let totalChangedSell = marketData[i].sell_quantity - marketData[i - 1].sell_quantity
       let cutoffChangeSell = 0
-      for(let j=0;j<progressionValues.length;j++){
-        if(marketData[i].sell_cutoff_qty_after[progressionValues[j]] === 0){continue}
-        cutoffChangeSell = marketData[i].sell_cutoff_qty_after[progressionValues[j]] - marketData[i-1].sell_cutoff_qty_before[progressionValues[j]]
+      for (let j = 0; j < progressionValues.length; j++) {
+        if (marketData[i].sell_cutoff_qty_after[progressionValues[j]] === 0) { continue }
+        cutoffChangeSell = marketData[i].sell_cutoff_qty_after[progressionValues[j]] - marketData[i - 1].sell_cutoff_qty_before[progressionValues[j]]
         break
       }
 
-      [sold,listed,delisted] = calculateSold(totalChangedSell, cutoffChangeSell)
+      [sold, listed, delisted] = calculateSold(totalChangedSell, cutoffChangeSell)
       dayTmp[itemDate].sell_listed += listed
       dayTmp[itemDate].sell_delisted += delisted
       dayTmp[itemDate].sell_sold += sold
       dayTmp[itemDate].sell_value += (sold * marketData[i].sell_price)
 
-      //if(sold < 0 || listed < 0 || delisted < 0){console.log(itemDate, totalChangedSell, cutoffChangeSell, sold, listed, delisted)}
+      // if(sold < 0 || listed < 0 || delisted < 0){console.log(itemDate, totalChangedSell, cutoffChangeSell, sold, listed, delisted)}
 
       // requests
       let totalChangedBuy = marketData[i].buy_quantity - marketData[i - 1].buy_quantity
       let cutoffChangeBuy = 0
-      for(let j=0;j<progressionValues.length;j++){
-        if(marketData[i].buy_cutoff_qty_after[progressionValues[j]] === 0){continue}
-        cutoffChangeBuy = marketData[i].buy_cutoff_qty_after[progressionValues[j]] - marketData[i-1].buy_cutoff_qty_before[progressionValues[j]]
+      for (let j = 0; j < progressionValues.length; j++) {
+        if (marketData[i].buy_cutoff_qty_after[progressionValues[j]] === 0) { continue }
+        cutoffChangeBuy = marketData[i].buy_cutoff_qty_after[progressionValues[j]] - marketData[i - 1].buy_cutoff_qty_before[progressionValues[j]]
         break
       }
-      [sold,listed,delisted] = calculateSold(totalChangedBuy, cutoffChangeBuy)
+      [sold, listed, delisted] = calculateSold(totalChangedBuy, cutoffChangeBuy)
       dayTmp[itemDate].buy_listed += listed
       dayTmp[itemDate].buy_delisted += delisted
       dayTmp[itemDate].buy_sold += sold
@@ -253,66 +252,65 @@ function compressItem (marketDataRaw) {
   return tmp
 }
 
-function calculateSold(total, cutoff){
+function calculateSold (total, cutoff) {
   let listed = 0
   let delisted = 0
   let sold = 0
 
   // if total is negative then there is a reduced amount if items / sold + delisted
-  if(total <= 0){
+  if (total <= 0) {
     // then if cutoff is negative then roughly that many sold
-    if(cutoff <= 0){
+    if (cutoff <= 0) {
       // then if cutoff is negative then roughly that many sold
-      sold += (cutoff *-1)
+      sold += (cutoff * -1)
 
-      if(total > cutoff){
+      if (total > cutoff) {
         // if more sold than the total change then some were listed
-        listed += (cutoff *-1) + total
-      }else{
-        delisted +=  (total *-1) - (cutoff *-1)
+        listed += (cutoff * -1) + total
+      } else {
+        delisted += (total * -1) - (cutoff * -1)
       }
-
     }
 
-    if(cutoff > 0){
+    if (cutoff > 0) {
       // cutoff is positive then there were some listed
       listed += cutoff
       // here despite some being listed at the lower price the overall amount dropped
 
-      if(total === 0){
-        delisted +=  cutoff
-      }else{
-        if(((total *-1)-cutoff)>0){
-          delisted +=  (total *-1)-cutoff
-        }else{
-          delisted +=  cutoff - (total *-1)
+      if (total === 0) {
+        delisted += cutoff
+      } else {
+        if (((total * -1) - cutoff) > 0) {
+          delisted += (total * -1) - cutoff
+        } else {
+          delisted += cutoff - (total * -1)
         }
       }
     }
   }
 
   // if total is positive then there is an increased amount if items
-  if(total > 0){
-    if(cutoff <= 0){
+  if (total > 0) {
+    if (cutoff <= 0) {
       // then if cutoff is negative then roughly that many sold
-      sold += (cutoff *-1)
+      sold += (cutoff * -1)
       // then if that many sold then there more listed
-      listed +=  total - cutoff
+      listed += total - cutoff
     }
 
-    if(cutoff > 0){
+    if (cutoff > 0) {
       // cutoff is positive then there were some listed
       listed += cutoff
 
-      if(total < cutoff){
+      if (total < cutoff) {
         // if more listed than the total change then some were delisted
         delisted += cutoff - total
-      }else{
+      } else {
         listed += total - cutoff
       }
     }
   }
-  return [sold,listed,delisted]
+  return [sold, listed, delisted]
 }
 
 function arrayAvg (arr) {
@@ -371,8 +369,8 @@ function createSmallStats (allData, marketData, compressed) {
   allData.sell_velocity = 0
   allData.buy_velocity = 0
 
-  for(let i=0;i<compressed.length;i++){
-    if(compressed[i].date === today){
+  for (let i = 0; i < compressed.length; i++) {
+    if (compressed[i].date === today) {
       allData.sell_velocity = compressed[i].sell_sold
       allData.buy_velocity = compressed[i].buy_sold
     }
