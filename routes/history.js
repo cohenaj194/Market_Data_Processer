@@ -19,9 +19,7 @@ module.exports = function (ctx) {
       .toArray()
       .then((result) => {
         for (let i = 0; i < result.length; i++) {
-          // change itemID to id
-          result[i].id = result[i].itemID
-          delete result[i].itemID
+          delete result[i].id
         }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
@@ -40,11 +38,9 @@ module.exports = function (ctx) {
       .project(sortedQuery.project)
       .toArray()
       .then((result) => {
-        for (let i = 0; i < result.length; i++) {
-        // change itemID to id
-          result[i].id = result[i].itemID
-          delete result[i].itemID
-        }
+      for (let i = 0; i < result.length; i++) {
+        delete result[i].id
+      }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
       .catch((err) => { console.log('error', err); res.send(500, 'Error') })
@@ -67,8 +63,7 @@ module.exports = function (ctx) {
         let convertedArray = []
         for (let i = 0; i < result.length; i++) {
         // change itemID to id
-          result[i].id = result[i].itemID
-          delete result[i].itemID
+          delete result[i].id
 
           // This gets teh headers
           let tempKeys = Object.keys(result[i])
