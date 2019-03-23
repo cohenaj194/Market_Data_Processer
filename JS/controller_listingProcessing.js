@@ -223,6 +223,8 @@ function compressItem (marketDataRaw) {
       dayTmp[itemDate].sell_sold += sold
       dayTmp[itemDate].sell_value += (sold * marketData[i].sell_price)
 
+      //if(sold < 0 || listed < 0 || delisted < 0){console.log(itemDate, totalChangedSell, cutoffChangeSell, sold, listed, delisted)}
+
       // requests
       let totalChangedBuy = marketData[i].buy_quantity - marketData[i - 1].buy_quantity
       let cutoffChangeBuy = 0
@@ -261,14 +263,13 @@ function calculateSold(total, cutoff){
     // then if cutoff is negative then roughly that many sold
     if(cutoff <= 0){
       // then if cutoff is negative then roughly that many sold
-      let tempSold = cutoff *-1
-      sold += tempSold
+      sold += (cutoff *-1)
 
       if(total > cutoff){
         // if more sold than the total change then some were listed
-        listed += tempSold + total
+        listed += (cutoff *-1) + total
       }else{
-        delisted +=  (total *-1) - tempSold
+        delisted +=  (total *-1) - (cutoff *-1)
       }
 
     }
@@ -277,7 +278,16 @@ function calculateSold(total, cutoff){
       // cutoff is positive then there were some listed
       listed += cutoff
       // here despite some being listed at the lower price the overall amount dropped
-      delisted +=  (total *-1) - cutoff
+
+      if(total === 0){
+        delisted +=  cutoff
+      }else{
+        if(((total *-1)-cutoff)>0){
+          delisted +=  (total *-1)-cutoff
+        }else{
+          delisted +=  cutoff - (total *-1)
+        }
+      }
     }
   }
 
@@ -285,10 +295,9 @@ function calculateSold(total, cutoff){
   if(total > 0){
     if(cutoff <= 0){
       // then if cutoff is negative then roughly that many sold
-      let tempSold = cutoff *-1
-      sold += tempSold
+      sold += (cutoff *-1)
       // then if that many sold then there more listed
-      listed +=  total - tempSold
+      listed +=  total - cutoff
     }
 
     if(cutoff > 0){
@@ -300,10 +309,7 @@ function calculateSold(total, cutoff){
         delisted += cutoff - total
       }else{
         listed += total - cutoff
-
       }
-      // here despite some being listed at the lower price the overall amount dropped
-      delisted +=  (total *-1) - cutoff
     }
   }
   return [sold,listed,delisted]
