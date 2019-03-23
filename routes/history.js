@@ -12,7 +12,7 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v1/history', async (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
-    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, ids: true, start: true, end: true }, 'history')
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
 
     db.collection('marketDataArchive')
       .find(sortedQuery.find)
@@ -34,7 +34,7 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v2/history/json', async (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
-    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, ids: true, start: true, end: true }, 'history')
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
 
     db.collection('marketDataArchive')
       .find(sortedQuery.find)
@@ -56,7 +56,7 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v2/history/csv', async (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
-    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, ids: true, start: true, end: true }, 'history')
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
     let decimal = req.query.decimal || '.'
 
     db.collection('marketDataArchive')
