@@ -86,6 +86,7 @@ server.listen(config.port, async () => {
 
   db.collection('marketData').createIndex({ 'id': 1 })
   db.collection('marketData').createIndex({ 'itemID': 1 })
+  db.collection('marketData').createIndex({ 'iso': 1 })
   db.collection('marketDataArchive').createIndex({ 'id': 1 })
   db.collection('marketDataArchive').createIndex({ 'itemID': 1 })
   db.collection('marketDataArchive').createIndex({ 'itemID': 1, 'date': 1 })

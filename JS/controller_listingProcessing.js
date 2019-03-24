@@ -8,6 +8,17 @@ const dataJson = require('../data')
 let timer = {}
 // let currentMin = new Date().getMinutes()
 
+// Times
+// For small stats
+let oneDayAgo = new Date()
+oneDayAgo.setDate(oneDayAgo.getDate() - 1)
+oneDayAgo = Date.parse(oneDayAgo.toISOString())
+// deletion
+let cleanupDate = new Date()
+cleanupDate.setDate(cleanupDate.getDate() - 2)
+cleanupDate.setUTCHours(0, 0, 0, 0)
+cleanupDate = cleanupDate.toISOString()
+
 controller()
 async function controller () {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
@@ -51,7 +62,7 @@ async function processItems (db, existingItems) {
       tmp[tmp.arrays] = [chunkedIds[selectedArray][i]]
     }
   }
-  //tmp = { arrays: 0, 0: [19721] }
+  // tmp = { arrays: 0, 0: [19721] }
 
   timer.updating = chunkedIds[selectedArray].length
   for (let i = 0; i < tmp.arrays + 1; i++) {
@@ -109,26 +120,21 @@ async function processItemsSub (db, existingItems, itemID) {
   // add allData to db
   await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
 
-  // deletion
-  let cleanupDate = new Date()
-  cleanupDate.setDate(cleanupDate.getDate() - 3)
-  cleanupDate = Date.parse(cleanupDate.toISOString())
-
   // cleanup
   await cleanupCollection(db, 'marketData', itemID, cleanupDate)
 }
 
 function compressItem (marketDataRaw) {
   let lastDay = {
-    id:null,
-    sell_value:0,
-    buy_value:0,
-    sell_listed:0,
-    sell_delisted:0,
-    sell_sold:0,
-    buy_listed:0,
-    buy_delisted:0,
-    buy_sold:0
+    id: null,
+    sell_value: 0,
+    buy_value: 0,
+    sell_listed: 0,
+    sell_delisted: 0,
+    sell_sold: 0,
+    buy_listed: 0,
+    buy_delisted: 0,
+    buy_sold: 0
   }
   let oneDay = new Date()
   oneDay.setDate(oneDay.getDate() - 1)
@@ -137,7 +143,6 @@ function compressItem (marketDataRaw) {
   let marketData = []
   for (let i = 1; i < marketDataRaw.length; i++) {
     lastDay.id = marketDataRaw[i].itemID
-    // console.log("subprocess: ", i,marketDataRaw.length)
     if ((new Date(marketDataRaw[i].iso).getTime() - new Date(marketDataRaw[i - 1].iso).getTime()) >= 180000) {
       marketData.push(marketDataRaw[i])
     } else {
@@ -238,7 +243,7 @@ function compressItem (marketDataRaw) {
       dayTmp[itemDate].sell_sold += sold
       dayTmp[itemDate].sell_value += (sold * marketData[i].sell_price)
 
-      if(Date.parse(marketData[i].iso) > oneDay){
+      if (Date.parse(marketData[i].iso) > oneDay) {
         // for the last 24 hours
         lastDay.sell_listed += listed
         lastDay.sell_delisted += delisted
@@ -262,7 +267,7 @@ function compressItem (marketDataRaw) {
       dayTmp[itemDate].buy_sold += sold
       dayTmp[itemDate].buy_value += (sold * marketData[i].buy_price)
 
-      if(Date.parse(marketData[i].iso) > oneDay) {
+      if (Date.parse(marketData[i].iso) > oneDay) {
         // for the last 24 hours
         lastDay.buy_listed += listed
         lastDay.buy_delisted += delisted
@@ -281,7 +286,7 @@ function compressItem (marketDataRaw) {
   for (let i = 0; i < keys.length; i++) {
     tmp.push(dayTmp[keys[i]])
   }
-  return [tmp,lastDay]
+  return [tmp, lastDay]
 }
 
 function calculateSold (total, cutoff) {
@@ -386,9 +391,6 @@ async function cleanupCollection (db, collection, id, date) {
 }
 
 function createSmallStats (allData, marketData) {
-  let oneDayAgo = new Date()
-  oneDayAgo.setDate(oneDayAgo.getDate() - 1)
-  oneDayAgo = Date.parse(oneDayAgo.toISOString())
   let now = Date.parse(new Date())
 
   allData.day_buy = []
@@ -436,10 +438,6 @@ function createSmallStats (allData, marketData) {
 
 function createOverallStats (allData, data) {
   let currentDate = new Date()
-
-  // let oneDayAgo = new Date()
-  // oneDayAgo.setDate(currentDate.getDate() - 1)
-  // oneDayAgo = oneDayAgo.toISOString()
 
   let oneWeekAgo = new Date()
   oneWeekAgo.setDate(currentDate.getDate() - 7)

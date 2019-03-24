@@ -38,9 +38,9 @@ module.exports = function (ctx) {
       .project(sortedQuery.project)
       .toArray()
       .then((result) => {
-      for (let i = 0; i < result.length; i++) {
-        delete result[i].id
-      }
+        for (let i = 0; i < result.length; i++) {
+          delete result[i].id
+        }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
       .catch((err) => { console.log('error', err); res.send(500, 'Error') })
