@@ -113,7 +113,8 @@ module.exports = function (ctx) {
   server.get('/gw2/v1/items/keys', async (req, res, next) => {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     const keysOutput = await db.collection('allInfo')
-      .find({ id: -1 })
+      .find({})
+      .limit(1000)
       .toArray()
       .catch(err => res.send(500, err))
 
