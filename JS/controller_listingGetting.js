@@ -141,7 +141,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
     example[0].sell_cutoff_price[progressionValues[l]] = 0
   }
 
-  if (typeof ownData === 'undefined') { ownData = example }
+  if (typeof ownData[0] === 'undefined') { ownData = example }
 
   // regular vars
   tmp.buy_quantity = 0
