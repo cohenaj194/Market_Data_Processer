@@ -41,7 +41,32 @@ async function controller () {
   client.close()
 }
 
-async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch(() => { console.log('err'); return [] }) }
+async function getURL (url) {
+  return await rp(
+    {
+      method: 'GET',
+      uri: url,
+      resolveWithFullResponse: true
+    }).
+    then(
+      (result) => {
+        if (result.statusCode !== 200) {
+          return []
+        } else {
+          try {
+            return JSON.parse(result.body)
+          } catch {
+            return "split"
+          }
+        }
+
+      }
+    ).
+    catch((err) => {
+      console.log(err)
+      return []
+    })
+}
 
 async function getIDs () {
   let idsStr = []
@@ -57,24 +82,65 @@ async function getIDs () {
     }
   }
   if (tmp.length > 0) { idsStr.push(tmp.join(',')) }
-  // idsStr = ["19721"]
+  //idsStr = ["19721"]
   return idsStr
 }
 
 async function getListings (idsStr) {
-  let marketOfficialRaw = []
-  for (let i = 0; i < idsStr.length; i++) {
-    let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr[i])
-    let iso = new Date().toISOString()
-    requests = custom.bumpRequests('controller_getListings', requests)
-    for (let j = 0; j < result.length; j++) {
-      result[j].itemID = result[j].id
-      result[j].iso = iso
-      result[j].id = iso + '_' + result[j].itemID
-      marketOfficialRaw.push(result[j])
-    }
-  }
-  return marketOfficialRaw
+  let promises
+  let listingsArray = []
+  let splitListings = []
+
+  promises = idsStr.map(async (idStr) => {
+    await getData(idStr).then(
+      ([result, iso]) => {
+        // not elegant but splitting teh problematic ones in two
+        if (result === "split") {
+          let idStrA = idStr.split(",")
+          let idStrB = idStrA.splice(0, Math.ceil(idStrA.length / 2))
+
+          idStrA = idStrA.join(',')
+          idStrB = idStrB.join(',')
+
+          splitListings.push(idStrA)
+          splitListings.push(idStrB)
+        } else {
+          for (let j = 0; j < result.length; j++) {
+            result[j].itemID = result[j].id
+            result[j].iso = iso
+            result[j].id = iso + '_' + result[j].itemID
+            listingsArray.push(result[j])
+          }
+        }
+      }
+    ).catch((error) => {console.log(error)})
+  })
+  await Promise.all(promises)
+  console.log(requests.requests.count)
+  // if these fail tehre is no third chance
+  promises = splitListings.map(async (idStr) => {
+    await getData(idStr).then(
+      ([result, iso]) => {
+        if (result !== "split") {
+          for (let j = 0; j < result.length; j++) {
+            result[j].itemID = result[j].id
+            result[j].iso = iso
+            result[j].id = iso + '_' + result[j].itemID
+            listingsArray.push(result[j])
+          }
+        }
+      }
+    ).catch((error) => {console.log(error)})
+  })
+  await Promise.all(promises)
+  console.log(requests.requests.count)
+  return listingsArray
+}
+
+async function getData(idsStr){
+  let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr)
+  requests = custom.bumpRequests('controller_getListings', requests)
+  return [result,new Date().toISOString()]
 }
 
 function dataToDbArray (data, limit) {
