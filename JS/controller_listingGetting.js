@@ -115,8 +115,8 @@ async function getListings (idsStr) {
     ).catch((error) => { console.log(error) })
   })
   await Promise.all(promises)
-  console.log(requests.requests.count)
-  // if these fail tehre is no third chance
+
+  // if these fail there is no third chance
   promises = splitListings.map(async (idStr) => {
     await getData(idStr).then(
       ([result, iso]) => {
@@ -132,7 +132,7 @@ async function getListings (idsStr) {
     ).catch((error) => { console.log(error) })
   })
   await Promise.all(promises)
-  console.log(requests.requests.count)
+
   return listingsArray
 }
 
