@@ -42,27 +42,26 @@ async function controller () {
 }
 
 async function getURL (url) {
-  return await rp(
+  return rp(
     {
       method: 'GET',
       uri: url,
       resolveWithFullResponse: true
-    }).
-    then(
+    })
+    .then(
       (result) => {
         if (result.statusCode !== 200) {
           return []
         } else {
           try {
             return JSON.parse(result.body)
-          } catch {
-            return "split"
+          } catch (error) {
+            return 'split'
           }
         }
-
       }
-    ).
-    catch((err) => {
+    )
+    .catch((err) => {
       console.log(err)
       return []
     })
@@ -82,7 +81,7 @@ async function getIDs () {
     }
   }
   if (tmp.length > 0) { idsStr.push(tmp.join(',')) }
-  //idsStr = ["19721"]
+  // idsStr = ["19721"]
   return idsStr
 }
 
@@ -95,8 +94,8 @@ async function getListings (idsStr) {
     await getData(idStr).then(
       ([result, iso]) => {
         // not elegant but splitting teh problematic ones in two
-        if (result === "split") {
-          let idStrA = idStr.split(",")
+        if (result === 'split') {
+          let idStrA = idStr.split(',')
           let idStrB = idStrA.splice(0, Math.ceil(idStrA.length / 2))
 
           idStrA = idStrA.join(',')
@@ -113,7 +112,7 @@ async function getListings (idsStr) {
           }
         }
       }
-    ).catch((error) => {console.log(error)})
+    ).catch((error) => { console.log(error) })
   })
   await Promise.all(promises)
   console.log(requests.requests.count)
@@ -121,7 +120,7 @@ async function getListings (idsStr) {
   promises = splitListings.map(async (idStr) => {
     await getData(idStr).then(
       ([result, iso]) => {
-        if (result !== "split") {
+        if (result !== 'split') {
           for (let j = 0; j < result.length; j++) {
             result[j].itemID = result[j].id
             result[j].iso = iso
@@ -130,17 +129,17 @@ async function getListings (idsStr) {
           }
         }
       }
-    ).catch((error) => {console.log(error)})
+    ).catch((error) => { console.log(error) })
   })
   await Promise.all(promises)
   console.log(requests.requests.count)
   return listingsArray
 }
 
-async function getData(idsStr){
+async function getData (idsStr) {
   let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr)
   requests = custom.bumpRequests('controller_getListings', requests)
-  return [result,new Date().toISOString()]
+  return [result, new Date().toISOString()]
 }
 
 function dataToDbArray (data, limit) {
