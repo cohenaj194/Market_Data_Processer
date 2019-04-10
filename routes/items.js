@@ -7,7 +7,6 @@ const key = data.key
 module.exports = function (ctx) {
   const db = ctx.db
   const server = ctx.server
-  const logger = ctx.logger
   const ga = ctx.ga
 
   server.get('/gw2/v1/items/csv', async (req, res, next) => {
@@ -70,7 +69,7 @@ module.exports = function (ctx) {
     let sorting = req.params.sorting.toString().toLowerCase()
 
     if (sorting === 'base') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); logger.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
+      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
       db.collection('baseInfo')
         .find({})
         .project({ _id: 0 })
@@ -79,7 +78,7 @@ module.exports = function (ctx) {
         .catch(err => res.send(500, err))
     }
     if (sorting === 'all') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); logger.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
+      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
       db.collection('allInfo')
         .find({})
         .project({ _id: 0, lastCustomUpdate: 0 })
@@ -89,7 +88,7 @@ module.exports = function (ctx) {
         .catch(err => res.send(500, err))
     }
     if (sorting === 'refreshstats') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); logger.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
+      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
       db.collection('allInfo')
         .find({})
         .sort({ lastUpdate: 1 })
@@ -99,7 +98,7 @@ module.exports = function (ctx) {
         .catch(err => res.send(500, err))
     }
     if (sorting === 'refreshstats2') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); logger.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
+      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
       db.collection('allInfo')
         .find({})
         .sort({ lastUpdate: 1 })

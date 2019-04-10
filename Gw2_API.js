@@ -1,43 +1,18 @@
-'use strict'
-
-/**
-* Module Dependencies
-*/
 const config = require('./config')
 const restify = require('restify')
 const mongodb = require('mongodb').MongoClient
-const ObjectId = require('mongodb').ObjectID
 const corsMiddleware = require('restify-cors-middleware')
 const ga = config.ga
 
-/**
- * Initialize Server
- */
-const server = restify.createServer({
-  name: config.name,
-  version: config.version
-})
+const server = restify.createServer({ name: config.name, version: config.version })
+const cors = corsMiddleware({ origins: ['*'], allowHeaders: [] })
 
-/**
- * Bundled Plugins (http://restify.com/#bundled-plugins)
- */
 server.use(restify.plugins.bodyParser({ mapParams: true }))
 server.use(restify.plugins.acceptParser(server.acceptable))
 server.use(restify.plugins.queryParser({ mapParams: true }))
 server.use(restify.plugins.fullResponse())
-
-const cors = corsMiddleware({
-  origins: ['*'],
-  allowHeaders: ['apiKey', 'password', 'email', 'user', 'session', 'accountID', 'listID']
-  // exposeHeaders: ['API-Token-Expiry']
-})
-
 server.pre(cors.preflight)
 server.use(cors.actual)
-
-/**
- * Lift Server, Connect to DB & Require Route File
- */
 
 server.listen(config.port, async () => {
   const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
@@ -55,26 +30,6 @@ server.listen(config.port, async () => {
 
   db.collection('marketTotals').createIndex({ 'dateSort': 1 })
   db.collection('marketTotals').createIndex({ 'date': 1 })
-
-  db.collection('transactionManager').createIndex({ 'guid': 1 })
-  db.collection('transactionManager').createIndex({ 'email': 1 })
-  db.collection('transactionManager').createIndex({ 'guid': 1, password: 1 })
-  db.collection('transactionManager').createIndex({ 'nextUpdate': 1, firstRun: 1 })
-
-  db.collection('transactionBuy').createIndex({ 'id': 1 })
-  db.collection('transactionSell').createIndex({ 'id': 1 })
-
-  db.collection('transactionSellCompacted').createIndex({ 'user': 1 })
-  db.collection('transactionBuyCompacted').createIndex({ 'user': 1 })
-  db.collection('transactionSellCompacted').createIndex({ 'user': 1, date: 1, active: 1 })
-  db.collection('transactionBuyCompacted').createIndex({ 'user': 1, date: 1, active: 1 })
-
-  db.collection('wvwStatsManager').createIndex({ 'nextUpdate': 1, active: 1 })
-  db.collection('wvwStatsManager').createIndex({ 'id': 1 })
-  db.collection('wvwStatsRaw').createIndex({ 'id': 1 })
-  db.collection('wvwStats').createIndex({ 'id': 1 })
-  db.collection('wvwStats').createIndex({ 'character': 1, 'date': 1 })
-  db.collection('wvwStatsRaw').createIndex({ 'character': 1 })
 
   db.collection('requestsToOfficialAPI').createIndex({ 'active': 1 })
   db.collection('requestsIn').createIndex({ 'active': 1 })
@@ -100,5 +55,5 @@ server.listen(config.port, async () => {
     config.env
   )
 
-  require('./routeController.js')({ db, server, ObjectId, ga })
+  require('./routeController.js')({ db, server, ga })
 })
