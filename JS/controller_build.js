@@ -85,6 +85,7 @@ async function scriptController (newBuild) {
   runScript('./controller_skin.js', 'Finished Skins', [newBuild])
   runScript('./controller_item.js', 'Finished Items', [newBuild])
   runScript('./controller_achievements.js', 'Finished Achievements', [newBuild])
+  runScript('./controller_currencies.js', 'Finished Currencies', [newBuild])
 }
 
 function runScript (scriptPath, successMsg, parms) {

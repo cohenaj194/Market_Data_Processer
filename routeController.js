@@ -8,4 +8,5 @@ module.exports = function (ctx) {
   require('./routes/skins')(ctx)
   require('./routes/achievements')(ctx)
   require('./routes/siteStats')(ctx)
+  require('./routes/currencies')(ctx)
 }
