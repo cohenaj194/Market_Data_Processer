@@ -65,48 +65,22 @@ module.exports = function (ctx) {
   })
   // personal use stuff
   server.get('/gw2/v1/items/json/:sorting', (req, res, next) => {
-    let beautify = req.query.beautify || 'human'
+    if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }, 'items')
     let sorting = req.params.sorting.toString().toLowerCase()
 
-    if (sorting === 'base') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
-      db.collection('baseInfo')
-        .find({})
-        .project({ _id: 0 })
-        .toArray()
-        .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
-        .catch(err => res.send(500, err))
-    }
-    if (sorting === 'all') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
+    if (sorting === 'new') {
+      let project = sortedQuery.project
+      project.firstAdded = 1
       db.collection('allInfo')
-        .find({})
-        .project({ _id: 0, lastCustomUpdate: 0 })
-        .sort({ id: 1 })
+        .find(sortedQuery.find)
+        .project(project)
+        .sort({ firstAdded: -1 })
         .toArray()
-        .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
+        .then(result => res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
         .catch(err => res.send(500, err))
     }
-    if (sorting === 'refreshstats') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
-      db.collection('allInfo')
-        .find({})
-        .sort({ lastUpdate: 1 })
-        .project({ _id: 0 })
-        .toArray()
-        .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
-        .catch(err => res.send(500, err))
-    }
-    if (sorting === 'refreshstats2') {
-      if (req.header('auth') !== key) { res.send(500, 'Access denied'); customExtra.sendPageview(req, ga); console.log('warn', 'Unauth Access: ' + req.headers['x-forwarded-for']); return next() }
-      db.collection('allInfo')
-        .find({})
-        .sort({ lastUpdate: 1 })
-        .project({ _id: 0, id: 1, name: 1, lastHourlyUpdate: 1, lastStatsUpdate: 1, statID: 1, statName: 1, upgrade1: 1, upgradeName: 1 })
-        .toArray()
-        .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
-        .catch(err => res.send(500, err))
-    }
+    next()
   })
 
   server.get('/gw2/v1/items/keys', async (req, res, next) => {
