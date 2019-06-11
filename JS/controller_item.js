@@ -135,7 +135,8 @@ function processItemData (item) {
   itemData.id = item.id
   itemData.name = item.name
   itemData.level = item.level
-  itemData.img = item.icon
+  itemData.img = getDarthsCDN(item.icon)
+  itemData.imgOfficial = item.icon
   itemData.type = item.type
   itemData.rarity = item.rarity
   itemData.vendor_value = item.vendor_value
@@ -208,4 +209,16 @@ function dataToDbArray (data, limit) {
     }
   }
   return tmp
+}
+
+function getDarthsCDN(url){
+  // using Darth's CDN
+  let imgRegex = /https:\/\/render\.guildwars2\.com\/file\/(.*?)\.png/
+  let imgDarth ="https://darthmaim-cdn.de/gw2treasures/icons/$1.png"
+  if(typeof url !== "undefined"){
+    return url.replace(imgRegex, imgDarth)
+  }else{
+    return ""
+  }
+
 }
