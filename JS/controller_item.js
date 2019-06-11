@@ -196,9 +196,10 @@ function dataToDbArray (data, limit) {
   for (let j = 0; j < data.length; j++) {
     let updateParameter = {
       updateOne: {
-        'filter': { 'id': data[j].id },
-        'update': { $set: data[j] },
-        'upsert': true
+        filter: { 'id': data[j].id },
+        setOnInsert: { firstAdded: new Date().toISOString() },
+        update: { $set: data[j] },
+        upsert: true
       }
     }
     if (tmp[tmp.arrays].length < limit) {

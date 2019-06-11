@@ -142,7 +142,7 @@ async function getData (idsStr) {
   return [result, new Date().toISOString()]
 }
 
-function dataToDbArray (data, limit) {
+function dataToDbArray (data, limit, setOnInsert) {
   let tmp = { arrays: 0, 0: [] }
   for (let j = 0; j < data.length; j++) {
     let updateParameter = {
@@ -151,6 +151,9 @@ function dataToDbArray (data, limit) {
         'update': { $set: data[j] },
         'upsert': true
       }
+    }
+    if (setOnInsert) {
+      updateParameter.updateOne = { firstAdded: new Date().toISOString() }
     }
     if (tmp[tmp.arrays].length < limit) {
       tmp[tmp.arrays].push(updateParameter)
@@ -181,7 +184,7 @@ async function processItemsSub (db, existingItems, itemData) {
 
   timer.marketData = (Date.now() - startTimer) / 1000
 
-  let allInfo = dataToDbArray(allInfoArray, 25000)
+  let allInfo = dataToDbArray(allInfoArray, 25000, true)
   for (let i = 0; i < allInfo.arrays + 1; i++) {
     if (allInfo[i].length > 0) {
       await db.collection('allInfo').bulkWrite(allInfo[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })

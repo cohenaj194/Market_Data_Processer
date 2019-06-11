@@ -25,6 +25,7 @@ server.listen(config.port, async () => {
   db.collection('allInfo').createIndex({ 'lastUpdate': 1 })
   db.collection('allInfo').createIndex({ 'name': 1 })
   db.collection('allInfo').createIndex({ 'marketable': 1 })
+  db.collection('allInfo').createIndex({ 'firstAdded': 1 })
   db.collection('recipes').createIndex({ 'id': 1 })
   db.collection('achievements').createIndex({ 'id': 1 })
 
