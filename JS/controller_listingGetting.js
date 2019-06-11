@@ -153,7 +153,7 @@ function dataToDbArray (data, limit, setOnInsert) {
       }
     }
     if (setOnInsert) {
-      updateParameter.updateOne = { firstAdded: new Date().toISOString() }
+      updateParameter.updateOne.setOnInsert = { firstAdded: new Date().toISOString() }
     }
     if (tmp[tmp.arrays].length < limit) {
       tmp[tmp.arrays].push(updateParameter)
