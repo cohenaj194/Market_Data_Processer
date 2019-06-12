@@ -136,7 +136,7 @@ function processItemData (item) {
   itemData.name = item.name
   itemData.level = item.level
   itemData.img = getDarthsCDN(item.icon)
-  itemData.imgOfficial = item.icon
+  itemData.img_official = item.icon
   itemData.type = item.type
   itemData.rarity = item.rarity
   itemData.vendor_value = item.vendor_value
