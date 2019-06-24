@@ -11,7 +11,7 @@
     "name": "Brendan Golden",
     "discord": "@Silver#5563"
   },
-  "license": "Blue Oak Model v1.0.0",
+  "license": "BlueOak-1.0.0",
   "bugs": "https://gitlab.com/Silvers_Gw2/Market_Data_Processer/issues",
   "scripts": {
     "start": "nodemon Gw2_API.js",
