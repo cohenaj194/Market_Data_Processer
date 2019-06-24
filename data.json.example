@@ -13,7 +13,8 @@
  "dbUser": "",
  "dbPass": "",
 
- "stats":true
+  //what collection to put the logging info into
+  "logDB": "logging",
 
- "deleteThis": "if you wish to use a remote mongodb fill in teh details above and it will connect"
+  "cutoffPercentages": [0.01,0.02,0.05,0.10,0.25,0.50]
 }
