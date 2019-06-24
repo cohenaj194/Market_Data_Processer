@@ -7,8 +7,12 @@
     "url": "git+https://gitlab.com/Silvers_Gw2/Market_Data_Processer.git"
   },
   "keywords": [],
-  "author": "Silveress Golden",
-  "license": "MIT",
+  "author": {
+    "name": "Brendan Golden",
+    "discord": "@Silver#5563"
+  },
+  "license": "Blue Oak Model v1.0.0",
+  "bugs": "https://gitlab.com/Silvers_Gw2/Market_Data_Processer/issues",
   "scripts": {
     "start": "nodemon Gw2_API.js",
     "update": "git stash && git checkout master && git pull origin master && yarn && pm2 restart Gw2_API",
