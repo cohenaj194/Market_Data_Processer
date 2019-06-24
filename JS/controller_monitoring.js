@@ -1,8 +1,8 @@
 let startTimer = Date.now()
 
 const mongodb = require('mongodb').MongoClient
-const config = require('../config')
-const data = require('../data')
+const config = require('../config/config')
+const data = require('../config/data')
 const custom = require('silveress_custom')
 
 let zeroed = new Date(new Date().setUTCHours(0, 0, 0, 0))

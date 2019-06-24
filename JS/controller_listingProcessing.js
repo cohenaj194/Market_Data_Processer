@@ -1,9 +1,9 @@
 let startTimer = Date.now()
 
 const mongodb = require('mongodb').MongoClient
-const config = require('../config')
+const config = require('../config/config')
 const custom = require('silveress_custom')
-const dataJson = require('../data')
+const dataJson = require('../config/data')
 
 let timer = {}
 // let currentMin = new Date().getMinutes()

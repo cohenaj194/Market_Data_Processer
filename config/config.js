@@ -1,5 +1,5 @@
 const data = require('./data.json')
-const packageData = require('./package.json')
+const packageData = require('../package.json')
 
 const name = packageData.name
 const version = packageData.version

@@ -1,5 +1,5 @@
 const request = require('request')
-const data = require('../data.json')
+const data = require('../config/data.json')
 
 let recipes = []
 let IDs = []

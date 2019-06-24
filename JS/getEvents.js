@@ -1,9 +1,9 @@
 let startTimer = Date.now()
 
 const request = require('request')
-const data = require('../data.json')
+const data = require('../config/data.json')
 const mongodb = require('mongodb').MongoClient
-const config = require('../config')
+const config = require('../config/config')
 
 let optionsPull = {
   method: 'GET',

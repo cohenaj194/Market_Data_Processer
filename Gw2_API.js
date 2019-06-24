@@ -1,4 +1,4 @@
-const config = require('./config')
+const config = require('./config/config')
 const restify = require('restify')
 const mongodb = require('mongodb').MongoClient
 const corsMiddleware = require('restify-cors-middleware')
@@ -57,5 +57,5 @@ server.listen(config.port, async () => {
     config.env
   )
 
-  require('./routeController.js')({ db, server, ga })
+  require('./config/routeController.js')({ db, server, ga })
 })

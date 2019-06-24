@@ -1,5 +1,5 @@
 const json2csv = require('json2csv')
-const data = require('../data.json')
+const data = require('../config/data.json')
 const custom = require('silveress_custom')
 const customExtra = require('silveress_custom/silveress_custom_extra')
 const key = data.key

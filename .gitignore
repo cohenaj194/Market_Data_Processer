@@ -4,6 +4,5 @@
 /.idea
 
 # Files to ignore
-data.json
+config/data.json
 test.*
-#package-lock.json

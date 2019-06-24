@@ -1,5 +1,5 @@
 const mongodb = require('mongodb').MongoClient
-const config = require('../config')
+const config = require('../config/config')
 
 let requests = { deleted:0 }
 let cleanupDate = new Date()

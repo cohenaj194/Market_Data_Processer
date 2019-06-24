@@ -2,9 +2,9 @@ let startTimer = Date.now()
 
 const rp = require('request-promise-native')
 const mongodb = require('mongodb').MongoClient
-const config = require('../config')
+const config = require('../config/config')
 const custom = require('silveress_custom')
-const dataJson = require('../data')
+const dataJson = require('../config/data')
 const patch = process.argv[2]
 
 let ids = []

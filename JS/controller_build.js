@@ -3,9 +3,9 @@ let startTimer = Date.now()
 const rp = require('request-promise-native')
 const mongodb = require('mongodb').MongoClient
 const childProcess = require('child_process')
-const config = require('../config')
+const config = require('../config/config')
 const custom = require('silveress_custom')
-const dataJson = require('../data')
+const dataJson = require('../config/data')
 
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
