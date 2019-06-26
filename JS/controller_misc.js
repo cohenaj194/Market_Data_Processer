@@ -6,11 +6,11 @@ const custom = require('silveress_custom')
 const config = require('../config/config')
 const dataJson = require('../config/data')
 
-let miscSpreadsheet = "1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg"
-let updateItems = { collections:[] }
+let miscSpreadsheet = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
+let updateItems = { collections: [] }
 let timer = {}
 
-controller().then(() => {console.log()})
+controller().then(() => { console.log() })
 async function controller () {
   let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
   let db = client.db(config.db.database)
@@ -19,14 +19,13 @@ async function controller () {
   await getRaid()
   timer.getRaid = (Date.now() - startTimer) / 1000
 
-
-  for(let i=0;i<updateItems.collections.length;i++){
+  for (let i = 0; i < updateItems.collections.length; i++) {
     let collection = updateItems.collections[i]
-    let updateArrayItems = dataToDbArray (updateItems[collection], 25000)
+    let updateArrayItems = dataToDbArray(updateItems[collection], 25000)
 
     for (let j = 0; j < updateArrayItems.arrays + 1; j++) {
       if (updateArrayItems[j].length > 0) {
-        await db.collection(collection).bulkWrite(updateArrayItems[j], { ordered: false }).catch((err) => { console.log('error', 'setting'+collection+': ' + err) })
+        await db.collection(collection).bulkWrite(updateArrayItems[j], { ordered: false }).catch((err) => { console.log('error', 'setting' + collection + ': ' + err) })
       }
     }
     timer[collection] = (Date.now() - startTimer) / 1000
@@ -59,33 +58,33 @@ function dataToDbArray (data, limit) {
   return tmp
 }
 
-async function getRaid (){
-  let url = 'https://sheets.googleapis.com/v4/spreadsheets/'+ miscSpreadsheet +'/values/Raids?key=' + dataJson.googleSheets
+async function getRaid () {
+  let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + dataJson.googleSheets
   let data = await getURL(url)
-  if(typeof data.values === "function"){return null}
+  if (typeof data.values === 'function') { return null }
 
-  let collection = "raidMarketable"
-  if(typeof updateItems["misc_" + collection] === "undefined"){
-    updateItems["misc_" + collection] = []
-    updateItems.collections.push("misc_" + collection)
+  let collection = 'raidMarketable'
+  if (typeof updateItems['misc_' + collection] === 'undefined') {
+    updateItems['misc_' + collection] = []
+    updateItems.collections.push('misc_' + collection)
   }
 
   let headers = data.values[0]
-  for(let i=1;i<data.values.length;i++){
+  for (let i = 1; i < data.values.length; i++) {
     let tmp = {}
     let row = data.values[i]
-    for(let j=0;j<headers.length;j++){
+    for (let j = 0; j < headers.length; j++) {
       let header = headers[j]
       let value = row[j]
-      if(typeof value === "undefined"){continue}
+      if (typeof value === 'undefined') { continue }
       // no need for the name, can pull it from ID
-      if(header === "Name"){continue}
-      if(header === "ID"){value = value - 0}
-      if(header === "Cost"){value = value - 0}
-      if(header === "Gold"){value = value - 0; value = value *10000}
+      if (header === 'Name') { continue }
+      if (header === 'ID') { value = value - 0 }
+      if (header === 'Cost') { value = value - 0 }
+      if (header === 'Gold') { value = value - 0; value = value * 10000 }
       header = header.toLowerCase()
       tmp[header] = value
     }
-    updateItems["misc_" + collection].push(tmp)
+    updateItems['misc_' + collection].push(tmp)
   }
 }
