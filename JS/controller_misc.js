@@ -40,14 +40,16 @@ async function getURL (url) { return rp(url).then((result) => { return JSON.pars
 
 function dataToDbArray (data, limit, id) {
   let tmp = { arrays: 0, 0: [] }
+  if (typeof id === 'undefined') { return tmp }
   for (let j = 0; j < data.length; j++) {
     let updateParameter = {
       updateOne: {
-        'filter': { 'id': data[j][id] },
         'update': { $set: data[j] },
         'upsert': true
       }
     }
+    updateParameter.updateOne.filter = {}
+    updateParameter.updateOne.filter[id] = data[j][id]
     if (tmp[tmp.arrays].length < limit) {
       tmp[tmp.arrays].push(updateParameter)
     } else {
