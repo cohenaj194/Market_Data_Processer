@@ -1,11 +1,13 @@
 image: node:latest
 
+stages:
+  - build
+  - test
+  - deploy
+
 cache:
   paths:
     - node_modules/
-
-stages:
-  - deploy
 
 before_script:
   # Check for ssh-agent + rsync and install if not present
@@ -19,6 +21,18 @@ before_script:
   # Append keyscan output into known hosts
   - ssh-keyscan $SERVER_IP >> ~/.ssh/known_hosts
   - chmod 644 ~/.ssh/known_hosts
+
+install_dependencies:
+  stage: build
+    script:
+      - yarn
+    artifacts:
+      paths:
+        - node_modules/
+
+testing:
+    stage: test
+    script: yarn test
 
 deploy:
   stage: deploy
