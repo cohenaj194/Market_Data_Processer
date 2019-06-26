@@ -34,8 +34,6 @@ async function controller () {
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_misc', 'success', timer, true)
-  console.log(updateItems)
-  console.log(timer)
   client.close()
 }
 
