@@ -12,7 +12,7 @@ module.exports = function (ctx) {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     const beautify = req.query.beautify || 'human'
 
-    let endpoints = ["raid"]
+    let endpoints = ['raid']
     res.sendRaw(200, custom.beautifyJSON(endpoints, beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 
     let group = '/gw2/v1/misc'
@@ -24,7 +24,7 @@ module.exports = function (ctx) {
     if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
     const beautify = req.query.beautify || 'human'
 
-    let endpoints = ["rewards"]
+    let endpoints = ['rewards']
     res.sendRaw(200, custom.beautifyJSON(endpoints, beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 
     let group = '/gw2/v1/misc/raid'
@@ -37,12 +37,12 @@ module.exports = function (ctx) {
     const beautify = req.query.beautify || 'human'
 
     db.collection('misc_raidMarketable')
-    .find({})
-    .sort({ id: 1 })
-    .project({ _id: 0 })
-    .toArray()
-    .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
-    .catch(err => res.send(500, err))
+      .find({})
+      .sort({ id: 1 })
+      .project({ _id: 0 })
+      .toArray()
+      .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
+      .catch(err => res.send(500, err))
 
     let group = '/gw2/v1/misc/raid/rewards'
     await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
