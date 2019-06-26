@@ -24,15 +24,15 @@ before_script:
 
 install_dependencies:
   stage: build
-    script:
-      - yarn
-    artifacts:
-      paths:
-        - node_modules/
+  script:
+    - yarn
+  artifacts:
+    paths:
+      - node_modules/
 
 testing:
-    stage: test
-    script: yarn test
+  stage: test
+  script: yarn test
 
 deploy:
   stage: deploy
