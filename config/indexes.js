@@ -30,5 +30,5 @@ module.exports = async function (db) {
 
   await db.collection('currencies').createIndex({ 'id': 1 })
 
-  await db.collection('misc_raidMarketable').createIndex({ 'id': 1 })
+  await db.collection('misc_raidMarketable').createIndex({ 'row': 1 })
 }
