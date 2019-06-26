@@ -9,4 +9,5 @@ module.exports = function (ctx) {
   require('../routes/achievements')(ctx)
   require('../routes/siteStats')(ctx)
   require('../routes/currencies')(ctx)
+  require('../routes/misc')(ctx)
 }
