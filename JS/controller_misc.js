@@ -21,7 +21,7 @@ async function controller () {
 
   for (let i = 0; i < updateItems.collections.length; i++) {
     let collection = updateItems.collections[i]
-    let updateArrayItems = dataToDbArray(updateItems[collection], 25000, "row")
+    let updateArrayItems = dataToDbArray(updateItems[collection], 25000, 'row')
 
     for (let j = 0; j < updateArrayItems.arrays + 1; j++) {
       if (updateArrayItems[j].length > 0) {
@@ -71,7 +71,7 @@ async function getRaid () {
 
   let headers = data.values[0]
   for (let i = 1; i < data.values.length; i++) {
-    let tmp = {row:i}
+    let tmp = { row: i }
     let row = data.values[i]
     for (let j = 0; j < headers.length; j++) {
       let header = headers[j]
