@@ -37,7 +37,7 @@ deploy:
   stage: deploy
   script:
     # Non interactive ssh gracefully reloads server
-    - ssh $SERVER_USER@$SERVER_IP 'cd "$FOLDER_PATH" && yarn "$UPDATE_CMD"'
+    - ssh $SERVER_USER@$SERVER_IP 'cd '"$FOLDER_PATH"' && yarn '"$UPDATE_CMD"'
   only:
     # Trigger deployments only from master branch
     - master
