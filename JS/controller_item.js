@@ -11,8 +11,6 @@ let patch = process.argv[2]
 let ids = []
 let idsStr = []
 let stats = {}
-// let updateArrayItemData = { arrays: 0, 0: [] }
-let keys = []
 
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
@@ -41,21 +39,6 @@ async function controller () {
   let baseData = await getDetails()
   timer.getDetails = (Date.now() - startTimer) / 1000
 
-  keys = custom.uniq(keys)
-  if (keys.length > 0) {
-    let tmp = {}
-    for (let i = 0; i < keys.length; i++) {
-      if (keys[i] !== 'name' && keys[i] !== 'id') {
-        tmp[keys[i]] = keys[i]
-      }
-    }
-
-    await db.collection('allInfo')
-      .updateOne({ id: -1 }, { $set: tmp }, { upsert: true })
-      .catch((err) => { console.log('error', 'settingItems: ' + err) })
-  }
-
-  timer.keys = (Date.now() - startTimer) / 1000
   let updateArrayItemData = custom.dataToDbArray(baseData, 25000,"id",{ firstAdded: new Date().toISOString() })
   for (let i = 0; i < updateArrayItemData.arrays + 1; i++) {
     if (updateArrayItemData[i].length > 0) {
@@ -182,15 +165,10 @@ function processItemData (item) {
     itemData.charm = item.description.slice(item.description.indexOf('c>') + 2, item.description.indexOf('<br'))
   }
 
-  for (let propName in itemData) {
-    if (itemData[propName] === null || itemData[propName] === undefined || itemData[propName] === '') {
-      delete itemData[propName]
+  for (let field in itemData) {
+    if (itemData[field] === null || itemData[field] === undefined || itemData[field] === '') {
+      delete itemData[field]
     }
-  }
-
-  let tmpKeys = Object.keys(itemData)
-  for (let i = 0; i < tmpKeys.length; i++) {
-    keys.push(tmpKeys[i])
   }
 
   return itemData
