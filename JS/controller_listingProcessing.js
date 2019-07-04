@@ -86,7 +86,7 @@ async function processItemsSub (db, existingItems, itemID) {
   // compression
   let marketData = await db.collection('marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
   let [compressedData, lastDay] = compressItem(marketData)
-  let compressedDataDB = dataToDbArray(compressedData, 25000)
+  let compressedDataDB = custom.dataToDbArray(compressedData, 25000, "id")
 
   // need to pop these in teh db so I can pull them out later
   for (let i = 0; i < compressedDataDB.arrays + 1; i++) {
@@ -364,26 +364,6 @@ function returnMax (one, two) {
 
 function returnMin (one, two) {
   return (one <= two) ? one : two
-}
-
-function dataToDbArray (data, limit) {
-  let tmp = { arrays: 0, 0: [] }
-  for (let j = 0; j < data.length; j++) {
-    let updateParameter = {
-      updateOne: {
-        'filter': { 'id': data[j].id },
-        'update': { $set: data[j] },
-        'upsert': true
-      }
-    }
-    if (tmp[tmp.arrays].length < limit) {
-      tmp[tmp.arrays].push(updateParameter)
-    } else {
-      tmp.arrays += 1
-      tmp[tmp.arrays] = [updateParameter]
-    }
-  }
-  return tmp
 }
 
 async function cleanupCollection (db, collection, id, date) {

@@ -56,8 +56,7 @@ async function controller () {
   }
 
   timer.keys = (Date.now() - startTimer) / 1000
-
-  let updateArrayItemData = dataToDbArray(baseData, 25000)
+  let updateArrayItemData = custom.dataToDbArray(baseData, 25000,"id",{ firstAdded: new Date().toISOString() })
   for (let i = 0; i < updateArrayItemData.arrays + 1; i++) {
     if (updateArrayItemData[i].length > 0) {
       await db.collection('allInfo').bulkWrite(updateArrayItemData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -73,10 +72,10 @@ async function controller () {
   client.close()
 }
 
-async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
-
 async function getIDs (idsDB) {
-  ids = await getURL('https://api.guildwars2.com/v2/items')
+  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/items')
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_item', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
@@ -94,7 +93,9 @@ async function getIDs (idsDB) {
 }
 
 async function getStats () {
-  let statsIDs = await getURL('https://api.guildwars2.com/v2/itemstats')
+  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/itemstats')
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let statsIDs = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_item', requests)
   let statsStr = []
   let tmp = []
@@ -109,7 +110,9 @@ async function getStats () {
   if (tmp.length > 0) { statsStr.push(tmp.join(',')) }
 
   for (let i = 0; i < statsStr.length; i++) {
-    tmp = await getURL('https://api.guildwars2.com/v2/itemstats?ids=' + statsStr[i])
+    let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/itemstats?ids=' + statsStr[i])
+    if(typeof result.body === "undefined" || typeof result.error !== "undefined"){continue}
+    tmp = JSON.parse(result.body)
     requests = custom.bumpRequests('controller_item', requests)
     for (let j = 0; j < tmp.length; j++) {
       stats[tmp[j].id] = tmp[j]
@@ -120,7 +123,9 @@ async function getStats () {
 async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    let result = await getURL('https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
+    let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/items?ids=' + idsStr[i])
+    if(typeof result.body === "undefined" || typeof result.error !== "undefined"){continue}
+    result = JSON.parse(result.body)
     requests = custom.bumpRequests('controller_item', requests)
     for (let j = 0; j < result.length; j++) {
       tmp.push(processItemData(result[j]))
@@ -189,27 +194,6 @@ function processItemData (item) {
   }
 
   return itemData
-}
-
-function dataToDbArray (data, limit) {
-  let tmp = { arrays: 0, 0: [] }
-  for (let j = 0; j < data.length; j++) {
-    let updateParameter = {
-      updateOne: {
-        filter: { 'id': data[j].id },
-        setOnInsert: { firstAdded: new Date().toISOString() },
-        update: { $set: data[j] },
-        upsert: true
-      }
-    }
-    if (tmp[tmp.arrays].length < limit) {
-      tmp[tmp.arrays].push(updateParameter)
-    } else {
-      tmp.arrays += 1
-      tmp[tmp.arrays] = [updateParameter]
-    }
-  }
-  return tmp
 }
 
 function getDarthsCDN (url) {

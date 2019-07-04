@@ -6,5 +6,6 @@ node controller_listingGetting.js
 echo "Controller: Listings - Process"
 node controller_listingProcessing.js
 
-echo "Controller: Monitoring"
-node controller_monitoring.js
+# disabling for the moment until i cna sort it out
+#echo "Controller: Monitoring"
+#node controller_monitoring.js

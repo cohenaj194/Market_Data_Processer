@@ -21,7 +21,7 @@ async function controller () {
 
   for (let i = 0; i < updateItems.collections.length; i++) {
     let collection = updateItems.collections[i]
-    let updateArrayItems = dataToDbArray(updateItems[collection], 25000, 'row')
+    let updateArrayItems = custom.dataToDbArray(updateItems[collection], 25000, 'row')
 
     for (let j = 0; j < updateArrayItems.arrays + 1; j++) {
       if (updateArrayItems[j].length > 0) {
@@ -36,33 +36,11 @@ async function controller () {
   client.close()
 }
 
-async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
-
-function dataToDbArray (data, limit, id) {
-  let tmp = { arrays: 0, 0: [] }
-  if (typeof id === 'undefined') { return tmp }
-  for (let j = 0; j < data.length; j++) {
-    let updateParameter = {
-      updateOne: {
-        'update': { $set: data[j] },
-        'upsert': true
-      }
-    }
-    updateParameter.updateOne.filter = {}
-    updateParameter.updateOne.filter[id] = data[j][id]
-    if (tmp[tmp.arrays].length < limit) {
-      tmp[tmp.arrays].push(updateParameter)
-    } else {
-      tmp.arrays += 1
-      tmp[tmp.arrays] = [updateParameter]
-    }
-  }
-  return tmp
-}
-
 async function getRaid () {
   let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + dataJson.googleSheets
-  let data = await getURL(url)
+  let result = await custom.getURL(rp,url)
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let data  = JSON.parse(result.body)
   if (typeof data.values === 'function') { return null }
 
   let collection = 'raidMarketable'

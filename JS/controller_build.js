@@ -16,7 +16,9 @@ async function controller () {
   const db = client.db(config.db.database)
   timer.connection = (Date.now() - startTimer) / 1000
 
-  let serverBuild = await getURL('https://api.guildwars2.com/v2/build')
+  let result = await custom.getURL(rp,"https://api.guildwars2.com/v2/build")
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let serverBuild = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_build', requests)
 
   const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch((err) => { console.log('error', err) })
@@ -31,7 +33,7 @@ async function controller () {
     tmp.iso = iso
     tmp.epoch = epoch
 
-    db.collection('build')
+    await db.collection('build')
       .insertOne(tmp)
       .catch((err) => { console.log('error', err) })
 
@@ -98,7 +100,3 @@ function runScript (scriptPath, successMsg, parms) {
     if (err === null) { console.log('success', successMsg) } else { console.log('error', err) }
   })
 }
-
-async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
-
-// runScript('./controller_recipe.js','Finished Recipes',[]);

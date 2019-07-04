@@ -41,39 +41,15 @@ async function controller () {
   client.close()
 }
 
-async function getURL (url) {
-  return rp(
-    {
-      method: 'GET',
-      uri: url,
-      resolveWithFullResponse: true
-    })
-    .then(
-      (result) => {
-        if (result.statusCode !== 200) {
-          return []
-        } else {
-          try {
-            return JSON.parse(result.body)
-          } catch (error) {
-            return 'split'
-          }
-        }
-      }
-    )
-    .catch((err) => {
-      console.log(err)
-      return []
-    })
-}
-
 async function getIDs () {
   let idsStr = []
-  let ids = await getURL('https://api.guildwars2.com/v2/commerce/listings')
+  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/commerce/listings')
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_getListings', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
-    if (tmp.length < 200) {
+    if (tmp.length < 175) {
       tmp.push(ids[i])
     } else {
       idsStr.push(tmp.join(','))
@@ -94,8 +70,8 @@ async function getListings (idsStr) {
     await getData(idStr).then(
       ([result, iso]) => {
         // not elegant but splitting teh problematic ones in two
-        if (result === 'split') {
-          let idStrA = idStr.split(',')
+        if (typeof result === 'string') {
+          let idStrA = result.split(',')
           let idStrB = idStrA.splice(0, Math.ceil(idStrA.length / 2))
 
           idStrA = idStrA.join(',')
@@ -137,32 +113,15 @@ async function getListings (idsStr) {
 }
 
 async function getData (idsStr) {
-  let result = await getURL('https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr)
+  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr)
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return [[],new Date().toISOString()]}
+  if(!custom.IsJsonString(result.body)){
+    return [idsStr,new Date().toISOString()]
+  }
+  result = JSON.parse(result.body)
+
   requests = custom.bumpRequests('controller_getListings', requests)
   return [result, new Date().toISOString()]
-}
-
-function dataToDbArray (data, limit, setOnInsert) {
-  let tmp = { arrays: 0, 0: [] }
-  for (let j = 0; j < data.length; j++) {
-    let updateParameter = {
-      updateOne: {
-        'filter': { 'id': data[j].id },
-        'update': { $set: data[j] },
-        'upsert': true
-      }
-    }
-    if (setOnInsert) {
-      updateParameter.updateOne.setOnInsert = { firstAdded: new Date().toISOString() }
-    }
-    if (tmp[tmp.arrays].length < limit) {
-      tmp[tmp.arrays].push(updateParameter)
-    } else {
-      tmp.arrays += 1
-      tmp[tmp.arrays] = [updateParameter]
-    }
-  }
-  return tmp
 }
 
 async function processItemsSub (db, existingItems, itemData) {
@@ -175,7 +134,7 @@ async function processItemsSub (db, existingItems, itemData) {
     allInfoArray.push(data.allData)
   }
   timer.processRawDataForAllData = (Date.now() - startTimer) / 1000
-  let marketData = dataToDbArray(allMarketData, 25000)
+  let marketData = custom.dataToDbArray(allMarketData, 25000, "id")
   for (let i = 0; i < marketData.arrays + 1; i++) {
     if (marketData[i].length > 0) {
       await db.collection('marketData').bulkWrite(marketData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -184,7 +143,7 @@ async function processItemsSub (db, existingItems, itemData) {
 
   timer.marketData = (Date.now() - startTimer) / 1000
 
-  let allInfo = dataToDbArray(allInfoArray, 25000, true)
+  let allInfo = custom.dataToDbArray(allInfoArray, 25000, "id", { firstAdded: new Date().toISOString() })
   for (let i = 0; i < allInfo.arrays + 1; i++) {
     if (allInfo[i].length > 0) {
       await db.collection('allInfo').bulkWrite(allInfo[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -308,7 +267,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
     }
   )
 
-  snipeItTmpArray = custom.sorting(snipeItTmpArray, 'sorting', false)
+  snipeItTmpArray = snipeItTmpArray.sort((a,b)=>custom.sorter(a["sorting"],b["sorting"],false))
 
   if (snipeItTmpArray.length > 0) {
     delete snipeItTmpArray[0].profit

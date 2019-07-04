@@ -47,10 +47,10 @@ async function controller () {
   client.close()
 }
 
-async function getURL (url) { return rp(url).then((result) => { return JSON.parse(result) }).catch((err) => { console.log(err); return [] }) }
-
 async function getIDs (idsDB) {
-  ids = await getURL('https://api.guildwars2.com/v2/currencies')
+  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/currencies')
+  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_currencies', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
@@ -69,7 +69,9 @@ async function getIDs (idsDB) {
 async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    tmp = await getURL('https://api.guildwars2.com/v2/currencies?ids=' + idsStr[i])
+    let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/currencies?ids=' + idsStr[i])
+    if(typeof result.body === "undefined" || typeof result.error !== "undefined"){continue}
+    tmp = JSON.parse(result.body)
     requests = custom.bumpRequests('controller_currencies', requests)
     for (let j = 0; j < tmp.length; j++) {
       tmp[j].img = tmp[j].icon
