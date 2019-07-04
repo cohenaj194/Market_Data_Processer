@@ -1,18 +1,17 @@
 const json2csv = require('json2csv')
 const custom = require('silveress_custom')
-const customExtra = require('silveress_custom/silveress_custom_extra')
 const data = require('../config/data.json')
-const key = data.key
-
+let ua = require("universal-analytics")
+let uuid = require("uuid-by-string")
 module.exports = function (ctx) {
   const db = ctx.db
   const server = ctx.server
-  const ga = ctx.ga
 
   server.get('/gw2/v1/history', async (req, res, next) => {
-    if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
+    if (req.header('auth') !== data.key) {custom.sendPageView(ua,uuid,req,data.ga)}
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
 
+    console.log(sortedQuery)
     db.collection('marketDataArchive')
       .find(sortedQuery.find)
       .project(sortedQuery.project)
@@ -30,7 +29,7 @@ module.exports = function (ctx) {
   })
 
   server.get('/gw2/v2/history/json', async (req, res, next) => {
-    if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
+    if (req.header('auth') !== data.key) {custom.sendPageView(ua,uuid,req,data.ga)}
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
 
     db.collection('marketDataArchive')
@@ -50,7 +49,7 @@ module.exports = function (ctx) {
   })
 
   server.get('/gw2/v2/history/csv', async (req, res, next) => {
-    if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
+    if (req.header('auth') !== data.key) {custom.sendPageView(ua,uuid,req,data.ga)}
     let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
     let decimal = req.query.decimal || '.'
 
