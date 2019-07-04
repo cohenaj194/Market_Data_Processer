@@ -52,9 +52,9 @@ async function controller () {
 }
 
 async function getIDs (idsDB) {
-  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/recipes')
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
-  ids  = JSON.parse(result.body)
+  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/recipes')
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
+  ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_recipe', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
@@ -73,9 +73,9 @@ async function getIDs (idsDB) {
 async function getRecipes () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/recipes')
-    if(typeof result.body === "undefined" || typeof result.error !== "undefined"){continue}
-    tmp  = JSON.parse('https://api.guildwars2.com/v2/recipes?ids=' + idsStr[i])
+    let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/recipes')
+    if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { continue }
+    tmp = JSON.parse('https://api.guildwars2.com/v2/recipes?ids=' + idsStr[i])
     requests = custom.bumpRequests('controller_recipe', requests)
     for (let j = 0; j < tmp.length; j++) {
       tmp[j].csv = {}

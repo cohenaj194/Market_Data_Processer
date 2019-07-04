@@ -38,9 +38,9 @@ async function controller () {
 
 async function getRaid () {
   let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + dataJson.googleSheets
-  let result = await custom.getURL(rp,url)
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
-  let data  = JSON.parse(result.body)
+  let result = await custom.getURL(rp, url)
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
+  let data = JSON.parse(result.body)
   if (typeof data.values === 'function') { return null }
 
   let collection = 'raidMarketable'

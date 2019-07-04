@@ -48,9 +48,9 @@ async function controller () {
 }
 
 async function getIDs (idsDB) {
-  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/skins')
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
-  ids  = JSON.parse(result.body)
+  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/skins')
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
+  ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_skins', requests)
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
@@ -69,9 +69,9 @@ async function getIDs (idsDB) {
 async function getSkins () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/skins?ids=' + idsStr[i])
-    if(typeof result.body === "undefined" || typeof result.error !== "undefined"){continue}
-    tmp  = JSON.parse(result.body)
+    let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/skins?ids=' + idsStr[i])
+    if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { continue }
+    tmp = JSON.parse(result.body)
     requests = custom.bumpRequests('controller_skins', requests)
     for (let j = 0; j < tmp.length; j++) {
       updateArrayItems.push({

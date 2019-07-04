@@ -48,8 +48,8 @@ async function controller () {
 }
 
 async function getIDs (idsDB) {
-  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/currencies')
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/currencies')
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
   ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_currencies', requests)
   let tmp = []
@@ -69,8 +69,8 @@ async function getIDs (idsDB) {
 async function getDetails () {
   let tmp = []
   for (let i = 0; i < idsStr.length; i++) {
-    let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/currencies?ids=' + idsStr[i])
-    if(typeof result.body === "undefined" || typeof result.error !== "undefined"){continue}
+    let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/currencies?ids=' + idsStr[i])
+    if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { continue }
     tmp = JSON.parse(result.body)
     requests = custom.bumpRequests('controller_currencies', requests)
     for (let j = 0; j < tmp.length; j++) {

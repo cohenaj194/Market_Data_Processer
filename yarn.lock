@@ -495,7 +495,7 @@ combined-stream@^1.0.6, combined-stream@~1.0.6:
   dependencies:
     delayed-stream "~1.0.0"
 
-commander@^2.3.0, commander@^2.8.1:
+commander@^2.8.1:
   version "2.19.0"
   resolved "https://registry.yarnpkg.com/commander/-/commander-2.19.0.tgz#f6198aa84e5b83c46054b94ddedbfed5ee9ff12a"
   integrity sha512-6tvAOO+D6OENvRAh524Dh9jcfKTYDQAqvqezbCW82xj5X0pSrcpxtvRKHLG0yBY6SD7PSDrJaj+0AiOcKVd1Xg==
@@ -1463,16 +1463,6 @@ ignore@^4.0.2:
   resolved "https://registry.yarnpkg.com/ignore/-/ignore-4.0.6.tgz#750e3db5862087b4737ebac8207ffd1ef27b25fc"
   integrity sha512-cyFDKrqc/YdcWFniJhzI42+AzS+gNwmUzOSFcRCQYwySuBBBy/KjuxWLZ/FHEH6Moq1NizMOBWyTcv8O4OZIMg==
 
-imgur@^0.3.1:
-  version "0.3.1"
-  resolved "https://registry.yarnpkg.com/imgur/-/imgur-0.3.1.tgz#8b13b424a88f91239c147af9ad78283510065398"
-  integrity sha512-G7uUSD4nUIvZwpoBxkADKRGmh6ZDz/8MrxWrXJ6hogAyoYYiwzMzm8RvGjt8LzmHSv8SapCIbyr6BNBV3fLVrA==
-  dependencies:
-    commander "^2.3.0"
-    glob "^7.1.2"
-    q "^1.0.1"
-    request "^2.40.0"
-
 import-lazy@^2.1.0:
   version "2.1.0"
   resolved "https://registry.yarnpkg.com/import-lazy/-/import-lazy-2.1.0.tgz#05698e3d45c88e8d7e9d92cb0584e77f096f3e43"
@@ -1789,16 +1779,6 @@ isstream@~0.1.2:
   version "0.1.2"
   resolved "https://registry.yarnpkg.com/isstream/-/isstream-0.1.2.tgz#47e63f7af55afa6f92e1500e690eb8b8529c099a"
   integrity sha1-R+Y/evVa+m+S4VAOaQ64uFKcCZo=
-
-js-md5@^0.7.3:
-  version "0.7.3"
-  resolved "https://registry.yarnpkg.com/js-md5/-/js-md5-0.7.3.tgz#b4f2fbb0b327455f598d6727e38ec272cd09c3f2"
-  integrity sha512-ZC41vPSTLKGwIRjqDh8DfXoCrdQIyBgspJVPXHBGu4nZlAEvG3nf+jO9avM9RmLiGakg7vz974ms99nEV0tmTQ==
-
-js-sha1@^0.6.0:
-  version "0.6.0"
-  resolved "https://registry.yarnpkg.com/js-sha1/-/js-sha1-0.6.0.tgz#adbee10f0e8e18aa07cdea807cf08e9183dbc7f9"
-  integrity sha512-01gwBFreYydzmU9BmZxpVk6svJJHrVxEN3IOiGl6VO93bVKYETJ0sIth6DASI6mIFdt7NmfX9UiByRzsYHGU9w==
 
 "js-tokens@^3.0.0 || ^4.0.0":
   version "4.0.0"
@@ -2661,11 +2641,6 @@ punycode@^2.1.0, punycode@^2.1.1:
   resolved "https://registry.yarnpkg.com/punycode/-/punycode-2.1.1.tgz#b58b010ac40c22c5657616c8d2c2c02c7bf479ec"
   integrity sha512-XRsRjdf+j5ml+y/6GKHPZbrF/8p2Yga0JPtdqTIY2Xe5ohJPD9saDJJLPvp9+NSBprVvevdXZybnj2cv8OEd0A==
 
-q@^1.0.1:
-  version "1.5.1"
-  resolved "https://registry.yarnpkg.com/q/-/q-1.5.1.tgz#7e32f75b41381291d04611f1bf14109ac00651d7"
-  integrity sha1-fjL3W0E4EpHQRhHxvxQQmsAGUdc=
-
 qs@^6.5.1:
   version "6.6.0"
   resolved "https://registry.yarnpkg.com/qs/-/qs-6.6.0.tgz#a99c0f69a8d26bf7ef012f871cdabb0aee4424c2"
@@ -2784,7 +2759,7 @@ request-promise-native@^1.0.5:
     stealthy-require "^1.1.0"
     tough-cookie ">=2.3.3"
 
-request@^2.40.0, request@^2.83.0, request@^2.88.0:
+request@^2.83.0, request@^2.88.0:
   version "2.88.0"
   resolved "https://registry.yarnpkg.com/request/-/request-2.88.0.tgz#9c2fca4f7d35b592efe57c7f0a55e81052124fef"
   integrity sha512-NAqBSrijGLZdM0WZNsInLJpkJokL72XYjUpnB0iwsRgxh7dB6COrHnTBNwN0E+lHDAJzu7kLAkDeY08z2/A0hg==
@@ -3034,14 +3009,10 @@ signal-exit@^3.0.0, signal-exit@^3.0.2:
   resolved "https://registry.yarnpkg.com/signal-exit/-/signal-exit-3.0.2.tgz#b5fdc08f1287ea1178628e415e25132b73646c6d"
   integrity sha1-tf3AjxKH6hF4Yo5BXiUTK3NkbG0=
 
-silveress_custom@^2.10.1:
-  version "2.10.1"
-  resolved "https://registry.yarnpkg.com/silveress_custom/-/silveress_custom-2.10.1.tgz#7fd0826f165b53b8028fb31644cff450d6fcc30a"
-  integrity sha512-9h9Ae9mgd4TI9RFRgTXEt+oRxdZai8t7+SFHj+4cnXQcxEpEBVlqtgb2FLF8s69qDAqUJr/PCVYDrENmRWLaYg==
-  dependencies:
-    imgur "^0.3.1"
-    universal-analytics "^0.4.20"
-    uuid-by-string "^2.0.1"
+silveress_custom@^3.0.18:
+  version "3.0.18"
+  resolved "https://registry.yarnpkg.com/silveress_custom/-/silveress_custom-3.0.18.tgz#3679e5f743dd4113bdd5cd22eb869f4f9bf8f2fb"
+  integrity sha512-TPvtUB595Ocnbcf2RoHn5krqPbGaaCxf+nLaJl1sP98+9IacOjxs3OK98GEGlSC4SZpDHGhESwwrDl40ij1X0Q==
 
 simple-swizzle@^0.2.2:
   version "0.2.2"
@@ -3477,7 +3448,7 @@ unique-string@^1.0.0:
   dependencies:
     crypto-random-string "^1.0.0"
 
-universal-analytics@^0.4.16, universal-analytics@^0.4.20:
+universal-analytics@^0.4.16:
   version "0.4.20"
   resolved "https://registry.yarnpkg.com/universal-analytics/-/universal-analytics-0.4.20.tgz#d6b64e5312bf74f7c368e3024a922135dbf24b03"
   integrity sha512-gE91dtMvNkjO+kWsPstHRtSwHXz0l2axqptGYp5ceg4MsuurloM0PU3pdOfpb5zBXUvyjT4PwhWK2m39uczZuw==
@@ -3553,14 +3524,6 @@ uuid-by-string@^0.5.2:
   version "0.5.2"
   resolved "https://registry.yarnpkg.com/uuid-by-string/-/uuid-by-string-0.5.2.tgz#3807912c9e6c6c055a122c757e39018a0575e7e1"
   integrity sha512-ESnUw5YTaBn85v2bZrdURedYK7VvQnINeLB8bU387aaE5CVEq8SZO044MmXYDhkCR2wc82EUPLgsykMjF+qSWg==
-
-uuid-by-string@^2.0.1:
-  version "2.0.1"
-  resolved "https://registry.yarnpkg.com/uuid-by-string/-/uuid-by-string-2.0.1.tgz#331b511e2e48fc34587da6eec689a107fd2b14e9"
-  integrity sha512-kzGuGiblUIFWdJ/YYB3kC39f8y9uZqdy7IlEXAXaMA+ObOm0DwkPzPdgVbvoVFG4Jf+b+m+PEKxG5sCGuQv5Pw==
-  dependencies:
-    js-md5 "^0.7.3"
-    js-sha1 "^0.6.0"
 
 uuid@^3.0.0, uuid@^3.1.0, uuid@^3.3.2:
   version "3.3.2"

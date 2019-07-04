@@ -1,27 +1,20 @@
-const custom = require('silveress_custom')
-const customExtra = require('silveress_custom/silveress_custom_extra')
-const data = require('../config/data.json')
-const key = data.key
+let functions = require('../JS/functions')
 
 module.exports = function (ctx) {
   const db = ctx.db
   const server = ctx.server
-  const ga = ctx.ga
+
+  let active = { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }
+  let collection = 'dateRanges'
+  let defaultFields = 'id,category,colour,from,name,to,subcategory,glyphcollection,nodecollection,skincollection,chestrarity'
 
   server.get('/gw2/v1/events', async (req, res, next) => {
-    if (req.header('auth') !== key) { customExtra.sendPageview(req, ga) }
-    const beautify = req.query.beautify || 'human'
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields)
+    next()
+  })
 
-    db.collection('dateRanges')
-      .find({})
-      .sort({ id: 1 })
-      .project({ _id: 0 })
-      .toArray()
-      .then(result => res.sendRaw(200, custom.beautifyJSON(result, beautify), { 'Content-Type': 'application/json; charset=utf-8' }))
-      .catch(err => res.send(500, err))
-
-    let group = '/gw2/v1/events'
-    await custom.logToDB(db, 'monitoring', 'requestsIn', group, 'success', custom.bumpRequests(group, { requests: { count: 0, times: {} } }), false, 100)
+  server.get('/gw2/v1/events/keys', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'key')
     next()
   })
 }

@@ -43,8 +43,8 @@ async function controller () {
 
 async function getIDs () {
   let idsStr = []
-  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/commerce/listings')
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/commerce/listings')
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
   let ids = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_getListings', requests)
   let tmp = []
@@ -113,10 +113,10 @@ async function getListings (idsStr) {
 }
 
 async function getData (idsStr) {
-  let result = await custom.getURL(rp,'https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr)
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return [[],new Date().toISOString()]}
-  if(!custom.IsJsonString(result.body)){
-    return [idsStr,new Date().toISOString()]
+  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/commerce/listings?ids=' + idsStr)
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return [[], new Date().toISOString()] }
+  if (!custom.IsJsonString(result.body)) {
+    return [idsStr, new Date().toISOString()]
   }
   result = JSON.parse(result.body)
 
@@ -134,7 +134,7 @@ async function processItemsSub (db, existingItems, itemData) {
     allInfoArray.push(data.allData)
   }
   timer.processRawDataForAllData = (Date.now() - startTimer) / 1000
-  let marketData = custom.dataToDbArray(allMarketData, 25000, "id")
+  let marketData = custom.dataToDbArray(allMarketData, 25000, 'id')
   for (let i = 0; i < marketData.arrays + 1; i++) {
     if (marketData[i].length > 0) {
       await db.collection('marketData').bulkWrite(marketData[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -143,7 +143,7 @@ async function processItemsSub (db, existingItems, itemData) {
 
   timer.marketData = (Date.now() - startTimer) / 1000
 
-  let allInfo = custom.dataToDbArray(allInfoArray, 25000, "id", { firstAdded: new Date().toISOString() })
+  let allInfo = custom.dataToDbArray(allInfoArray, 25000, 'id', { firstAdded: new Date().toISOString() })
   for (let i = 0; i < allInfo.arrays + 1; i++) {
     if (allInfo[i].length > 0) {
       await db.collection('allInfo').bulkWrite(allInfo[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
@@ -267,7 +267,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
     }
   )
 
-  snipeItTmpArray = snipeItTmpArray.sort((a,b)=>custom.sorter(a["sorting"],b["sorting"],false))
+  snipeItTmpArray = snipeItTmpArray.sort((a, b) => custom.sorter(a['sorting'], b['sorting'], false))
 
   if (snipeItTmpArray.length > 0) {
     delete snipeItTmpArray[0].profit

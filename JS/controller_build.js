@@ -16,8 +16,8 @@ async function controller () {
   const db = client.db(config.db.database)
   timer.connection = (Date.now() - startTimer) / 1000
 
-  let result = await custom.getURL(rp,"https://api.guildwars2.com/v2/build")
-  if(typeof result.body === "undefined" || typeof result.error !== "undefined"){return null}
+  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/build')
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
   let serverBuild = JSON.parse(result.body)
   requests = custom.bumpRequests('controller_build', requests)
 

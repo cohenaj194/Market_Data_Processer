@@ -86,7 +86,7 @@ async function processItemsSub (db, existingItems, itemID) {
   // compression
   let marketData = await db.collection('marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
   let [compressedData, lastDay] = compressItem(marketData)
-  let compressedDataDB = custom.dataToDbArray(compressedData, 25000, "id")
+  let compressedDataDB = custom.dataToDbArray(compressedData, 25000, 'id')
 
   // need to pop these in teh db so I can pull them out later
   for (let i = 0; i < compressedDataDB.arrays + 1; i++) {
