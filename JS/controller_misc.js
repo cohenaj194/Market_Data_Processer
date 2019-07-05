@@ -1,22 +1,19 @@
 let startTimer = Date.now()
 
 const rp = require('request-promise-native')
-const mongodb = require('mongodb').MongoClient
 const custom = require('silveress_custom')
-const config = require('../config/config')
 const dataJson = require('../config/data')
+let functions = require('../JS/functions')
 
 let miscSpreadsheet = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
-let updateItems = { collections: [] }
 let timer = {}
 
-controller().then(() => { console.log() })
+controller()
 async function controller () {
-  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
-  let db = client.db(config.db.database)
+  let [db, client] = await functions.connectToDB ();
   timer.connection = (Date.now() - startTimer) / 1000
 
-  await getRaid()
+  let updateItems = await getRaid()
   timer.getRaid = (Date.now() - startTimer) / 1000
 
   for (let i = 0; i < updateItems.collections.length; i++) {
@@ -33,10 +30,11 @@ async function controller () {
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_misc', 'success', timer, true)
-  client.close()
+  await functions.disconnectFromDB (client);
 }
 
 async function getRaid () {
+  let updateItems = { collections: [] }
   let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + dataJson.googleSheets
   let result = await custom.getURL(rp, url)
   if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
@@ -67,4 +65,5 @@ async function getRaid () {
     }
     updateItems['misc_' + collection].push(tmp)
   }
+  return updateItems
 }
