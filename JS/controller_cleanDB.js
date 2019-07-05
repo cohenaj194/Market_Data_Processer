@@ -1,29 +1,34 @@
-const mongodb = require('mongodb').MongoClient
-const config = require('../config/config')
-
-let requests = { deleted: 0 }
-let cleanupDate = new Date()
-cleanupDate.setDate(cleanupDate.getDate() - 3)
-cleanupDate.setUTCHours(0, 0, 0, 0)
-cleanupDate = cleanupDate.toISOString()
+let functions = require('../JS/functions')
 
 controller()
 async function controller () {
-  const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
-  const db = client.db(config.db.database)
+  let [db, client] = await functions.connectToDB ();
 
-  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1 }).sort({ id: -1 }).toArray().catch((err) => { console.log('error', err) })
+  let items = await db.collection('allInfo').find({ marketable: true }).project({ id: 1 }).sort({ id: -1 }).toArray().catch((err) => { console.log('error', err) })
 
-  for (let i = 0; i < existingItemsRaw.length; i++) {
-    await cleanupCollection(db, 'marketData', existingItemsRaw[i].id, i, existingItemsRaw.length)
-  }
+  await cleanupManager(db, items)
 
-  client.close()
+  await functions.disconnectFromDB (client);
 }
+
+async function cleanupManager(db, items){
+  let requests = { deleted: 0 }
+  let cleanupDate = new Date()
+  cleanupDate.setDate(cleanupDate.getDate() - 3)
+  cleanupDate.setUTCHours(0, 0, 0, 0)
+  cleanupDate = cleanupDate.toISOString()
+
+  for (let i = 0; i < items.length; i++) {
+    requests = await cleanupCollection(db, 'listings', items[i].id, cleanupDate , requests)
+    console.log(i, items.length, items[i].id, requests.deleted)
+  }
+}
+
 // deleteDate
-async function cleanupCollection (db, collection, id, current, total) {
-  await db.collection(collection).deleteMany({ itemID: id, iso: { $lt: cleanupDate } }).then((result) => {
-    requests.deleted += result.result.n
-    console.log(current, total, id, requests.deleted)
-  }).catch((err) => { console.log('error', err) })
+async function cleanupCollection (db, collection, id, cleanupDate , requests) {
+  await db.collection(collection)
+    .deleteMany({ itemID: id, iso: { $lt: cleanupDate } })
+    .then((result) => {requests.deleted += result.result.n})
+    .catch((err) => { console.log('error', err) })
+  return requests
 }
