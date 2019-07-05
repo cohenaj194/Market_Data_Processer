@@ -1,5 +1,4 @@
 let rp = require('request-promise-native')
-let childProcess = require('child_process')
 let custom = require('silveress_custom')
 let functions = require('../JS/functions')
 
@@ -89,19 +88,8 @@ async function scriptController (newBuild) {
   ]
   for(let i=0;i<data.length;i++){
     let params = [newBuild, data[i].url, data[i].controller, data[i].collection, data[i].queryLength, data[i].id]
-    runScript('./controller_general.js', data[i].successMsg, params)
+    functions.runScript('./controller_general.js', data[i].successMsg, params)
   }
-}
-
-function runScript (scriptPath, successMsg, parms) {
-  let invoked = false
-  let process = childProcess.fork(scriptPath, parms)
-
-  process.on('exit', function (code) {
-    if (invoked) { return } else { invoked = true }
-    let err = code === 0 ? null : 'exit code ' + code
-    if (err === null) { console.log('success', successMsg) } else { console.log('error', err) }
-  })
 }
 
 function calculateRunScript (iso, build){
