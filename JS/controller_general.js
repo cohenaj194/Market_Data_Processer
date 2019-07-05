@@ -1,0 +1,47 @@
+const custom = require('silveress_custom')
+let functions = require('../JS/functions')
+
+mainFunction(
+  process.argv[3],
+  process.argv[4],
+  process.argv[5],
+  process.argv[6],
+  process.argv[2],
+  process.argv[7],
+)
+
+async function mainFunction(baseURL, controller, collection, perQuery, patch, accessor){
+  let startTimer = Date.now()
+  let timer = {}
+  let requests = { requests: { count: 0, times: {} } }
+  let ids, results
+
+  timer.patch = patch
+  timer.controller = controller
+
+  let [db, client] = await functions.connectToDB ();
+  timer.connection = (Date.now() - startTimer) / 1000;
+
+  let existing = await functions.getExistingIDs(db, patch, collection);
+  timer.existing = (Date.now() - startTimer) / 1000;
+
+  [ids, requests] = await functions.getIDs (existing, baseURL, controller, requests);
+  timer.ids = (Date.now() - startTimer) / 1000;
+
+  let idStr = functions.getIDStrings (ids, perQuery);
+  timer.idStr = (Date.now() - startTimer) / 1000;
+
+  [results, requests] = await functions.getDetailsController (idStr, baseURL, controller, requests);
+  timer.results = (Date.now() - startTimer) / 1000;
+
+  let dbArray = custom.dataToDbArray(results,25000, accessor, { firstAdded: new Date().toISOString() });
+  timer.dbArray = (Date.now() - startTimer) / 1000;
+
+  await functions.addToDB (db, collection,  dbArray);
+  timer.addToDB = (Date.now() - startTimer) / 1000;
+  timer.finish = (Date.now() - startTimer) / 1000;
+
+  await functions.logging(db, controller, timer, requests);
+
+  await functions.disconnectFromDB (client);
+}

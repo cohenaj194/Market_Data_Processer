@@ -1,19 +1,15 @@
+let rp = require('request-promise-native')
+let childProcess = require('child_process')
+let custom = require('silveress_custom')
+let functions = require('../JS/functions')
+
 let startTimer = Date.now()
-
-const rp = require('request-promise-native')
-const mongodb = require('mongodb').MongoClient
-const childProcess = require('child_process')
-const config = require('../config/config')
-const custom = require('silveress_custom')
-const dataJson = require('../config/data')
-
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
 
 controller()
 async function controller () {
-  const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
-  const db = client.db(config.db.database)
+  let [db, client] = await functions.connectToDB ();
   timer.connection = (Date.now() - startTimer) / 1000
 
   let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/build')
@@ -25,69 +21,76 @@ async function controller () {
   timer.getBuild = (Date.now() - startTimer) / 1000
 
   let iso = new Date().toISOString()
-  let epoch = Date.parse(iso)
+  let runScripts = false
+  let newBuild = false
 
   if (build.length === 0) {
-    let tmp = {}
-    tmp.id = serverBuild.id
-    tmp.iso = iso
-    tmp.epoch = epoch
-
-    await db.collection('build')
-      .insertOne(tmp)
-      .catch((err) => { console.log('error', err) })
-
-    await scriptController(true, db)
+    let tmp = { id:serverBuild.id, iso: iso, epoch: Date.parse(iso) }
+    await db.collection('build').insertOne(tmp).catch((err) => { console.log('error', err) })
+    runScripts = true
+    newBuild = true
   }
 
   if (build.length === 1) {
-    let timeGapMin = Math.floor(((epoch - build[0].epoch) / 1000) / 60)
-    let run = 0
-
-    if (timeGapMin <= 2) {
-      run += 1
-    }
-    if (timeGapMin >= 30 && timeGapMin < 60 && timeGapMin % 3 === 0) {
-      run += 1
-    }
-    if (timeGapMin >= 60 && timeGapMin < 180 && timeGapMin % 7 === 0) {
-      run += 1
-    }
-    if (timeGapMin >= 180 && timeGapMin < 360 && timeGapMin % 15 === 0) {
-      run += 1
-    }
-    if (timeGapMin >= 360 && timeGapMin < 720 && timeGapMin % 30 === 0) {
-      run += 1
-    }
-    if (timeGapMin >= 720 && timeGapMin < 1440 && timeGapMin % 60 === 0) {
-      run += 1
-    }
-    if (timeGapMin > 1440 && timeGapMin % 1440 === 0) {
-      run += 1
-    }
-
-    if (run > 0) {
-      await scriptController(false, db)
-    }
+    runScripts = calculateRunScript (iso, build)
   }
 
+  if(runScripts){
+    await scriptController(newBuild, db)
+  }
   timer.finish = (Date.now() - startTimer) / 1000
-  await custom.logToDB(db, dataJson.logDB, 'info', 'controller_build', 'success', timer, true)
 
-  if (requests.requests.count > 0) {
-    await custom.logToDB(db, 'monitoring', 'requests', 'controller_build', 'success', requests, true, 100)
-  }
-
-  client.close()
+  await functions.logging(db, "controller_build", timer, requests);
+  await functions.disconnectFromDB (client);
 }
 
 async function scriptController (newBuild) {
-  timer.NewBuild = newBuild
-  runScript('./controller_recipe.js', 'Finished Recipes', [newBuild])
-  runScript('./controller_skin.js', 'Finished Skins', [newBuild])
-  runScript('./controller_item.js', 'Finished Items', [newBuild])
-  runScript('./controller_achievements.js', 'Finished Achievements', [newBuild])
-  runScript('./controller_currencies.js', 'Finished Currencies', [newBuild])
+  let data = [
+    {
+      successMsg:"Finished Achievements",
+      url:"https://api.guildwars2.com/v2/achievements",
+      controller: "controller_achievements",
+      collection:"achievements",
+      queryLength:200,
+      id:"id"
+    },
+    {
+      successMsg:"Finished Currencies",
+      url:"https://api.guildwars2.com/v2/currencies",
+      controller: "controller_currencies",
+      collection:"currencies",
+      queryLength:200,
+      id:"id"
+    },
+    {
+      successMsg:"Finished Items",
+      url:"https://api.guildwars2.com/v2/items",
+      controller: "controller_items",
+      collection:"items",
+      queryLength:200,
+      id:"id"
+    },
+    {
+      successMsg:"Finished Skins",
+      url:"https://api.guildwars2.com/v2/skins",
+      controller: "controller_skins",
+      collection:"skins",
+      queryLength:200,
+      id:"id"
+    },
+    {
+      successMsg:"Finished Recipes",
+      url:"https://api.guildwars2.com/v2/recipes",
+      controller: "controller_recipes",
+      collection:"recipes",
+      queryLength:200,
+      id:"id"
+    },
+  ]
+  for(let i=0;i<data.length;i++){
+    let params = [newBuild, data[i].url, data[i].controller, data[i].collection, data[i].queryLength, data[i].id]
+    runScript('./controller_general.js', data[i].successMsg, params)
+  }
 }
 
 function runScript (scriptPath, successMsg, parms) {
@@ -99,4 +102,21 @@ function runScript (scriptPath, successMsg, parms) {
     let err = code === 0 ? null : 'exit code ' + code
     if (err === null) { console.log('success', successMsg) } else { console.log('error', err) }
   })
+}
+
+function calculateRunScript (iso, build){
+  let timeGapMin = Math.floor(((Date.parse(iso) - build[0].epoch) / 1000) / 60)
+  let run = 0
+
+  if (
+        timeGapMin <= 2
+    || (timeGapMin >= 30  && timeGapMin < 60    && timeGapMin % 3 === 0)
+    || (timeGapMin >= 60  && timeGapMin < 180   && timeGapMin % 7 === 0)
+    || (timeGapMin >= 180 && timeGapMin < 360   && timeGapMin % 15 === 0)
+    || (timeGapMin >= 360 && timeGapMin < 720   && timeGapMin % 30 === 0)
+    || (timeGapMin >= 720 && timeGapMin < 1440  && timeGapMin % 60 === 0)
+    || (timeGapMin > 1440                       && timeGapMin % 1440 === 0)
+  ) {run += 1}
+
+  return run > 0
 }
