@@ -198,8 +198,8 @@ function runScript (scriptPath, successMsg, parms) {
   })
 }
 
-async function getExistingItems(db){
-  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1, buy_price: 1, sell_price: 1, buy_cutoff_price: 1, sell_cutoff_price: 1 }).toArray().catch((err) => { console.log('error', err) })
+async function getExistingItems(db, collection, filter, project){
+  let existingItemsRaw = await db.collection(collection).find(filter).project(project).toArray().catch((err) => { console.log('error', err) })
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
     existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
