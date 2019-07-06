@@ -31,13 +31,24 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   let idStr = functions.getIDStrings (ids, perQuery);
   timer.idStr = (Date.now() - startTimer) / 1000;
 
-  [results, requests] = await functions.getDetailsController (idStr, baseURL, controller, requests);
+  let existingItems
+  if(controller === "controller_listings"){existingItems = functions.getExistingItems(db)}
+
+  [results, requests, allInfo] = await functions.getDetailsController (idStr, baseURL, controller, requests, existingItems);
   timer.results = (Date.now() - startTimer) / 1000;
 
   let dbArray = custom.dataToDbArray(results,25000, accessor, { firstAdded: new Date().toISOString() });
   timer.dbArray = (Date.now() - startTimer) / 1000;
 
   await functions.addToDB (db, collection,  dbArray);
+
+  if(allInfo.length >0){
+    // for allInfo if it is filled
+    let allInfoArray = custom.dataToDbArray(allInfo,25000, "id", { firstAdded: new Date().toISOString() });
+    timer.allInfoArray = (Date.now() - startTimer) / 1000;
+    await functions.addToDB (db, "allInfo",  allInfoArray);
+  }
+
   timer.addToDB = (Date.now() - startTimer) / 1000;
   timer.finish = (Date.now() - startTimer) / 1000;
 

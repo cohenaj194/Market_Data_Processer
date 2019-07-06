@@ -3,6 +3,25 @@ let data = require('../config/data.json')
 let ua = require('universal-analytics')
 let uuid = require('uuid-by-string')
 let json2csv = require('json2csv')
+let rp = require('request-promise-native')
+let mongodb = require('mongodb').MongoClient
+let config = require('../config/config')
+let childProcess = require('child_process')
+
+module.exports = {
+  defaultPath: defaultPath,
+  getExistingIDs: getExistingIDs,
+  getIDs:getIDs,
+  getIDStrings:getIDStrings,
+  getDetails:getDetails,
+  connectToDB:connectToDB,
+  addToDB:addToDB,
+  logging:logging,
+  disconnectFromDB:disconnectFromDB,
+  getDetailsController:getDetailsController,
+  runScript:runScript,
+  getExistingItems:getExistingItems,
+}
 
 async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders) {
   if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
@@ -53,6 +72,342 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   await custom.logToDB(db, 'monitoring', 'requestsIn', path, 'success', misc, false, 100)
 }
 
-module.exports = {
-  defaultPath: defaultPath
+async function getExistingIDs(db, patch, collection){
+  let existing = {}
+  if (patch !== 'true') {
+    let idsDB0 = await db.collection(collection).find({}).project({ id: 1 }).toArray()
+    for (let i = 0; i < idsDB0.length; i++) { existing[idsDB0[i].id] = true }
+  }
+  return existing
+}
+
+async function getIDs (existing, baseURL, controller, requests) {
+  let result = await custom.getURL(rp, baseURL)
+  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
+  requests = custom.bumpRequests(controller, requests)
+  let ids = JSON.parse(result.body)
+  let tmp = []
+  for (let i = 0; i < ids.length; i++) {
+    if (existing[ids[i]] !== true) {
+      tmp.push(ids[i])
+    }
+  }
+  return [tmp, requests]
+}
+
+function getIDStrings (ids, length){
+  if(typeof length === "undefined"){length = 200}
+  let idsStr = []
+  let tmp = []
+  for (let i = 0; i < ids.length; i++) {
+    if (tmp.length < length) {
+      tmp.push(ids[i])
+    } else {
+      idsStr.push(tmp.join(','))
+      tmp = [ids[i]]
+    }
+  }
+  if (tmp.length > 0) {
+    idsStr.push(tmp.join(','))
+  }
+  return idsStr
+}
+
+async function getDetailsController (idsStr, baseURL, controller, requests, existingItems) {
+  let details = []
+  let allInfo = []
+  let promises = idsStr.map(async (idStr) => {
+    await getDetails(idStr, baseURL, controller, requests).then(
+      ([result]) => {
+        requests = custom.bumpRequests(controller, requests)
+        for (let j = 0; j < result.length; j++) {
+          let time = new Date().toISOString()
+          switch(controller){
+            case "controller_listings":{
+              let [tmp, marketData ] = processRawDataForAllData(result[j], existingItems)
+              allInfo.push(tmp)
+              result[j] = marketData
+              break
+            }
+            default:{}
+          }
+          result[j].lastUpdated = time
+          details.push(result[j])
+        }
+      }
+    ).catch((error) => { console.log(error) })
+  })
+  await Promise.all(promises)
+
+  return [details, requests, allInfo]
+}
+
+async function getDetails (idStr, baseURL, controller) {
+  let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr)
+  if (
+    typeof result.body === 'undefined'
+    || typeof result.error !== 'undefined'
+    || !custom.IsJsonString(result.body)
+  ) {
+    return [[], controller]
+  }
+
+  result = JSON.parse(result.body)
+  return [result, controller]
+}
+
+async function connectToDB () {
+  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
+  return [client.db(config.db.database), client]
+}
+
+async function addToDB (db, collection,  dbArray){
+  for (let i = 0; i < dbArray.arrays + 1; i++) {
+    if (dbArray[i].length > 0) {
+      await db.collection(collection).bulkWrite(dbArray[i], { ordered: false }).catch((err) => { console.log('error', collection +': ' + err) })
+    }
+  }
+}
+
+async function logging(db, controller, timer, requests,timerCollection, requestsCollection){
+  if(typeof controller !== "string"){return null}
+  if(typeof timer !== "object"){return null}
+  if(typeof requests !== "object"){return null}
+  if(typeof timerCollection === "undefined"){timerCollection = "logging"}
+  if(typeof requestsCollection === "undefined"){requestsCollection = "monitoring"}
+
+  await custom.logToDB(db, timerCollection, 'info', controller, 'success', timer, true)
+
+  if (requests.requests.count > 0) {
+    await custom.logToDB(db, requestsCollection, 'requests', controller, 'success', requests, true, 100)
+  }
+}
+
+async function disconnectFromDB (client) {
+  await client.close()
+}
+
+function runScript (scriptPath, successMsg, parms) {
+  let invoked = false
+  let process = childProcess.fork(scriptPath, parms)
+
+  process.on('exit', function (code) {
+    if (invoked) { return } else { invoked = true }
+    let err = code === 0 ? null : 'exit code ' + code
+    if (err === null) { console.log('success', successMsg) } else { console.log('error', err) }
+  })
+}
+
+async function getExistingItems(db){
+  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1, buy_price: 1, sell_price: 1, buy_cutoff_price: 1, sell_cutoff_price: 1 }).toArray().catch((err) => { console.log('error', err) })
+  let existingItems = {}
+  for (let i = 0; i < existingItemsRaw.length; i++) {
+    existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
+  }
+  return existingItems
+}
+
+function processRawDataForAllData (dataRaw, existingItems) {
+  let tmp = {}
+  tmp.id = dataRaw.id
+  tmp.marketable = true
+  tmp.AccountBound = false
+  tmp.lastUpdate = new Date().toISOString()
+
+  let progressionValues = data.cutoffPercentages
+  let ownData = [existingItems[tmp.id]]
+
+  let example = [{ buy_cutoff_price: {}, sell_cutoff_price: {} }]
+  for (let l = 0; l < progressionValues.length; l++) {
+    example[0].buy_cutoff_price[progressionValues[l]] = 0
+    example[0].sell_cutoff_price[progressionValues[l]] = 0
+  }
+
+  if (typeof ownData[0] === 'undefined') { ownData = example }
+
+  // regular vars
+  tmp.buy_quantity = 0
+  tmp.buy_price = 0
+  tmp.buy_listings = 0
+  tmp.sell_quantity = 0
+  tmp.sell_price = 0
+  tmp.sell_listings = 0
+
+  // for cutoff
+  // using current price
+  tmp.buy_cutoff_price_before = {}
+  tmp.buy_cutoff_qty_before = {}
+
+  // using last price data
+  tmp.buy_cutoff_price_after = ownData[0].buy_cutoff_price || example[0].buy_cutoff_price
+  tmp.buy_cutoff_qty_after = {}
+
+  // using current price
+  tmp.sell_cutoff_price_before = {}
+  tmp.sell_cutoff_qty_before = {}
+
+  // using last price data
+  tmp.sell_cutoff_price_after = ownData[0].sell_cutoff_price || example[0].sell_cutoff_price
+  tmp.sell_cutoff_qty_after = {}
+
+  // get snatchIt
+  if (typeof dataRaw.sells[1] !== 'undefined') {
+    tmp.snatchIt = {
+      buy: dataRaw.sells[0].unit_price,
+      sell: dataRaw.sells[1].unit_price,
+      quantity: dataRaw.sells[0].quantity
+    }
+  }
+
+  let snipeItTmpArray = []
+  let snipeItQuantityTemp = 0
+  let snipeItValueTemp = 0
+
+  for (let k = 0; k < dataRaw.sells.length; k++) {
+    let progression = k / dataRaw.sells.length
+    for (let l = 0; l < progressionValues.length; l++) {
+      // Before =  the current one
+      // after is based on last runs prices
+
+      // create teh before qty element
+      if (typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === 'undefined') {
+        tmp.sell_cutoff_qty_before[progressionValues[l]] = 0
+      }
+
+      // create teh after qty element
+      if (typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === 'undefined') {
+        tmp.sell_cutoff_qty_after[progressionValues[l]] = 0
+      }
+
+      if (progression <= progressionValues[l]) {
+        // price cutoff for teh next run
+        tmp.sell_cutoff_price_before[progressionValues[l]] = dataRaw.sells[k].unit_price
+
+        // uses current price to do the current breakdown
+        tmp.sell_cutoff_qty_before[progressionValues[l]] += dataRaw.sells[k].quantity
+
+        if (dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]) {
+          // uses previous price to do the current breakdown
+          tmp.sell_cutoff_qty_after[progressionValues[l]] += dataRaw.sells[k].quantity
+        }
+      }
+    }
+
+    tmp.sell_quantity += dataRaw.sells[k].quantity
+    tmp.sell_listings += dataRaw.sells[k].listings
+
+    snipeItQuantityTemp += dataRaw.sells[k].quantity
+    snipeItValueTemp += dataRaw.sells[k].quantity * dataRaw.sells[k].unit_price
+
+    let temp = {}
+    temp.buyMin = dataRaw.sells[0].unit_price
+    temp.buyMax = dataRaw.sells[k].unit_price
+    temp.quantity = snipeItQuantityTemp
+    temp.avgBuyPrice = snipeItValueTemp / snipeItQuantityTemp
+    temp.sellPrice = dataRaw.sells[k].unit_price
+
+    temp.profit = ((temp.sellPrice * 0.85) * temp.quantity) - snipeItValueTemp
+    temp.sorting = temp.profit / Math.pow(temp.quantity, 2)
+    snipeItTmpArray.push(temp)
+  }
+  //console.log(snipeItTmpArray)
+  /*
+  snipeItTmpArray = snipeItTmpArray.filter(
+    (listing) => {
+      let result = true
+      result = result && typeof ownData[0] !== 'undefined'
+      result = result && listing.buyMax <= ownData[0].month_sell_max
+      result = result && listing.buyMax < ownData[0].month_sell_avg * 2
+      result = result && listing.buyMax < ownData[0].week_sell_avg * 3
+      return result
+    }
+  )
+*/
+  snipeItTmpArray = snipeItTmpArray.sort((a, b) => custom.sorter(a['sorting'], b['sorting'], false))
+//console.log(snipeItTmpArray)
+  if (snipeItTmpArray.length > 0) {
+    delete snipeItTmpArray[0].profit
+    delete snipeItTmpArray[0].sorting
+    tmp.snipeIt = snipeItTmpArray[0]
+  } else {
+    tmp.snipeIt = {}
+  }
+
+  for (let k = 0; k < dataRaw.buys.length; k++) {
+    tmp.buy_quantity += dataRaw.buys[k].quantity
+    tmp.buy_listings += dataRaw.buys[k].listings
+
+    let progression = k / dataRaw.sells.length
+    for (let l = 0; l < progressionValues.length; l++) {
+      // Before =  the current one
+      // after is based on last runs prices
+
+      // create teh before qty element
+      if (typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === 'undefined') {
+        tmp.buy_cutoff_qty_before[progressionValues[l]] = 0
+      }
+
+      // create teh after qty element
+      if (typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === 'undefined') {
+        tmp.buy_cutoff_qty_after[progressionValues[l]] = 0
+      }
+
+      if (progression <= progressionValues[l]) {
+        // price cutoff for teh next run
+        tmp.buy_cutoff_price_before[progressionValues[l]] = dataRaw.buys[k].unit_price
+
+        // uses current price to do the current breakdown
+        tmp.buy_cutoff_qty_before[progressionValues[l]] += dataRaw.buys[k].quantity
+
+        if (dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]) {
+          // uses previous price to do the current breakdown
+          tmp.buy_cutoff_qty_after[progressionValues[l]] += dataRaw.buys[k].quantity
+        }
+      }
+    }
+  }
+
+  if (dataRaw.sells.length > 0) {
+    tmp.sell_price = dataRaw.sells[0].unit_price
+  }
+  if (dataRaw.buys.length > 0) {
+    tmp.buy_price = dataRaw.buys[0].unit_price
+  }
+
+  let marketData = processMarketData(tmp)
+
+  tmp.buy_cutoff_price = tmp.buy_cutoff_price_before
+  tmp.sell_cutoff_price = tmp.sell_cutoff_price_before
+
+  delete tmp.buy_cutoff_price_before
+  delete tmp.buy_cutoff_qty_before
+  delete tmp.buy_cutoff_price_after
+  delete tmp.buy_cutoff_qty_after
+  delete tmp.sell_cutoff_price_before
+  delete tmp.sell_cutoff_qty_before
+  delete tmp.sell_cutoff_price_after
+  delete tmp.sell_cutoff_qty_after
+
+  return [tmp, marketData ]
+}
+
+function processMarketData (tmp) {
+  let marketDataTmp = {}
+  marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
+  marketDataTmp.iso = tmp.lastUpdate
+  marketDataTmp.itemID = tmp.id
+  marketDataTmp.buy_quantity = tmp.buy_quantity
+
+  marketDataTmp.buy_price = tmp.buy_price
+  marketDataTmp.buy_listings = tmp.buy_listings
+  marketDataTmp.sell_quantity = tmp.sell_quantity
+  marketDataTmp.sell_price = tmp.sell_price
+  marketDataTmp.sell_listings = tmp.sell_listings
+
+  marketDataTmp.buy_cutoff_qty_before = tmp.buy_cutoff_qty_before
+  marketDataTmp.buy_cutoff_qty_after = tmp.buy_cutoff_qty_after
+  marketDataTmp.sell_cutoff_qty_before = tmp.sell_cutoff_qty_before
+  marketDataTmp.sell_cutoff_qty_after = tmp.sell_cutoff_qty_after
+
+  return marketDataTmp
 }
