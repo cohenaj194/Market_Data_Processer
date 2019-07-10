@@ -21,6 +21,7 @@ module.exports = {
   getDetailsController:getDetailsController,
   runScript:runScript,
   getExistingItems:getExistingItems,
+  calculateSold:calculateSold,
 }
 
 async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders) {
@@ -410,4 +411,59 @@ function processMarketData (tmp) {
   marketDataTmp.sell_cutoff_qty_after = tmp.sell_cutoff_qty_after
 
   return marketDataTmp
+}
+
+function calculateSold (total, cutoff) {
+  let listed = 0
+  let delisted = 0
+  let sold = 0
+
+  // if total is negative then there is a reduced amount if items / sold + delisted
+  if (total <= 0) {
+    // then if cutoff is negative then roughly that many sold
+    if (cutoff <= 0) {
+      // then if cutoff is negative then roughly that many sold
+      sold += (cutoff * -1)
+
+      if (total > cutoff) {
+        // if more sold than the total change then some were listed
+        listed += (cutoff * -1) + total
+      } else {
+        delisted += (total * -1) - (cutoff * -1)
+      }
+    }
+
+    if (cutoff > 0) {
+      if ((total *-1) > cutoff) {
+        listed += (total * -1)
+        delisted += (total * -1) + cutoff
+      } else {
+        listed += cutoff
+        delisted += (total * -1) + cutoff
+      }
+    }
+  }
+
+  // if total is positive then there is an increased amount if items
+  if (total > 0) {
+    if (cutoff <= 0) {
+      // then if cutoff is negative then roughly that many sold
+      sold += (cutoff * -1)
+      // then if that many sold then there more listed
+      listed += total - cutoff
+    }
+
+    if (cutoff > 0) {
+      // cutoff is positive then there were some listed
+      listed += cutoff
+
+      if (total < cutoff) {
+        // if more listed than the total change then some were delisted
+        delisted += cutoff - total
+      } else {
+        listed += total - cutoff
+      }
+    }
+  }
+  return [sold, listed, delisted]
 }
