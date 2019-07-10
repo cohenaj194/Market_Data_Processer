@@ -1,4 +1,4 @@
-const custom = require('silveress_custom')
+let custom = require('silveress_custom')
 let functions = require('../JS/functions')
 
 mainFunction(
@@ -32,7 +32,14 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   timer.idStr = (Date.now() - startTimer) / 1000;
 
   let existingItems
-  if(controller === "controller_listings"){existingItems = functions.getExistingItems(db)}
+  if(controller === "controller_listings"){
+    existingItems = await functions.getExistingItems(
+      db,
+      'allInfo',
+      { marketable: true },
+      { id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1, buy_price: 1, sell_price: 1, buy_cutoff_price: 1, sell_cutoff_price: 1 }
+    )
+  }
 
   [results, requests, allInfo] = await functions.getDetailsController (idStr, baseURL, controller, requests, existingItems);
   timer.results = (Date.now() - startTimer) / 1000;
