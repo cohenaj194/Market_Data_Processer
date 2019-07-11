@@ -22,6 +22,98 @@ module.exports = {
   runScript:runScript,
   getExistingItems:getExistingItems,
   calculateSold:calculateSold,
+  dateAgo:dateAgo,
+  arrayAvg:arrayAvg,
+  getSD:getSD,
+  minMaxAverage:minMaxAverage,
+  deleteItems:deleteItems,
+  existingItemsToIDArray:existingItemsToIDArray,
+
+}
+
+function existingItemsToIDArray (existingItems){
+  let ids = []
+  let idsStr = Object.keys(existingItems)
+  for(let i=0;i<idsStr.length;i++){
+    if(!isNaN(idsStr[i]-0)){
+      ids.push(idsStr[i]-0)
+    }
+  }
+  return ids.sort()
+}
+
+async function deleteItems (db, collection, deletionQuery) {
+  await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err) })
+}
+
+function minMaxAverage (allData, fields, naming) {
+  let defaultNames = {
+    min:"_min",
+    max:"_max",
+    avg:"_avg",
+    std:"_stdev"
+  }
+
+  if(typeof naming !== "undefined"){
+    let vars = ["min", "max", "avg", "std"]
+    for(let i=0;i<vars.length;i++){
+      if(typeof naming[vars[i]] !== "undefined"){
+        defaultNames[vars[i]] = naming[vars[i]]
+      }
+    }
+  }
+
+  for(let i=0;i<fields.length;i++){
+    if(typeof allData[fields[i]] === "undefined"){continue}
+    allData[fields[i]+ defaultNames.min] = Math.min(...allData[fields[i]])
+    allData[fields[i]+ defaultNames.max] = Math.max(...allData[fields[i]])
+    allData[fields[i]+ defaultNames.avg] = arrayAvg(allData[fields[i]])
+    allData[fields[i]+ defaultNames.std] = getSD(allData[fields[i]], allData[fields[i]+ "_avg"])
+
+    allData[fields[i]+ defaultNames.min] = Math.round(allData[fields[i]+ defaultNames.min])
+    allData[fields[i]+ defaultNames.max] = Math.round(allData[fields[i]+ defaultNames.max])
+    allData[fields[i]+ defaultNames.avg] = Math.round(allData[fields[i]+ defaultNames.avg])
+    allData[fields[i]+ defaultNames.std] = Math.round(allData[fields[i]+ defaultNames.std]*100)/100
+    delete allData[fields[i]]
+  }
+  return allData
+}
+
+function getSD (data, m) {
+  return Math.sqrt(
+    data.reduce(function (sq, n) {return sq + Math.pow(n - m, 2)}, 0) / (data.length - 1)
+  )
+}
+
+function arrayAvg (arr) {
+  return arr.reduce((a, b) => a + b, 0) / arr.length
+}
+
+function dateAgo(type, quantity, customStart){
+  let date = new Date()
+  if(typeof type !== "string"){return date.toISOString()}
+  if(typeof customStart === "string"){date = new Date(customStart)}
+
+  switch(type){
+    case "minutes":{
+      date.setMinutes(date.getMinutes() - quantity)
+      date.setUTCSeconds(0, 0)
+      break
+    }
+    case "hours":{
+      date.setHours(date.getHours() - quantity)
+      date.setUTCMinutes(0, 0, 0)
+      break
+    }
+    case "days":{
+      date.setDate(date.getDate() - quantity)
+      date.setUTCHours(0, 0, 0, 0)
+      break
+    }
+    default:{}
+  }
+
+  return date.toISOString()
 }
 
 async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders) {
