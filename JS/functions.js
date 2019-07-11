@@ -73,10 +73,11 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   await custom.logToDB(db, 'monitoring', 'requestsIn', path, 'success', misc, false, 100)
 }
 
-async function getExistingIDs(db, patch, collection){
+async function getExistingIDs(db, patch, collection, find){
   let existing = {}
+  if(typeof find === "undefined"){find = {}}
   if (patch !== 'true') {
-    let idsDB0 = await db.collection(collection).find({}).project({ id: 1 }).toArray()
+    let idsDB0 = await db.collection(collection).find(find).project({ id: 1 }).toArray()
     for (let i = 0; i < idsDB0.length; i++) { existing[idsDB0[i].id] = true }
   }
   return existing
