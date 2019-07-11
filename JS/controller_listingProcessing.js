@@ -1,225 +1,132 @@
 let startTimer = Date.now()
 
-const mongodb = require('mongodb').MongoClient
-const config = require('../config/config')
+let functions = require('../JS/functions')
 const custom = require('silveress_custom')
 const dataJson = require('../config/data')
 
 let timer = {}
-// let currentMin = new Date().getMinutes()
-
-// Times
-// For small stats
-let oneDayAgo = new Date()
-oneDayAgo.setDate(oneDayAgo.getDate() - 1)
-oneDayAgo = Date.parse(oneDayAgo.toISOString())
-// deletion
-let cleanupDate = new Date()
-cleanupDate.setDate(cleanupDate.getDate() - 2)
-cleanupDate.setUTCHours(0, 0, 0, 0)
-cleanupDate = cleanupDate.toISOString()
+let breakDate = dateAgo("hours", 2);
+let compressedDB = "listings_compressed"
 
 controller()
 async function controller () {
-  const client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
-  const db = client.db(config.db.database)
-  timer.connection = (Date.now() - startTimer) / 1000
+  let [db, client] = await functions.connectToDB ();
+  timer.connection = (Date.now() - startTimer) / 1000;
 
-  let existingItemsRaw = await db.collection('allInfo').find({ marketable: true }).project({ id: 1, month_sell_max: 1, month_sell_avg: 1, week_sell_avg: 1 }).toArray().catch((err) => { console.log('error', err) })
+  let existingItems = await functions.getExistingItems(db, "allInfo", { marketable: true }, { id: 1 })
   timer.gotAllInfo = (Date.now() - startTimer) / 1000
 
-  let existingItems = {}
-  for (let i = 0; i < existingItemsRaw.length; i++) {
-    existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
-  }
+  let ids = getIDs(existingItems)
+  timer.ids = (Date.now() - startTimer) / 1000;
 
-  await processItems(db, existingItems)
+  let results = await processItems(db, ids,breakDate)
+  timer.results = (Date.now() - startTimer) / 1000;
+
+  let compressedResults = custom.dataToDbArray(results, 25000, 'id')
+  timer.compressedResults = (Date.now() - startTimer) / 1000;
+
+  await functions.addToDB (db, compressedDB,  compressedResults)
+  timer.addToDB = (Date.now() - startTimer) / 1000;
+
+  await deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
+  timer.deleteItems = (Date.now() - startTimer) / 1000;
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
   client.close()
 }
 
-async function processItems (db, existingItems) {
-  let tmp = { arrays: 0, 0: [] }
-  let ids = Object.keys(existingItems)
-  ids.sort()
-
-  let currentMinute = Math.round((new Date() - new Date().setUTCHours(0, 0, 0, 0)) / 60000)
-  let dividing = 60
-  let selectedArray = 0
-  for (let i = 0; i < 1440; i = i + 3) {
-    if (currentMinute > i + 3) { selectedArray++ }
-    if (selectedArray === dividing) { selectedArray = 0 }
+function getIDs (existingItems){
+  let idsStr = Object.keys(existingItems)
+  let ids = []
+  for(let i=0;i<idsStr.length;i++){
+    ids.push(idsStr[i]-0)
   }
-  let chunkedIds = chunkArray(ids, dividing)
-
-  for (let i = 0; i < chunkedIds[selectedArray].length; i++) {
-    if (tmp[tmp.arrays].length < 10) {
-      tmp[tmp.arrays].push(chunkedIds[selectedArray][i] - 0)
-    } else {
-      tmp.arrays += 1
-      tmp[tmp.arrays] = [chunkedIds[selectedArray][i]]
-    }
-  }
-  // tmp = { arrays: 0, 0: [19721] }
-
-  timer.updating = chunkedIds[selectedArray].length
-  for (let i = 0; i < tmp.arrays + 1; i++) {
-    if (tmp[i].length > 0) {
-      let promises = tmp[i].map((id) => processItemsSub(db, existingItems, id))
-      await Promise.all(promises)
-    }
-  }
+  return ids.sort()
 }
 
-function chunkArray (myArray, chunks) {
-  let size = (myArray.length / chunks) + 1
+async function processItems (db, ids, breakDate) {
   let results = []
-  while (myArray.length) {
-    results.push(myArray.splice(0, size))
-  }
+  let promises = ids.map(async (id) => {
+    let itemData = await db.collection('listings').find({ itemID: id, iso:{$gt:breakDate} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+    return compressItem(itemData)
+  })
+
+  await Promise.all(promises).then((result)=>{
+    for(let i=0;i<result.length;i++){
+      for(let j=0;j<result[i].length;j++){
+        results.push(result[i][j])
+      }
+    }
+  })
   return results
 }
 
-async function processItemsSub (db, existingItems, itemID) {
-  // compression
-  let marketData = await db.collection('marketData').find({ itemID: itemID }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
-  let [compressedData, lastDay] = compressItem(marketData)
-  let compressedDataDB = custom.dataToDbArray(compressedData, 25000, 'id')
+function dateAgo(type, quantity){
+  let date = new Date()
+  if(typeof type !== "string"){return date.toISOString()}
 
-  // need to pop these in teh db so I can pull them out later
-  for (let i = 0; i < compressedDataDB.arrays + 1; i++) {
-    if (compressedDataDB[i].length > 0) {
-      await db.collection('marketDataArchive').bulkWrite(compressedDataDB[i], { ordered: false }).catch((err) => { console.log('error', 'settingItems: ' + err) })
+  switch(type){
+    case "minutes":{
+      date.setMinutes(date.getMinutes() - quantity)
+      date.setUTCSeconds(0, 0)
+      break
     }
+    case "hours":{
+      date.setHours(date.getHours() - quantity)
+      date.setUTCMinutes(0, 0, 0)
+      break
+    }
+    case "days":{
+      date.setDate(date.getDate() - quantity)
+      date.setUTCHours(0, 0, 0, 0)
+      break
+    }
+    default:{}
   }
 
-  // and pull out all I can within teh last 12 months
-  let startDate = new Date()
-  startDate.setMonth(startDate.getMonth() - 13)
-  startDate = startDate.toISOString()
-  let marketDataArchive = await db.collection('marketDataArchive').find({ itemID: itemID, date: { $gte: startDate } }).sort({ iso: -1 }).toArray().catch((err) => { console.log('error', err) })
-
-  // smallStats
-  let allData = createSmallStats(lastDay, marketData)
-
-  // createOverallStats
-  allData = createOverallStats(allData, marketDataArchive)
-
-  // Make sure each number is a whole number
-  let keys = Object.keys(allData)
-  for (let i = 0; i < keys.length; i++) {
-    if (typeof allData[keys[i]] === 'number') {
-      allData[keys[i]] = Math.round(allData[keys[i]])
-    }
-  }
-
-  // createTotalStats - todo, may do this in another script
-
-  // add allData to db
-  await db.collection('allInfo').updateOne({ id: allData.id }, { $set: allData }, { upsert: true }).catch(async (err) => { await custom.logToDB(db, dataJson.logDB, 'error', 'controller_listingProcessing', err); return 'err' })
-
-  // cleanup
-  await cleanupCollection(db, 'marketData', itemID, cleanupDate)
+  return date.toISOString()
 }
 
-function compressItem (marketDataRaw) {
-  let lastDay = {
-    id: null,
-    sell_value: 0,
-    buy_value: 0,
-    sell_listed: 0,
-    sell_delisted: 0,
-    sell_sold: 0,
-    buy_listed: 0,
-    buy_delisted: 0,
-    buy_sold: 0
-  }
-  let oneDay = new Date()
-  oneDay.setDate(oneDay.getDate() - 1)
-  oneDay = Date.parse(oneDay.toISOString())
-
-  let marketData = []
-  for (let i = 1; i < marketDataRaw.length; i++) {
-    lastDay.id = marketDataRaw[i].itemID
-    if ((new Date(marketDataRaw[i].iso).getTime() - new Date(marketDataRaw[i - 1].iso).getTime()) >= 180000) {
-      marketData.push(marketDataRaw[i])
-    } else {
-      let keys = Object.keys(marketDataRaw[i])
-      // console.log(keys)
-      for (let j = 0; j < keys.length; j++) {
-        if (
-          keys[j] === '_id' ||
-          keys[j] === 'id' ||
-          keys[j] === 'iso'
-        ) { continue }
-        if (marketDataRaw[i][keys[j]] !== marketDataRaw[i - 1][keys[j]]) {
-          marketData.push(marketDataRaw[i])
-          break
-        }
-      }
-    }
-  }
-
-  let dayTmp = {}
+function compressItem (marketData) {
+  let tempData = {}
+  let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
   for (let i = 0; i < marketData.length; i++) {
-    let itemDate = marketData[i].iso
-    itemDate = new Date(marketData[i].iso)
-    itemDate.setUTCHours(0, 0, 0, 0)
-    itemDate = itemDate.toISOString()
+    // reformat to use the indivual timestamps
+    let itemDate = marketData[i].lastUpdated
 
-    if (typeof dayTmp[itemDate] === 'undefined') {
-      dayTmp[itemDate] = {}
-      dayTmp[itemDate].id = itemDate + '_' + marketData[i].itemID
-      dayTmp[itemDate].itemID = marketData[i].itemID
-      dayTmp[itemDate].date = itemDate
-      dayTmp[itemDate].count = 0
-      dayTmp[itemDate].buy_quantity_total = 0
-      dayTmp[itemDate].buy_price_total = 0
-      dayTmp[itemDate].sell_quantity_total = 0
-      dayTmp[itemDate].sell_price_total = 0
+    let minuteID = itemDate + '_' + marketData[i].itemID + "_minute"
+    if (typeof tempData[minuteID] === 'undefined') {
+      tempData[minuteID] = {
+        itemID: marketData[i].itemID,
+        count: 0,
+        buy_quantity: 0,
+        buy_price: 0,
+        sell_quantity: 0,
+        sell_price: 0,
 
-      dayTmp[itemDate].buy_quantity_max = 0
-      dayTmp[itemDate].buy_price_max = 0
-      dayTmp[itemDate].sell_quantity_max = 0
-      dayTmp[itemDate].sell_price_max = 0
+        sell_listed: 0,
+        sell_delisted: 0,
+        sell_sold: 0,
+        buy_listed: 0,
+        buy_delisted: 0,
+        buy_sold: 0,
 
-      dayTmp[itemDate].buy_quantity_min = Infinity
-      dayTmp[itemDate].buy_price_min = Infinity
-      dayTmp[itemDate].sell_quantity_min = Infinity
-      dayTmp[itemDate].sell_price_min = Infinity
+        sell_value: 0,
+        buy_value: 0,
+      }
 
-      dayTmp[itemDate].sell_velocity = 0
-      dayTmp[itemDate].buy_velocity = 0
-
-      dayTmp[itemDate].sell_value = 0
-      dayTmp[itemDate].buy_value = 0
-
-      dayTmp[itemDate].sell_listed = 0
-      dayTmp[itemDate].sell_delisted = 0
-      dayTmp[itemDate].sell_sold = 0
-
-      dayTmp[itemDate].buy_listed = 0
-      dayTmp[itemDate].buy_delisted = 0
-      dayTmp[itemDate].buy_sold = 0
+      tempData[minuteID].id = minuteID
+      tempData[minuteID].date = itemDate
+      tempData[minuteID].type = "minute"
+      tempData[minuteID].deleteDate = dateAgo("hours", -7)
     }
 
-    dayTmp[itemDate].count += 1
-    dayTmp[itemDate].buy_quantity_total += marketData[i].buy_quantity
-    dayTmp[itemDate].buy_price_total += marketData[i].buy_price
-    dayTmp[itemDate].sell_quantity_total += marketData[i].sell_quantity
-    dayTmp[itemDate].sell_price_total += marketData[i].sell_price
-
-    dayTmp[itemDate].buy_quantity_max = returnMax(dayTmp[itemDate].buy_quantity_max, marketData[i].buy_quantity)
-    dayTmp[itemDate].buy_price_max = returnMax(dayTmp[itemDate].buy_price_max, marketData[i].buy_price)
-    dayTmp[itemDate].sell_quantity_max = returnMax(dayTmp[itemDate].sell_quantity_max, marketData[i].sell_quantity)
-    dayTmp[itemDate].sell_price_max = returnMax(dayTmp[itemDate].sell_price_max, marketData[i].sell_price)
-
-    dayTmp[itemDate].buy_quantity_min = returnMin(dayTmp[itemDate].buy_quantity_min, marketData[i].buy_quantity)
-    dayTmp[itemDate].buy_price_min = returnMin(dayTmp[itemDate].buy_price_min, marketData[i].buy_price)
-    dayTmp[itemDate].sell_quantity_min = returnMin(dayTmp[itemDate].sell_quantity_min, marketData[i].sell_quantity)
-    dayTmp[itemDate].sell_price_min = returnMin(dayTmp[itemDate].sell_price_min, marketData[i].sell_price)
+    tempData[minuteID].count += 1
+    tempData[minuteID].buy_quantity += marketData[i].buy_quantity
+    tempData[minuteID].buy_price += marketData[i].buy_price
+    tempData[minuteID].sell_quantity += marketData[i].sell_quantity
+    tempData[minuteID].sell_price += marketData[i].sell_price
 
     if (typeof marketData[i - 1] !== 'undefined') {
       // set basic vars here
@@ -237,21 +144,12 @@ function compressItem (marketDataRaw) {
         break
       }
 
-      [sold, listed, delisted] = calculateSold(totalChangedSell, cutoffChangeSell)
-      dayTmp[itemDate].sell_listed += listed
-      dayTmp[itemDate].sell_delisted += delisted
-      dayTmp[itemDate].sell_sold += sold
-      dayTmp[itemDate].sell_value += (sold * marketData[i].sell_price)
+      [sold, listed, delisted] = functions.calculateSold(totalChangedSell, cutoffChangeSell)
 
-      if (Date.parse(marketData[i].iso) > oneDay) {
-        // for the last 24 hours
-        lastDay.sell_listed += listed
-        lastDay.sell_delisted += delisted
-        lastDay.sell_sold += sold
-        lastDay.sell_value += (sold * marketData[i].sell_price)
-      }
-
-      // if(sold < 0 || listed < 0 || delisted < 0){console.log(itemDate, totalChangedSell, cutoffChangeSell, sold, listed, delisted)}
+      tempData[minuteID].sell_listed += listed
+      tempData[minuteID].sell_delisted += delisted
+      tempData[minuteID].sell_sold += sold
+      tempData[minuteID].sell_value += (sold * marketData[i].sell_price)
 
       // requests
       let totalChangedBuy = marketData[i].buy_quantity - marketData[i - 1].buy_quantity
@@ -261,342 +159,132 @@ function compressItem (marketDataRaw) {
         cutoffChangeBuy = marketData[i].buy_cutoff_qty_after[progressionValues[j]] - marketData[i - 1].buy_cutoff_qty_before[progressionValues[j]]
         break
       }
-      [sold, listed, delisted] = calculateSold(totalChangedBuy, cutoffChangeBuy)
-      dayTmp[itemDate].buy_listed += listed
-      dayTmp[itemDate].buy_delisted += delisted
-      dayTmp[itemDate].buy_sold += sold
-      dayTmp[itemDate].buy_value += (sold * marketData[i].buy_price)
+      [sold, listed, delisted] = functions.calculateSold(totalChangedBuy, cutoffChangeBuy)
 
-      if (Date.parse(marketData[i].iso) > oneDay) {
-        // for the last 24 hours
-        lastDay.buy_listed += listed
-        lastDay.buy_delisted += delisted
-        lastDay.buy_sold += sold
-        lastDay.buy_value += (sold * marketData[i].buy_price)
-      }
-
-      // for backwards comparability
-      dayTmp[itemDate].sell_velocity = dayTmp[itemDate].sell_sold
-      dayTmp[itemDate].buy_velocity = dayTmp[itemDate].buy_sold
-    }
-  }
-
-  let tmp = []
-  let keys = Object.keys(dayTmp)
-  for (let i = 0; i < keys.length; i++) {
-    tmp.push(dayTmp[keys[i]])
-  }
-  return [tmp, lastDay]
-}
-
-function calculateSold (total, cutoff) {
-  let listed = 0
-  let delisted = 0
-  let sold = 0
-
-  // if total is negative then there is a reduced amount if items / sold + delisted
-  if (total <= 0) {
-    // then if cutoff is negative then roughly that many sold
-    if (cutoff <= 0) {
-      // then if cutoff is negative then roughly that many sold
-      sold += (cutoff * -1)
-
-      if (total > cutoff) {
-        // if more sold than the total change then some were listed
-        listed += (cutoff * -1) + total
-      } else {
-        delisted += (total * -1) - (cutoff * -1)
-      }
+      tempData[minuteID].buy_listed += listed
+      tempData[minuteID].buy_delisted += delisted
+      tempData[minuteID].buy_sold += sold
+      tempData[minuteID].buy_value += (sold * marketData[i].buy_price)
     }
 
-    if (cutoff > 0) {
-      // cutoff is positive then there were some listed
-      listed += cutoff
-      // here despite some being listed at the lower price the overall amount dropped
+    let hourDate = new Date(itemDate)
+    hourDate.setUTCMinutes(0, 0, 0)
+    hourDate = hourDate.toISOString()
 
-      if (total === 0) {
-        delisted += cutoff
-      } else {
-        if (((total * -1) - cutoff) > 0) {
-          delisted += (total * -1) - cutoff
-        } else {
-          delisted += cutoff - (total * -1)
+    let hourID = hourDate + '_' + marketData[i].itemID + "_hour"
+    if (typeof tempData[hourID] === 'undefined') {
+      tempData[hourID] = {
+        itemID: marketData[i].itemID,
+        count: 0,
+        buy_quantity: 0,
+        buy_price: 0,
+        sell_quantity: 0,
+        sell_price: 0,
+
+        sell_listed: 0,
+        sell_delisted: 0,
+        sell_sold: 0,
+        buy_listed: 0,
+        buy_delisted: 0,
+        buy_sold: 0,
+
+        sell_value: 0,
+        buy_value: 0,
+      }
+
+      tempData[hourID].id = hourID
+      tempData[hourID].date = hourDate
+      tempData[hourID].type = "hour"
+      tempData[hourID].deleteDate = dateAgo("days", -7)
+
+      tempData[hourID].buy_quantity = []
+      tempData[hourID].buy_price = []
+      tempData[hourID].sell_quantity = []
+      tempData[hourID].sell_price = []
+    }
+
+    let minuteKeys = Object.keys(tempData[minuteID])
+    for(let j=0;j<minuteKeys.length;j++){
+      if(tempData[minuteID].type === "hour"){continue}
+      if(
+        minuteKeys[j] === "itemID"
+        || minuteKeys[j] === "id"
+        || minuteKeys[j] === "date"
+        || minuteKeys[j] === "type"
+        || minuteKeys[j] === "deleteDate"
+      ){
+        continue
+      }
+
+      if(
+        minuteKeys[j] === "buy_quantity"
+        || minuteKeys[j] === "buy_price"
+        || minuteKeys[j] === "sell_quantity"
+        || minuteKeys[j] === "sell_price"
+      ){
+        if(typeof tempData[minuteID][minuteKeys[j]] === "number"){
+          tempData[hourID][minuteKeys[j]].push(tempData[minuteID][minuteKeys[j]])
+        }
+        continue
+      }
+
+      if(
+        minuteKeys[j] === "count"
+        || minuteKeys[j] === "sell_listed"
+        || minuteKeys[j] === "sell_delisted"
+        || minuteKeys[j] === "sell_sold"
+        || minuteKeys[j] === "buy_listed"
+        || minuteKeys[j] === "buy_delisted"
+        || minuteKeys[j] === "buy_sold"
+        || minuteKeys[j] === "sell_value"
+        || minuteKeys[j] === "buy_value"
+      ){
+        if(typeof tempData[minuteID][minuteKeys[j]] === "number"){
+          tempData[hourID][minuteKeys[j]] += tempData[minuteID][minuteKeys[j]]
         }
       }
     }
   }
 
-  // if total is positive then there is an increased amount if items
-  if (total > 0) {
-    if (cutoff <= 0) {
-      // then if cutoff is negative then roughly that many sold
-      sold += (cutoff * -1)
-      // then if that many sold then there more listed
-      listed += total - cutoff
-    }
+  let tmp = []
+  let keys = Object.keys(tempData)
+  for (let i = 0; i < keys.length; i++) {
 
-    if (cutoff > 0) {
-      // cutoff is positive then there were some listed
-      listed += cutoff
-
-      if (total < cutoff) {
-        // if more listed than the total change then some were delisted
-        delisted += cutoff - total
-      } else {
-        listed += total - cutoff
-      }
+    if(tempData[keys[i]].type === "hour"){
+      tempData[keys[i]] = minMaxAverage (tempData[keys[i]], fields)
     }
+    tmp.push(tempData[keys[i]])
   }
-  return [sold, listed, delisted]
+  return tmp
 }
 
 function arrayAvg (arr) {
   return arr.reduce((a, b) => a + b, 0) / arr.length
 }
+
 function getSD (data, m) {
   return Math.sqrt(data.reduce(function (sq, n) {
     return sq + Math.pow(n - m, 2)
   }, 0) / (data.length - 1))
 }
-function returnMax (one, two) {
-  return (one >= two) ? one : two
-}
 
-function returnMin (one, two) {
-  return (one <= two) ? one : two
-}
+function minMaxAverage (allData, fields) {
+  for(let i=0;i<fields.length;i++){
+    if(typeof allData[fields[i]] === "undefined"){continue}
+    allData[fields[i]+ "_min"] = Math.min(...allData[fields[i]])
+    allData[fields[i]+ "_max"] = Math.max(...allData[fields[i]])
+    allData[fields[i]+ "_avg"] = arrayAvg(allData[fields[i]])
+    allData[fields[i]+ "_stdev"] = getSD(allData[fields[i]], allData[fields[i]+ "_avg"])
 
-async function cleanupCollection (db, collection, id, date) {
-  await db.collection(collection).deleteMany({ itemID: id, iso: { $lt: date } }).catch((err) => { console.log('error', err) })
-}
-
-function createSmallStats (allData, marketData) {
-  let now = Date.parse(new Date())
-
-  allData.day_buy = []
-  allData.day_sell = []
-  allData.day_buy_quantity = []
-  allData.day_sell_quantity = []
-
-  for (let i = 0; i < marketData.length; i++) {
-    let infoDate = Date.parse(marketData[i].iso)
-    if (oneDayAgo < infoDate && infoDate < now) {
-      allData.day_buy.push(marketData[i].buy_price)
-      allData.day_sell.push(marketData[i].sell_price)
-      allData.day_buy_quantity.push(marketData[i].buy_quantity)
-      allData.day_sell_quantity.push(marketData[i].sell_quantity)
-    }
+    allData[fields[i]+ "_min"] = Math.round(allData[fields[i]+ "_min"])
+    allData[fields[i]+ "_max"] = Math.round(allData[fields[i]+ "_max"])
+    allData[fields[i]+ "_avg"] = Math.round(allData[fields[i]+ "_avg"])
+    allData[fields[i]+ "_stdev"] = Math.round(allData[fields[i]+ "_stdev"]*100)/100
+    delete allData[fields[i]]
   }
-
-  allData.day_buy_min = Math.min(...allData.day_buy)
-  allData.day_buy_max = Math.max(...allData.day_buy)
-  allData.day_buy_avg = arrayAvg(allData.day_buy)
-  allData.day_buy_stdev = getSD(allData.day_buy, allData.day_buy_avg)
-
-  allData.day_sell_min = Math.min(...allData.day_sell)
-  allData.day_sell_max = Math.max(...allData.day_sell)
-  allData.day_sell_avg = arrayAvg(allData.day_sell)
-  allData.day_sell_stdev = getSD(allData.day_sell, allData.day_sell_avg)
-
-  allData.day_buy_quantity_min = Math.min(...allData.day_buy_quantity)
-  allData.day_buy_quantity_max = Math.max(...allData.day_buy_quantity)
-  allData.day_buy_quantity_avg = arrayAvg(allData.day_buy_quantity)
-  allData.day_buy_quantity_stdev = getSD(allData.day_buy_quantity, allData.day_buy_quantity_avg)
-
-  allData.day_sell_quantity_min = Math.min(...allData.day_sell_quantity)
-  allData.day_sell_quantity_max = Math.max(...allData.day_sell_quantity)
-  allData.day_sell_quantity_avg = arrayAvg(allData.day_sell_quantity)
-  allData.day_sell_quantity_stdev = getSD(allData.day_sell_quantity, allData.day_sell_quantity_avg)
-
-  delete allData.day_buy
-  delete allData.day_sell
-  delete allData.day_buy_quantity
-  delete allData.day_sell_quantity
-
   return allData
 }
 
-function createOverallStats (allData, data) {
-  let currentDate = new Date()
-
-  let oneWeekAgo = new Date()
-  oneWeekAgo.setDate(currentDate.getDate() - 7)
-  oneWeekAgo = oneWeekAgo.toISOString()
-
-  let oneMonthAgo = new Date()
-  oneMonthAgo.setMonth(currentDate.getMonth() - 1)
-  oneMonthAgo = oneMonthAgo.toISOString()
-
-  let oneYearAgo = new Date()
-  oneYearAgo.setFullYear(currentDate.getFullYear() - 1)
-  oneYearAgo = oneYearAgo.toISOString()
-
-  allData.week_buy = []
-  allData.week_sell = []
-  allData.week_buy_quantity = []
-  allData.week_sell_quantity = []
-  allData.week_buy_velocity = []
-  allData.week_sell_velocity = []
-
-  allData.week_buy_avg = []
-  allData.week_sell_avg = []
-  allData.week_buy_quantity_avg = []
-  allData.week_sell_quantity_avg = []
-
-  allData.month_buy = []
-  allData.month_sell = []
-  allData.month_buy_quantity = []
-  allData.month_sell_quantity = []
-  allData.month_buy_velocity = []
-  allData.month_sell_velocity = []
-
-  allData.month_buy_avg = []
-  allData.month_sell_avg = []
-  allData.month_buy_quantity_avg = []
-  allData.month_sell_quantity_avg = []
-
-  allData.year_buy = []
-  allData.year_sell = []
-  allData.year_buy_quantity = []
-  allData.year_sell_quantity = []
-  allData.year_buy_velocity = []
-  allData.year_sell_velocity = []
-
-  allData.year_buy_avg = []
-  allData.year_sell_avg = []
-  allData.year_buy_quantity_avg = []
-  allData.year_sell_quantity_avg = []
-
-  for (let ii = 0; ii < data.length; ii++) {
-    if (data[ii].date >= oneWeekAgo) {
-      allData.week_buy.push(data[ii].buy_price_min)
-      allData.week_sell.push(data[ii].sell_price_min)
-      allData.week_buy_quantity.push(data[ii].buy_quantity_min)
-      allData.week_sell_quantity.push(data[ii].sell_quantity_min)
-
-      allData.week_buy.push(data[ii].buy_price_max)
-      allData.week_sell.push(data[ii].sell_price_max)
-      allData.week_buy_quantity.push(data[ii].buy_quantity_max)
-      allData.week_sell_quantity.push(data[ii].sell_quantity_max)
-
-      allData.week_buy_avg.push(data[ii].buy_price_total / data[ii].count)
-      allData.week_sell_avg.push(data[ii].sell_price_total / data[ii].count)
-      allData.week_buy_quantity_avg.push(data[ii].buy_quantity_total / data[ii].count)
-      allData.week_sell_quantity_avg.push(data[ii].sell_quantity_total / data[ii].count)
-
-      if (!isNaN(data[ii].buy_velocity)) {
-        allData.week_buy_velocity.push(data[ii].buy_velocity)
-      }
-      if (!isNaN(data[ii].sell_velocity)) {
-        allData.week_sell_velocity.push(data[ii].sell_velocity)
-      }
-    }
-
-    if (data[ii].date >= oneMonthAgo) {
-      allData.month_buy.push(data[ii].buy_price_min)
-      allData.month_sell.push(data[ii].sell_price_min)
-      allData.month_buy_quantity.push(data[ii].buy_quantity_min)
-      allData.month_sell_quantity.push(data[ii].sell_quantity_min)
-
-      allData.month_buy.push(data[ii].buy_price_max)
-      allData.month_sell.push(data[ii].sell_price_max)
-      allData.month_buy_quantity.push(data[ii].buy_quantity_max)
-      allData.month_sell_quantity.push(data[ii].sell_quantity_max)
-
-      allData.month_buy_avg.push(data[ii].buy_price_total / data[ii].count)
-      allData.month_sell_avg.push(data[ii].sell_price_total / data[ii].count)
-      allData.month_buy_quantity_avg.push(data[ii].buy_quantity_total / data[ii].count)
-      allData.month_sell_quantity_avg.push(data[ii].sell_quantity_total / data[ii].count)
-
-      if (!isNaN(data[ii].buy_velocity)) {
-        allData.month_buy_velocity.push(data[ii].buy_velocity)
-      }
-      if (!isNaN(data[ii].sell_velocity)) {
-        allData.month_sell_velocity.push(data[ii].sell_velocity)
-      }
-    }
-
-    if (data[ii].date >= oneYearAgo) {
-      allData.year_buy.push(data[ii].buy_price_min)
-      allData.year_sell.push(data[ii].sell_price_min)
-      allData.year_buy_quantity.push(data[ii].buy_quantity_min)
-      allData.year_sell_quantity.push(data[ii].sell_quantity_min)
-
-      allData.year_buy.push(data[ii].buy_price_max)
-      allData.year_sell.push(data[ii].sell_price_max)
-      allData.year_buy_quantity.push(data[ii].buy_quantity_max)
-      allData.year_sell_quantity.push(data[ii].sell_quantity_max)
-
-      allData.year_buy_avg.push(data[ii].buy_price_total / data[ii].count)
-      allData.year_sell_avg.push(data[ii].sell_price_total / data[ii].count)
-      allData.year_buy_quantity_avg.push(data[ii].buy_quantity_total / data[ii].count)
-      allData.year_sell_quantity_avg.push(data[ii].sell_quantity_total / data[ii].count)
-
-      if (!isNaN(data[ii].buy_velocity)) {
-        allData.year_buy_velocity.push(data[ii].buy_velocity)
-      }
-      if (!isNaN(data[ii].sell_velocity)) {
-        allData.year_sell_velocity.push(data[ii].sell_velocity)
-      }
-    }
-  }
-
-  allData.week_buy_min = Math.min.apply(null, allData.week_buy)
-  allData.week_buy_max = Math.max.apply(null, allData.week_buy)
-  allData.week_sell_min = Math.min.apply(null, allData.week_sell)
-  allData.week_sell_max = Math.max.apply(null, allData.week_sell)
-  allData.week_buy_quantity_min = Math.min.apply(null, allData.week_buy_quantity)
-  allData.week_buy_quantity_max = Math.max.apply(null, allData.week_buy_quantity)
-  allData.week_sell_quantity_min = Math.min.apply(null, allData.week_sell_uantity)
-  allData.week_sell_quantity_max = Math.max.apply(null, allData.week_sell_quantity)
-  allData.week_buy_avg = arrayAvg(allData.week_buy_avg)
-  allData.week_sell_avg = arrayAvg(allData.week_sell_avg)
-  allData.week_buy_quantity_avg = arrayAvg(allData.week_buy_quantity_avg)
-  allData.week_sell_quantity_avg = arrayAvg(allData.week_sell_quantity_avg)
-  allData.week_buy_velocity = arrayAvg(allData.week_buy_velocity)
-  allData.week_sell_velocity = arrayAvg(allData.week_sell_velocity)
-  delete allData.week_buy
-  delete allData.week_sell
-  delete allData.week_buy_quantity
-  delete allData.week_sell_quantity
-
-  allData.month_buy_min = Math.min.apply(null, allData.month_buy)
-  allData.month_buy_max = Math.max.apply(null, allData.month_buy)
-  allData.month_sell_min = Math.min.apply(null, allData.month_sell)
-  allData.month_sell_max = Math.max.apply(null, allData.month_sell)
-  allData.month_buy_quantity_min = Math.min.apply(null, allData.month_buy_quantity)
-  allData.month_buy_quantity_max = Math.max.apply(null, allData.month_buy_quantity)
-  allData.month_sell_quantity_min = Math.min.apply(null, allData.month_sell_quantity)
-  allData.month_sell_quantity_max = Math.max.apply(null, allData.month_sell_quantity)
-  allData.month_buy_avg = arrayAvg(allData.month_buy_avg)
-  allData.month_sell_avg = arrayAvg(allData.month_sell_avg)
-  allData.month_buy_quantity_avg = arrayAvg(allData.month_buy_quantity_avg)
-  allData.month_sell_quantity_avg = arrayAvg(allData.month_sell_quantity_avg)
-  allData.month_buy_velocity = arrayAvg(allData.month_buy_velocity)
-  allData.month_sell_velocity = arrayAvg(allData.month_sell_velocity)
-  delete allData.month_buy
-  delete allData.month_sell
-  delete allData.month_buy_quantity
-  delete allData.month_sell_quantity
-
-  allData.year_buy_min = Math.min.apply(null, allData.year_buy)
-  allData.year_buy_max = Math.max.apply(null, allData.year_buy)
-  allData.year_sell_min = Math.min.apply(null, allData.year_sell)
-  allData.year_sell_max = Math.max.apply(null, allData.year_sell)
-  allData.year_buy_quantity_min = Math.min.apply(null, allData.year_buy_quantity)
-  allData.year_buy_quantity_max = Math.max.apply(null, allData.year_buy_quantity)
-  allData.year_sell_quantity_min = Math.min.apply(null, allData.year_sell_quantity)
-  allData.year_sell_quantity_max = Math.max.apply(null, allData.year_sell_quantity)
-  allData.year_buy_avg = arrayAvg(allData.year_buy_avg)
-  allData.year_sell_avg = arrayAvg(allData.year_sell_avg)
-  allData.year_buy_quantity_avg = arrayAvg(allData.year_buy_quantity_avg)
-  allData.year_sell_quantity_avg = arrayAvg(allData.year_sell_quantity_avg)
-  allData.year_buy_velocity = arrayAvg(allData.year_buy_velocity)
-  allData.year_sell_velocity = arrayAvg(allData.year_sell_velocity)
-  delete allData.year_buy
-  delete allData.year_sell
-  delete allData.year_buy_quantity
-  delete allData.year_sell_quantity
-
-  return allData
+async function deleteItems (db, collection, deletionQuery) {
+  await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err) })
 }
