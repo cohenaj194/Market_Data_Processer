@@ -5,7 +5,8 @@ const custom = require('silveress_custom')
 const dataJson = require('../config/data')
 
 let timer = {}
-let breakDate = dateAgo("hours", 2);
+let breakDate = functions.dateAgo("hours", 2);
+let uncompressedDB = "listings"
 let compressedDB = "listings_compressed"
 
 controller()
@@ -16,7 +17,7 @@ async function controller () {
   let existingItems = await functions.getExistingItems(db, "allInfo", { marketable: true }, { id: 1 })
   timer.gotAllInfo = (Date.now() - startTimer) / 1000
 
-  let ids = getIDs(existingItems)
+  let ids = functions.existingItemsToIDArray(existingItems)
   timer.ids = (Date.now() - startTimer) / 1000;
 
   let results = await processItems(db, ids,breakDate)
@@ -28,27 +29,21 @@ async function controller () {
   await functions.addToDB (db, compressedDB,  compressedResults)
   timer.addToDB = (Date.now() - startTimer) / 1000;
 
-  await deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
-  timer.deleteItems = (Date.now() - startTimer) / 1000;
+  await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
+  timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
+
+  await functions.deleteItems (db, uncompressedDB, { deleteDate: { $lt: breakDate } })
+  timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
   client.close()
 }
 
-function getIDs (existingItems){
-  let idsStr = Object.keys(existingItems)
-  let ids = []
-  for(let i=0;i<idsStr.length;i++){
-    ids.push(idsStr[i]-0)
-  }
-  return ids.sort()
-}
-
 async function processItems (db, ids, breakDate) {
   let results = []
   let promises = ids.map(async (id) => {
-    let itemData = await db.collection('listings').find({ itemID: id, iso:{$gt:breakDate} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+    let itemData = await db.collection(uncompressedDB).find({ itemID: id, iso:{$gt:breakDate} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
     return compressItem(itemData)
   })
 
@@ -62,32 +57,6 @@ async function processItems (db, ids, breakDate) {
   return results
 }
 
-function dateAgo(type, quantity){
-  let date = new Date()
-  if(typeof type !== "string"){return date.toISOString()}
-
-  switch(type){
-    case "minutes":{
-      date.setMinutes(date.getMinutes() - quantity)
-      date.setUTCSeconds(0, 0)
-      break
-    }
-    case "hours":{
-      date.setHours(date.getHours() - quantity)
-      date.setUTCMinutes(0, 0, 0)
-      break
-    }
-    case "days":{
-      date.setDate(date.getDate() - quantity)
-      date.setUTCHours(0, 0, 0, 0)
-      break
-    }
-    default:{}
-  }
-
-  return date.toISOString()
-}
-
 function compressItem (marketData) {
   let tempData = {}
   let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
@@ -95,31 +64,33 @@ function compressItem (marketData) {
     // reformat to use the indivual timestamps
     let itemDate = marketData[i].lastUpdated
 
+    const template = {
+      itemID: marketData[i].itemID,
+      count: 0,
+      buy_quantity: 0,
+      buy_price: 0,
+      sell_quantity: 0,
+      sell_price: 0,
+
+      sell_listed: 0,
+      sell_delisted: 0,
+      sell_sold: 0,
+      buy_listed: 0,
+      buy_delisted: 0,
+      buy_sold: 0,
+
+      sell_value: 0,
+      buy_value: 0,
+    }
+
     let minuteID = itemDate + '_' + marketData[i].itemID + "_minute"
     if (typeof tempData[minuteID] === 'undefined') {
-      tempData[minuteID] = {
-        itemID: marketData[i].itemID,
-        count: 0,
-        buy_quantity: 0,
-        buy_price: 0,
-        sell_quantity: 0,
-        sell_price: 0,
-
-        sell_listed: 0,
-        sell_delisted: 0,
-        sell_sold: 0,
-        buy_listed: 0,
-        buy_delisted: 0,
-        buy_sold: 0,
-
-        sell_value: 0,
-        buy_value: 0,
-      }
+      tempData[minuteID] = template
 
       tempData[minuteID].id = minuteID
       tempData[minuteID].date = itemDate
       tempData[minuteID].type = "minute"
-      tempData[minuteID].deleteDate = dateAgo("hours", -7)
+      tempData[minuteID].deleteDate = functions.dateAgo("hours", -7)
     }
 
     tempData[minuteID].count += 1
@@ -167,35 +138,16 @@ function compressItem (marketData) {
       tempData[minuteID].buy_value += (sold * marketData[i].buy_price)
     }
 
-    let hourDate = new Date(itemDate)
-    hourDate.setUTCMinutes(0, 0, 0)
-    hourDate = hourDate.toISOString()
+    let hourDate = functions.dateAgo("hours", 0, itemDate)
 
     let hourID = hourDate + '_' + marketData[i].itemID + "_hour"
     if (typeof tempData[hourID] === 'undefined') {
-      tempData[hourID] = {
-        itemID: marketData[i].itemID,
-        count: 0,
-        buy_quantity: 0,
-        buy_price: 0,
-        sell_quantity: 0,
-        sell_price: 0,
-
-        sell_listed: 0,
-        sell_delisted: 0,
-        sell_sold: 0,
-        buy_listed: 0,
-        buy_delisted: 0,
-        buy_sold: 0,
-
-        sell_value: 0,
-        buy_value: 0,
-      }
+      tempData[hourID] = template
 
       tempData[hourID].id = hourID
       tempData[hourID].date = hourDate
       tempData[hourID].type = "hour"
-      tempData[hourID].deleteDate = dateAgo("days", -7)
+      tempData[hourID].deleteDate = functions.dateAgo("days", -7)
 
       tempData[hourID].buy_quantity = []
       tempData[hourID].buy_price = []
@@ -249,42 +201,10 @@ function compressItem (marketData) {
   let tmp = []
   let keys = Object.keys(tempData)
   for (let i = 0; i < keys.length; i++) {
-
     if(tempData[keys[i]].type === "hour"){
-      tempData[keys[i]] = minMaxAverage (tempData[keys[i]], fields)
+      tempData[keys[i]] = functions.minMaxAverage (tempData[keys[i]], fields)
     }
     tmp.push(tempData[keys[i]])
   }
   return tmp
-}
-
-function arrayAvg (arr) {
-  return arr.reduce((a, b) => a + b, 0) / arr.length
-}
-
-function getSD (data, m) {
-  return Math.sqrt(data.reduce(function (sq, n) {
-    return sq + Math.pow(n - m, 2)
-  }, 0) / (data.length - 1))
-}
-
-function minMaxAverage (allData, fields) {
-  for(let i=0;i<fields.length;i++){
-    if(typeof allData[fields[i]] === "undefined"){continue}
-    allData[fields[i]+ "_min"] = Math.min(...allData[fields[i]])
-    allData[fields[i]+ "_max"] = Math.max(...allData[fields[i]])
-    allData[fields[i]+ "_avg"] = arrayAvg(allData[fields[i]])
-    allData[fields[i]+ "_stdev"] = getSD(allData[fields[i]], allData[fields[i]+ "_avg"])
-
-    allData[fields[i]+ "_min"] = Math.round(allData[fields[i]+ "_min"])
-    allData[fields[i]+ "_max"] = Math.round(allData[fields[i]+ "_max"])
-    allData[fields[i]+ "_avg"] = Math.round(allData[fields[i]+ "_avg"])
-    allData[fields[i]+ "_stdev"] = Math.round(allData[fields[i]+ "_stdev"]*100)/100
-    delete allData[fields[i]]
-  }
-  return allData
-}
-
-async function deleteItems (db, collection, deletionQuery) {
-  await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err) })
 }
