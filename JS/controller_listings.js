@@ -2,7 +2,7 @@ let functions = require('../JS/functions')
 
 scriptController (false)
 
-async function scriptController (newBuild) {
+function scriptController (newBuild) {
   let data = [
     {
       successMsg:"Finished Listings",
@@ -18,4 +18,3 @@ async function scriptController (newBuild) {
     functions.runScript('./controller_general.js', data[i].successMsg, params)
   }
 }
-
