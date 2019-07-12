@@ -20,19 +20,13 @@ async function controller () {
   let ids = functions.existingItemsToIDArray(existingItems)
   timer.ids = (Date.now() - startTimer) / 1000;
 
-  let results = await processItems(db, ids,breakDate)
-  timer.results = (Date.now() - startTimer) / 1000;
-
-  let compressedResults = custom.dataToDbArray(results, 25000, 'id')
-  timer.compressedResults = (Date.now() - startTimer) / 1000;
-
-  await functions.addToDB (db, compressedDB,  compressedResults)
-  timer.addToDB = (Date.now() - startTimer) / 1000;
+  await processItems(db, ids,breakDate)
+  timer.processItems = (Date.now() - startTimer) / 1000;
 
   await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
   timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
 
-  await functions.deleteItems (db, uncompressedDB, { deleteDate: { $lt: breakDate } })
+  await functions.deleteItems (db, uncompressedDB, { iso: { $lt: functions.dateAgo("hours", 4) } })
   timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
 
   timer.finish = (Date.now() - startTimer) / 1000
@@ -41,20 +35,38 @@ async function controller () {
 }
 
 async function processItems (db, ids, breakDate) {
-  let results = []
-  let promises = ids.map(async (id) => {
-    let itemData = await db.collection(uncompressedDB).find({ itemID: id, iso:{$gt:breakDate} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
-    return compressItem(itemData)
-  })
+  let idChunked = chunkIds (ids, 200)
 
-  await Promise.all(promises).then((result)=>{
-    for(let i=0;i<result.length;i++){
-      for(let j=0;j<result[i].length;j++){
-        results.push(result[i][j])
+  for(let i=0;i<idChunked.length;i++){
+    let results = []
+    let promises = idChunked[i].map(async (id) => {
+      let itemData = await db.collection(uncompressedDB).find({ itemID: id, iso:{$gt:breakDate} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+      let compressed = compressItem(itemData)
+      for(let j=0;j<compressed.length;j++){
+        results.push(compressed[j])
       }
+    })
+    await Promise.all(promises)
+
+    let compressedResults = custom.dataToDbArray(results, 25000, 'id')
+    await functions.addToDB (db, compressedDB,  compressedResults)
+  }
+}
+
+function chunkIds (ids, perChunk){
+  if(typeof perChunk !== "number"){return}
+  let output = []
+  let tmp = []
+  for(let i=0;i<ids.length;i++){
+    if(tmp.length < perChunk){
+      tmp.push(ids[i])
+    }else{
+      output.push(tmp)
+      tmp = [ids[i]]
     }
-  })
-  return results
+  }
+  if(tmp.length > 0){output.push(tmp)}
+  return output
 }
 
 function compressItem (marketData) {
