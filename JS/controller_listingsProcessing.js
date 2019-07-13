@@ -7,7 +7,7 @@ const dataJson = require('../config/data')
 let timer = {}
 let breakDate = functions.dateAgo("hours", 2);
 let uncompressedDB = "listings"
-let compressedDB = "listings_compressed"
+let compressedDB = "marketDataArchive"
 
 controller(process.argv[2])
 async function controller (days) {
