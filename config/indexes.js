@@ -34,8 +34,8 @@ module.exports = async function (db) {
   await db.collection('listings').createIndex({ 'itemID': 1 })
   await db.collection('listings').createIndex({ 'itemID': 1, 'iso': 1 })
 
-  // change later
-  await db.collection('marketDataArchive').createIndex({ 'id': 1 })
-  await db.collection('marketDataArchive').createIndex({ 'deleteDate': 1 })
-  await db.collection('marketDataArchive').createIndex({ 'itemID': 1, "type":1 })
+  // change later to marketDataArchive
+  await db.collection('listings_compressed').createIndex({ 'id': 1 })
+  await db.collection('listings_compressed').createIndex({ 'deleteDate': 1 })
+  await db.collection('listings_compressed').createIndex({ 'itemID': 1, "type":1 })
 }
