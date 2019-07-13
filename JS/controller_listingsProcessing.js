@@ -9,8 +9,9 @@ let breakDate = functions.dateAgo("hours", 2);
 let uncompressedDB = "listings"
 let compressedDB = "listings_compressed"
 
-controller()
-async function controller () {
+controller(process.argv[2])
+async function controller (days) {
+  timer.days = days;
   let [db, client] = await functions.connectToDB ();
   timer.connection = (Date.now() - startTimer) / 1000;
 
@@ -20,18 +21,21 @@ async function controller () {
   let ids = functions.existingItemsToIDArray(existingItems)
   timer.ids = (Date.now() - startTimer) / 1000;
 
-  await processItems(db, ids,breakDate)
-  timer.processItems = (Date.now() - startTimer) / 1000;
 
-  await processDays(db, ids)
-  timer.processDays = (Date.now() - startTimer) / 1000;
-///*
-  await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
-  timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
+  if(typeof days === "undefined"){
+    await processItems(db, ids,breakDate)
+    timer.processItems = (Date.now() - startTimer) / 1000;
 
-  await functions.deleteItems (db, uncompressedDB, { iso: { $lt: functions.dateAgo("hours", 4) } })
-  timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
-//*/
+    await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
+    timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
+
+    await functions.deleteItems (db, uncompressedDB, { iso: { $lt: functions.dateAgo("hours", 4) } })
+    timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
+  }else{
+    await processDays(db, ids)
+    timer.processDays = (Date.now() - startTimer) / 1000;
+  }
+
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
   client.close()
