@@ -46,7 +46,7 @@ async function deleteItems (db, collection, deletionQuery) {
   await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err) })
 }
 
-function minMaxAverage (allData, fields, naming) {
+function minMaxAverage (allData, fields, naming, deleteFields) {
   let defaultNames = {
     min:"_min",
     max:"_max",
@@ -63,6 +63,9 @@ function minMaxAverage (allData, fields, naming) {
     }
   }
 
+  if(typeof deleteFields=== "undefined"){
+    deleteFields = true
+  }
   for(let i=0;i<fields.length;i++){
     if(typeof allData[fields[i]] === "undefined"){continue}
     allData[fields[i]+ defaultNames.min] = Math.min(...allData[fields[i]])
@@ -74,7 +77,9 @@ function minMaxAverage (allData, fields, naming) {
     allData[fields[i]+ defaultNames.max] = Math.round(allData[fields[i]+ defaultNames.max])
     allData[fields[i]+ defaultNames.avg] = Math.round(allData[fields[i]+ defaultNames.avg])
     allData[fields[i]+ defaultNames.std] = Math.round(allData[fields[i]+ defaultNames.std]*100)/100
-    delete allData[fields[i]]
+    if(deleteFields){
+      delete allData[fields[i]]
+    }
   }
   return allData
 }
@@ -89,7 +94,7 @@ function arrayAvg (arr) {
   return arr.reduce((a, b) => a + b, 0) / arr.length
 }
 
-function dateAgo(type, quantity, customStart){
+function dateAgo(type, quantity, customStart, seconds){
   let date = new Date()
   if(typeof type !== "string"){return date.toISOString()}
   if(typeof customStart === "string"){date = new Date(customStart)}
@@ -113,6 +118,9 @@ function dateAgo(type, quantity, customStart){
     default:{}
   }
 
+  if(typeof seconds === "number"){
+    date.setUTCSeconds(seconds, 0)
+  }
   return date.toISOString()
 }
 
