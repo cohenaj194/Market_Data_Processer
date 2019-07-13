@@ -15,9 +15,10 @@
   "bugs": "https://gitlab.com/Silvers_Gw2/Market_Data_Processer/issues",
   "scripts": {
     "start": "nodemon Gw2_API.js",
-    "test_jest": "jest",
+    "test": "yarn test_jest",
+    "test_jest": "jest --coverage",
+    "test_standard": "standard",
     "update": "git stash && git checkout master && git pull origin master && yarn && pm2 restart Gw2_API",
-    "test": "standard",
     "push": "git checkout master && yarn test && git push origin master --tags"
   },
   "devDependencies": {
