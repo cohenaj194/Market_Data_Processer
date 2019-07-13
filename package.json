@@ -19,6 +19,7 @@
     "test_jest": "jest --coverage",
     "test_standard": "standard",
     "update": "git stash && git checkout master && git pull origin master && yarn && pm2 restart Gw2_API",
+	"update_backend": "git stash && git checkout master && git pull origin master && yarn",
     "push": "git checkout master && yarn test && git push origin master --tags"
   },
   "devDependencies": {
