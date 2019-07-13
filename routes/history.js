@@ -7,19 +7,24 @@ module.exports = function (ctx) {
   const db = ctx.db
   const server = ctx.server
 
+  let defaultFields = '' +
+    'count,date,itemID,' +
+    'buy_delisted,buy_listed,buy_sold,buy_value,' +
+    'buy_price_avg,buy_price_max,buy_price_min,buy_price_stdev,' +
+    'buy_quantity_avg,buy_quantity_max,buy_quantity_min,buy_quantity_stdev,' +
+    'sell_delisted,sell_listed,sell_sold,sell_value,' +
+    'sell_price_avg,sell_price_max,sell_price_min,sell_price_stdev,' +
+    'sell_quantity_avg,sell_quantity_max,sell_quantity_min,sell_quantity_stdev,' +
+    ''
   server.get('/gw2/v1/history', async (req, res, next) => {
     if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
-    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: true, filter: true, itemID: true, start: true, end: true }, undefined, defaultFields)
 
-    console.log(sortedQuery)
     db.collection('marketDataArchive')
       .find(sortedQuery.find)
       .project(sortedQuery.project)
       .toArray()
       .then((result) => {
-        for (let i = 0; i < result.length; i++) {
-          delete result[i].id
-        }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
       .catch((err) => { console.log('error', err); res.send(500, 'Error') })
@@ -30,16 +35,13 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v2/history/json', async (req, res, next) => {
     if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
-    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: true, filter: true, itemID: true, start: true, end: true }, undefined, defaultFields)
 
     db.collection('marketDataArchive')
       .find(sortedQuery.find)
       .project(sortedQuery.project)
       .toArray()
       .then((result) => {
-        for (let i = 0; i < result.length; i++) {
-          delete result[i].id
-        }
         res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       })
       .catch((err) => { console.log('error', err); res.send(500, 'Error') })
@@ -50,7 +52,7 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v2/history/csv', async (req, res, next) => {
     if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
-    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: false, filter: true, itemID: true, start: true, end: true }, 'history')
+    let sortedQuery = custom.querySorter(req.query, { beautify: true, fields: false, project: true, filter: true, itemID: true, start: true, end: true }, undefined, defaultFields)
     let decimal = req.query.decimal || '.'
 
     db.collection('marketDataArchive')
@@ -62,8 +64,6 @@ module.exports = function (ctx) {
         let convertedArray = []
         for (let i = 0; i < result.length; i++) {
         // change itemID to id
-          delete result[i].id
-
           // This gets teh headers
           let tempKeys = Object.keys(result[i])
           for (let j = 0; j < tempKeys.length; j++) {
