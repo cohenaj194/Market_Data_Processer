@@ -2,7 +2,8 @@
 /node_modules
 /logs
 /.idea
+/coverage
 
 # Files to ignore
-config/data.json
-test.*
+/config/data.json
+testing.*
