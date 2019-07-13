@@ -21,7 +21,7 @@ async function controller (days) {
   let ids = functions.existingItemsToIDArray(existingItems)
   timer.ids = (Date.now() - startTimer) / 1000;
 
-
+  //ids = [19721]
   if(typeof days === "undefined"){
     await processItems(db, ids,breakDate)
     timer.processItems = (Date.now() - startTimer) / 1000;
@@ -58,6 +58,25 @@ async function processItems (db, ids, breakDate) {
     let compressedResults = custom.dataToDbArray(results, 25000, 'id')
     await functions.addToDB (db, compressedDB,  compressedResults)
   }
+}
+
+
+function calculateSoldController (tmp, accessor, currentMarketData, lastMarketData, progressionValues, category){
+  let totalChanged = currentMarketData[category + "_quantity"] - lastMarketData[category + "_quantity"]
+  let cutoffChange = 0
+  for (let j = 0; j < progressionValues.length; j++) {
+    if (currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] === 0) { continue }
+    cutoffChange = currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] - lastMarketData[category + "_cutoff_qty_before"][progressionValues[j]]
+    break
+  }
+
+  let [sold, listed, delisted] = functions.calculateSold(totalChanged, cutoffChange)
+  tmp[accessor][category + "_listed"] += listed
+  tmp[accessor][category + "_delisted"] += delisted
+  tmp[accessor][category + "_sold"] += sold
+  tmp[accessor][category + "_value"] += (sold * currentMarketData[category + "_price"])
+
+  return tmp
 }
 
 function chunkIds (ids, perChunk){
@@ -116,47 +135,16 @@ function compressItem (marketData) {
     tempData[minuteID].sell_price += marketData[i].sell_price
 
     if (typeof marketData[i - 1] !== 'undefined') {
-      // set basic vars here
-      let progressionValues = dataJson.cutoffPercentages
-      let listed
-      let delisted
-      let sold
-
       // Offers
-      let totalChangedSell = marketData[i].sell_quantity - marketData[i - 1].sell_quantity
-      let cutoffChangeSell = 0
-      for (let j = 0; j < progressionValues.length; j++) {
-        if (marketData[i].sell_cutoff_qty_after[progressionValues[j]] === 0) { continue }
-        cutoffChangeSell = marketData[i].sell_cutoff_qty_after[progressionValues[j]] - marketData[i - 1].sell_cutoff_qty_before[progressionValues[j]]
-        break
-      }
-
-      [sold, listed, delisted] = functions.calculateSold(totalChangedSell, cutoffChangeSell)
-
-      tempData[minuteID].sell_listed += listed
-      tempData[minuteID].sell_delisted += delisted
-      tempData[minuteID].sell_sold += sold
-      tempData[minuteID].sell_value += (sold * marketData[i].sell_price)
+      tempData = calculateSoldController(tempData, minuteID, marketData[i], marketData[i - 1], dataJson.cutoffPercentages, "sell")
 
       // requests
-      let totalChangedBuy = marketData[i].buy_quantity - marketData[i - 1].buy_quantity
-      let cutoffChangeBuy = 0
-      for (let j = 0; j < progressionValues.length; j++) {
-        if (marketData[i].buy_cutoff_qty_after[progressionValues[j]] === 0) { continue }
-        cutoffChangeBuy = marketData[i].buy_cutoff_qty_after[progressionValues[j]] - marketData[i - 1].buy_cutoff_qty_before[progressionValues[j]]
-        break
-      }
-      [sold, listed, delisted] = functions.calculateSold(totalChangedBuy, cutoffChangeBuy)
-
-      tempData[minuteID].buy_listed += listed
-      tempData[minuteID].buy_delisted += delisted
-      tempData[minuteID].buy_sold += sold
-      tempData[minuteID].buy_value += (sold * marketData[i].buy_price)
+      tempData = calculateSoldController(tempData, minuteID, marketData[i], marketData[i - 1], dataJson.cutoffPercentages, "buy")
     }
 
     let hourDate = functions.dateAgo("hours", -1, itemDate)
     let hourID = hourDate + '_' + marketData[i].itemID + "_hour"
-    tempData =  mergeSmaller(tempData,tempData[minuteID] , template, hourID, hourDate, "hour", functions.dateAgo("days", -7),fields, "hour")
+    tempData =  mergeSmaller(tempData,tempData[minuteID] , undefined, hourID, hourDate, "hour", functions.dateAgo("days", -7),fields, "hour")
   }
 
   let tmp = []
