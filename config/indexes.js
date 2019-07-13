@@ -6,17 +6,9 @@ module.exports = async function (db) {
   await db.collection('allInfo').createIndex({ 'name': 1 })
   await db.collection('allInfo').createIndex({ 'marketable': 1 })
   await db.collection('allInfo').createIndex({ 'firstAdded': 1 })
-  await db.collection('recipes').createIndex({ 'id': 1 })
-  await db.collection('achievements').createIndex({ 'id': 1 })
 
   await db.collection('marketTotals').createIndex({ 'dateSort': 1 })
   await db.collection('marketTotals').createIndex({ 'date': 1 })
-
-  await db.collection('requestsToOfficialAPI').createIndex({ 'active': 1 })
-  await db.collection('requestsIn').createIndex({ 'active': 1 })
-
-  await db.collection('requestsToOfficialAPI').createIndex({ 'type': 1, 'date': 1, 'active': 1 })
-  await db.collection('requestsIn').createIndex({ 'type': 1, 'date': 1, 'active': 1 })
 
   await db.collection('monitoring').createIndex({ 'time': 1, 'type': 1 })
 
@@ -28,7 +20,22 @@ module.exports = async function (db) {
   await db.collection('marketDataArchive').createIndex({ 'itemID': 1, 'date': 1 })
   await db.collection('marketDataArchive').createIndex({ 'date': 1 })
 
-  await db.collection('currencies').createIndex({ 'id': 1 })
-
   await db.collection('misc_raidMarketable').createIndex({ 'row': 1 })
+  await db.collection('achievements').createIndex({ 'id': 1 })
+  await db.collection('currencies').createIndex({ 'id': 1 })
+  await db.collection('items').createIndex({ 'id': 1 })
+  await db.collection('skins').createIndex({ 'id': 1 })
+  await db.collection('recipes').createIndex({ 'id': 1 })
+
+
+  await db.collection('listings').createIndex({ 'id': 1 })
+  await db.collection('listings').createIndex({ 'lastUpdated': 1 })
+  await db.collection('listings').createIndex({ 'iso': 1 })
+  await db.collection('listings').createIndex({ 'itemID': 1 })
+  await db.collection('listings').createIndex({ 'itemID': 1, 'iso': 1 })
+
+  // change later
+  await db.collection('listings_compressed').createIndex({ 'id': 1 })
+  await db.collection('listings_compressed').createIndex({ 'deleteDate': 1 })
+  await db.collection('listings_compressed').createIndex({ 'itemID': 1, "type":1 })
 }
