@@ -45,6 +45,6 @@ frontend:
 backend:
   stage: deploy
   script:
-    - ssh $SERVER_USER2@$SERVER_IP2 "cd ${FOLDER_PATH} && yarn ${UPDATE_CMD}"
+    - ssh $SERVER_USER2@$SERVER_IP2 "cd ${FOLDER_PATH} && yarn ${UPDATE_CMD2}"
   only:
     - master
