@@ -1,6 +1,6 @@
 {
   "name": "gw2_api_market_data",
-  "version": "1.33.1",
+  "version": "1.33.2",
   "description": "Processing market data from Gw2",
   "repository": {
     "type": "git",
@@ -19,7 +19,7 @@
     "test_jest": "jest --coverage",
     "test_standard": "standard",
     "update": "git stash && git checkout master && git pull origin master && yarn && pm2 restart Gw2_API",
-	"update_backend": "git stash && git checkout master && git pull origin master && yarn",
+    "update_backend": "git stash && git checkout master && git pull origin master && yarn",
     "push": "git checkout master && yarn test && git push origin master --tags"
   },
   "devDependencies": {
