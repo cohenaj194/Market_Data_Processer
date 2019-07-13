@@ -23,12 +23,15 @@ async function controller () {
   await processItems(db, ids,breakDate)
   timer.processItems = (Date.now() - startTimer) / 1000;
 
+  await processDays(db, ids)
+  timer.processDays = (Date.now() - startTimer) / 1000;
+///*
   await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
   timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
 
   await functions.deleteItems (db, uncompressedDB, { iso: { $lt: functions.dateAgo("hours", 4) } })
   timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
-
+//*/
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
   client.close()
@@ -73,36 +76,33 @@ function compressItem (marketData) {
   let tempData = {}
   let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
   for (let i = 0; i < marketData.length; i++) {
-    // reformat to use the indivual timestamps
     let itemDate = marketData[i].lastUpdated
-
-    const template = {
-      itemID: marketData[i].itemID,
-      count: 0,
-      buy_quantity: 0,
-      buy_price: 0,
-      sell_quantity: 0,
-      sell_price: 0,
-
-      sell_listed: 0,
-      sell_delisted: 0,
-      sell_sold: 0,
-      buy_listed: 0,
-      buy_delisted: 0,
-      buy_sold: 0,
-
-      sell_value: 0,
-      buy_value: 0,
-    }
 
     let minuteID = itemDate + '_' + marketData[i].itemID + "_minute"
     if (typeof tempData[minuteID] === 'undefined') {
-      tempData[minuteID] = template
+      tempData[minuteID] = {
+        itemID: marketData[i].itemID,
+        count: 0,
+        buy_quantity: 0,
+        buy_price: 0,
+        sell_quantity: 0,
+        sell_price: 0,
+
+        sell_listed: 0,
+        sell_delisted: 0,
+        sell_sold: 0,
+        buy_listed: 0,
+        buy_delisted: 0,
+        buy_sold: 0,
+
+        sell_value: 0,
+        buy_value: 0,
+      }
 
       tempData[minuteID].id = minuteID
       tempData[minuteID].date = itemDate
       tempData[minuteID].type = "minute"
-      tempData[minuteID].deleteDate = functions.dateAgo("hours", -7)
+      tempData[minuteID].deleteDate = functions.dateAgo("hours", -6)
     }
 
     tempData[minuteID].count += 1
@@ -150,73 +150,137 @@ function compressItem (marketData) {
       tempData[minuteID].buy_value += (sold * marketData[i].buy_price)
     }
 
-    let hourDate = functions.dateAgo("hours", 0, itemDate)
-
+    let hourDate = functions.dateAgo("hours", -1, itemDate)
     let hourID = hourDate + '_' + marketData[i].itemID + "_hour"
-    if (typeof tempData[hourID] === 'undefined') {
-      tempData[hourID] = template
-
-      tempData[hourID].id = hourID
-      tempData[hourID].date = hourDate
-      tempData[hourID].type = "hour"
-      tempData[hourID].deleteDate = functions.dateAgo("days", -7)
-
-      tempData[hourID].buy_quantity = []
-      tempData[hourID].buy_price = []
-      tempData[hourID].sell_quantity = []
-      tempData[hourID].sell_price = []
-    }
-
-    let minuteKeys = Object.keys(tempData[minuteID])
-    for(let j=0;j<minuteKeys.length;j++){
-      if(tempData[minuteID].type === "hour"){continue}
-      if(
-        minuteKeys[j] === "itemID"
-        || minuteKeys[j] === "id"
-        || minuteKeys[j] === "date"
-        || minuteKeys[j] === "type"
-        || minuteKeys[j] === "deleteDate"
-      ){
-        continue
-      }
-
-      if(
-        minuteKeys[j] === "buy_quantity"
-        || minuteKeys[j] === "buy_price"
-        || minuteKeys[j] === "sell_quantity"
-        || minuteKeys[j] === "sell_price"
-      ){
-        if(typeof tempData[minuteID][minuteKeys[j]] === "number"){
-          tempData[hourID][minuteKeys[j]].push(tempData[minuteID][minuteKeys[j]])
-        }
-        continue
-      }
-
-      if(
-        minuteKeys[j] === "count"
-        || minuteKeys[j] === "sell_listed"
-        || minuteKeys[j] === "sell_delisted"
-        || minuteKeys[j] === "sell_sold"
-        || minuteKeys[j] === "buy_listed"
-        || minuteKeys[j] === "buy_delisted"
-        || minuteKeys[j] === "buy_sold"
-        || minuteKeys[j] === "sell_value"
-        || minuteKeys[j] === "buy_value"
-      ){
-        if(typeof tempData[minuteID][minuteKeys[j]] === "number"){
-          tempData[hourID][minuteKeys[j]] += tempData[minuteID][minuteKeys[j]]
-        }
-      }
-    }
+    tempData =  mergeSmaller(tempData,tempData[minuteID] , template, hourID, hourDate, "hour", functions.dateAgo("days", -7),fields, "hour")
   }
 
   let tmp = []
   let keys = Object.keys(tempData)
   for (let i = 0; i < keys.length; i++) {
     if(tempData[keys[i]].type === "hour"){
-      tempData[keys[i]] = functions.minMaxAverage (tempData[keys[i]], fields)
+      tempData[keys[i]] = functions.minMaxAverage (tempData[keys[i]], fields,undefined, false)
     }
     tmp.push(tempData[keys[i]])
   }
   return tmp
+}
+
+function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, fields, skip){
+  tmp = Object.assign({}, tmp)
+  toMerge = Object.assign({}, toMerge)
+  if (typeof tmp[accessor] === 'undefined') {
+    tmp[accessor] = {
+      itemID: toMerge.itemID,
+      count: 0,
+      buy_quantity: 0,
+      buy_price: 0,
+      sell_quantity: 0,
+      sell_price: 0,
+
+      sell_listed: 0,
+      sell_delisted: 0,
+      sell_sold: 0,
+      buy_listed: 0,
+      buy_delisted: 0,
+      buy_sold: 0,
+
+      sell_value: 0,
+      buy_value: 0,
+    }
+    tmp[accessor].count = 0
+    tmp[accessor].id = accessor
+    tmp[accessor].date = date
+    tmp[accessor].type = type
+    if(typeof deleteDate === "string"){
+      tmp[accessor].deleteDate = deleteDate
+    }
+
+    tmp[accessor].buy_quantity = []
+    tmp[accessor].buy_price = []
+    tmp[accessor].sell_quantity = []
+    tmp[accessor].sell_price = []
+  }
+
+  let mergeKeys = Object.keys(toMerge)
+  for(let j=0;j<mergeKeys.length;j++){
+    if(toMerge.type === skip){continue}
+    if(
+      mergeKeys[j] === "itemID"
+      || mergeKeys[j] === "id"
+      || mergeKeys[j] === "date"
+      || mergeKeys[j] === "type"
+      || mergeKeys[j] === "deleteDate"
+    ){
+      continue
+    }
+    if(
+      mergeKeys[j] === "buy_quantity"
+      || mergeKeys[j] === "buy_price"
+      || mergeKeys[j] === "sell_quantity"
+      || mergeKeys[j] === "sell_price"
+    ){
+
+      if(typeof toMerge[mergeKeys[j]] === "number"){
+        tmp[accessor][mergeKeys[j]].push(toMerge[mergeKeys[j]])
+      }
+      if(typeof toMerge[mergeKeys[j]] === "object"){
+        for(let k=0;k<toMerge[mergeKeys[j]].length;k++){
+          if(typeof toMerge[mergeKeys[j]][k] === "number"){
+            tmp[accessor][mergeKeys[j]].push(toMerge[mergeKeys[j]][k])
+          }
+        }
+      }
+
+      continue
+    }
+
+    if(
+      mergeKeys[j] === "count"
+      || mergeKeys[j] === "sell_listed"
+      || mergeKeys[j] === "sell_delisted"
+      || mergeKeys[j] === "sell_sold"
+      || mergeKeys[j] === "buy_listed"
+      || mergeKeys[j] === "buy_delisted"
+      || mergeKeys[j] === "buy_sold"
+      || mergeKeys[j] === "sell_value"
+      || mergeKeys[j] === "buy_value"
+    ){
+      if(typeof toMerge[mergeKeys[j]] === "number"){
+        tmp[accessor][mergeKeys[j]] += toMerge[mergeKeys[j]]
+      }
+    }
+  }
+  return tmp
+}
+
+async function processDays(db, ids){
+  let idChunked = chunkIds (ids, 200)
+
+  let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
+  for(let i=0;i<idChunked.length;i++){
+    let days = []
+    let promises = idChunked[i].map(async (id) => {
+      let tmp = {}
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+
+      for(let j=0;j<itemData.length;j++){
+        let date = functions.dateAgo("days", 0, itemData[j].date, 1)
+        let entryID = date + '_' + id + "_day"
+        tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date, "day", undefined,fields, "day", false)
+      }
+
+      let itemKeys = Object.keys(tmp)
+      for(let j=0;j<itemKeys.length;j++){
+        tmp[itemKeys[j]] = functions.minMaxAverage (tmp[itemKeys[j]], fields)
+        for(let k=0;k<fields.length;k++){
+          delete tmp[itemKeys[j]][fields[k]]
+        }
+        days.push(tmp[itemKeys[j]])
+      }
+    })
+    await Promise.all(promises)
+    let compressedResults = custom.dataToDbArray(days, 25000, 'id')
+    await functions.addToDB (db, compressedDB,  compressedResults)
+  }
 }
