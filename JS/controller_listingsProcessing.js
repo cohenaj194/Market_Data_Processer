@@ -42,7 +42,7 @@ async function controller (days) {
 }
 
 async function processItems (db, ids, breakDate) {
-  let idChunked = chunkIds (ids, 200)
+  let idChunked = functions.chunkArray (ids, 200)
 
   for(let i=0;i<idChunked.length;i++){
     let results = []
@@ -77,22 +77,6 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
   tmp[accessor][category + "_value"] += (sold * currentMarketData[category + "_price"])
 
   return tmp
-}
-
-function chunkIds (ids, perChunk){
-  if(typeof perChunk !== "number"){return}
-  let output = []
-  let tmp = []
-  for(let i=0;i<ids.length;i++){
-    if(tmp.length < perChunk){
-      tmp.push(ids[i])
-    }else{
-      output.push(tmp)
-      tmp = [ids[i]]
-    }
-  }
-  if(tmp.length > 0){output.push(tmp)}
-  return output
 }
 
 function compressItem (marketData) {
@@ -247,7 +231,7 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
 }
 
 async function processDays(db, ids){
-  let idChunked = chunkIds (ids, 200)
+  let idChunked = functions.chunkArray (ids, 200)
 
   let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
   for(let i=0;i<idChunked.length;i++){

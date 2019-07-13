@@ -28,7 +28,24 @@ module.exports = {
   minMaxAverage:minMaxAverage,
   deleteItems:deleteItems,
   existingItemsToIDArray:existingItemsToIDArray,
+  chunkArray:chunkArray,
 
+}
+
+function chunkArray (array, perChunk){
+  if(typeof perChunk !== "number"){return array}
+  let output = []
+  let tmp = []
+  for(let i=0;i<array.length;i++){
+    if(tmp.length < perChunk){
+      tmp.push(array[i])
+    }else{
+      output.push(tmp)
+      tmp = [array[i]]
+    }
+  }
+  if(tmp.length > 0){output.push(tmp)}
+  return output
 }
 
 function existingItemsToIDArray (existingItems){
