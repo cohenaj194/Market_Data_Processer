@@ -1,4 +1,4 @@
 #!/bin/bash
 
 echo "Controller: Listings - Process"
-node controller_listingsProcessing.js
+node ../../JS/controller_listingsProcessing.js
