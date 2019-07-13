@@ -1,4 +1,7 @@
 #!/bin/bash
+parent_path=$( cd "$(dirname "${BASH_SOURCE[0]}")" ; pwd -P )
+cd "$parent_path"
+cd ../../JS
 
 # Offset from the Main Gw2 scripts
 sleep 10m

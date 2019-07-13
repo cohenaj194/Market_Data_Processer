@@ -1,4 +1,7 @@
 #!/bin/bash
+parent_path=$( cd "$(dirname "${BASH_SOURCE[0]}")" ; pwd -P )
+cd "$parent_path"
+cd ../../JS
 
 # Offset from the Main Gw2 scripts
 sleep 10m
@@ -9,4 +12,4 @@ pkill -f "node controller_listingsProcessing.js"
 pkill -f "node controller_general.js"
 
 echo "Controller: Listings - Process - Daily"
-node ../../JS/controller_listingsProcessing.js daily
+node controller_listingsProcessing.js daily
