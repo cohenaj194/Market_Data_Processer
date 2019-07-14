@@ -29,7 +29,19 @@ module.exports = {
   deleteItems:deleteItems,
   existingItemsToIDArray:existingItemsToIDArray,
   chunkArray:chunkArray,
+  getDarthsCDN:getDarthsCDN,
 
+}
+
+function getDarthsCDN (url) {
+  // using Darth's CDN
+  let imgRegex = /https:\/\/render\.guildwars2\.com\/file\/(.*?)\.png/
+  let imgDarth = 'https://darthmaim-cdn.de/gw2treasures/icons/$1.png'
+  if (typeof url !== 'undefined') {
+    return url.replace(imgRegex, imgDarth)
+  } else {
+    return ''
+  }
 }
 
 function chunkArray (array, perChunk){
