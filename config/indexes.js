@@ -26,6 +26,7 @@ module.exports = async function (db) {
   await db.collection('items').createIndex({ 'id': 1 })
   await db.collection('skins').createIndex({ 'id': 1 })
   await db.collection('recipes').createIndex({ 'id': 1 })
+  await db.collection('itemStats').createIndex({ 'id': 1 })
 
 
   await db.collection('listings').createIndex({ 'id': 1 })
