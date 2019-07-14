@@ -232,18 +232,29 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
 
 async function processDays(db, ids){
   let idChunked = functions.chunkArray (ids, 200)
-
   let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
+  let oneDayAgo = functions.dateAgo("hours", 23)
+  let twoDayAgo = functions.dateAgo("hours", 47)
   for(let i=0;i<idChunked.length;i++){
     let days = []
+    let allData = []
     let promises = idChunked[i].map(async (id) => {
       let tmp = {}
+      let lastDay = {}
       let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
 
       for(let j=0;j<itemData.length;j++){
         let date = functions.dateAgo("days", 0, itemData[j].date, 1)
         let entryID = date + '_' + id + "_day"
         tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date, "day", undefined,fields, "day", false)
+
+        if(itemData[j].date >= oneDayAgo){
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "today", date, "hour", undefined,fields, "day")
+        }
+
+        if(itemData[j].date >= twoDayAgo && oneDayAgo > itemData[j].date){
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "yesterday", date, "hour", undefined,fields, "day")
+        }
       }
 
       let itemKeys = Object.keys(tmp)
@@ -254,9 +265,29 @@ async function processDays(db, ids){
         }
         days.push(tmp[itemKeys[j]])
       }
+
+      let dayKeys = Object.keys(lastDay)
+      let keys = ["sell_listed", "sell_delisted", "sell_sold", "buy_listed","buy_delisted","buy_sold", "sell_value", "buy_value" , "buy_price_avg","sell_price_avg","buy_quantity_avg", "sell_quantity_avg"]
+      for(let j=0;j<dayKeys.length;j++){
+        let day = dayKeys[j]
+        if(typeof lastDay[day] === "undefined"){continue}
+        let temp = {
+          id:lastDay[day].itemID,
+          lastUpdated: new Date().toISOString(),
+        }
+
+        lastDay[day] = functions.minMaxAverage (lastDay[day], fields)
+        for(let k=0;k<keys.length;k++){
+          temp[day+"_"+keys[k]] = lastDay[day][keys[k]]
+        }
+        allData.push(temp)
+      }
     })
     await Promise.all(promises)
     let compressedResults = custom.dataToDbArray(days, 25000, 'id')
     await functions.addToDB (db, compressedDB,  compressedResults)
+
+    let compressedAllInfo = custom.dataToDbArray(allData, 25000, 'id')
+    await functions.addToDB (db, "allInfo",  compressedAllInfo)
   }
 }
