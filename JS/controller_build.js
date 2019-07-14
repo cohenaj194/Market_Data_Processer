@@ -85,6 +85,14 @@ async function scriptController (newBuild) {
       queryLength:200,
       id:"id"
     },
+    {
+      successMsg:"Finished Item Stats",
+      url:"https://api.guildwars2.com/v2/itemstats",
+      controller: "controller_itemStats",
+      collection:"itemStats",
+      queryLength:200,
+      id:"id"
+    },
   ]
   for(let i=0;i<data.length;i++){
     let params = [newBuild, data[i].url, data[i].controller, data[i].collection, data[i].queryLength, data[i].id]
