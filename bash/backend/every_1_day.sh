@@ -14,3 +14,4 @@ pkill -f "node controller_misc.js"
 pkill -f "node controller_itemData.js"
 # These are under controller_build
 pkill -f "node controller_general.js"
+pkill -f "/usr/bin/node ./controller_general.js"
