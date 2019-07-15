@@ -10,11 +10,11 @@ module.exports = function (ctx) {
   let defaultFields = '' +
     'count,date,itemID,' +
     'buy_delisted,buy_listed,buy_sold,buy_value,' +
-    'buy_price_avg,buy_price_max,buy_price_min,buy_price_stdev,' +
-    'buy_quantity_avg,buy_quantity_max,buy_quantity_min,buy_quantity_stdev,' +
+    'buy_price,buy_price_avg,buy_price_max,buy_price_min,buy_price_stdev,' +
+    'buy_quantity,buy_quantity_avg,buy_quantity_max,buy_quantity_min,buy_quantity_stdev,' +
     'sell_delisted,sell_listed,sell_sold,sell_value,' +
-    'sell_price_avg,sell_price_max,sell_price_min,sell_price_stdev,' +
-    'sell_quantity_avg,sell_quantity_max,sell_quantity_min,sell_quantity_stdev,' +
+    'sell_price,sell_price_avg,sell_price_max,sell_price_min,sell_price_stdev,' +
+    'sell_quantity,sell_quantity_avg,sell_quantity_max,sell_quantity_min,sell_quantity_stdev,' +
     ''
   server.get('/gw2/v1/history', async (req, res, next) => {
     if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
