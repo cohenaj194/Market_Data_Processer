@@ -9,7 +9,26 @@ let breakDate = functions.dateAgo("hours", 2);
 let uncompressedDB = "listings"
 let compressedDB = "marketDataArchive"
 
-controller(process.argv[2])
+let oneDayAgo = functions.dateAgo("hours", 24)
+let twoDayAgo = functions.dateAgo("hours", 24 * 2)
+let sevenDayAgo = functions.dateAgo("hours", 24 * 7)
+let oneMonthAgo = functions.dateAgo("days", 1)
+let threeMonthAgo = functions.dateAgo("days", 3)
+let twelveMonthAgo = functions.dateAgo("days", 12)
+let thirteenMonthAgo = functions.dateAgo("days", 13)
+
+let keys = [
+  "sell_listed", "sell_delisted", "sell_sold", 
+  "buy_listed","buy_delisted","buy_sold",
+  "sell_value", "buy_value" ,
+  "buy_price_min","sell_price_min","buy_quantity_min", "sell_quantity_min",
+  "buy_price_avg","sell_price_avg","buy_quantity_avg", "sell_quantity_avg",
+  "buy_price_max","sell_price_max","buy_quantity_max", "sell_quantity_max",
+]
+let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
+
+controller("testing")
+//controller(process.argv[2])
 async function controller (days) {
   timer.days = days;
   let [db, client] = await functions.connectToDB ();
@@ -32,6 +51,9 @@ async function controller (days) {
     await functions.deleteItems (db, uncompressedDB, { iso: { $lt: functions.dateAgo("hours", 4) } })
     timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
   }else{
+    await processHours(db, ids)
+    timer.processHours = (Date.now() - startTimer) / 1000;
+
     await processDays(db, ids)
     timer.processDays = (Date.now() - startTimer) / 1000;
   }
@@ -60,7 +82,6 @@ async function processItems (db, ids, breakDate) {
   }
 }
 
-
 function calculateSoldController (tmp, accessor, currentMarketData, lastMarketData, progressionValues, category){
   let totalChanged = currentMarketData[category + "_quantity"] - lastMarketData[category + "_quantity"]
   let cutoffChange = 0
@@ -81,7 +102,7 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
 
 function compressItem (marketData) {
   let tempData = {}
-  let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
+
   for (let i = 0; i < marketData.length; i++) {
     let itemDate = marketData[i].lastUpdated
 
@@ -132,12 +153,12 @@ function compressItem (marketData) {
   }
 
   let tmp = []
-  let keys = Object.keys(tempData)
-  for (let i = 0; i < keys.length; i++) {
-    if(tempData[keys[i]].type === "hour"){
-      tempData[keys[i]] = functions.minMaxAverage (tempData[keys[i]], fields,undefined, false)
+  let tempDataKeys = Object.keys(tempData)
+  for (let i = 0; i < tempDataKeys.length; i++) {
+    if(tempData[tempDataKeys[i]].type === "hour"){
+      tempData[tempDataKeys[i]] = functions.minMaxAverage (tempData[tempDataKeys[i]], fields,undefined, false)
     }
-    tmp.push(tempData[keys[i]])
+    tmp.push(tempData[tempDataKeys[i]])
   }
   return tmp
 }
@@ -196,7 +217,6 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
       || mergeKeys[j] === "sell_quantity"
       || mergeKeys[j] === "sell_price"
     ){
-
       if(typeof toMerge[mergeKeys[j]] === "number"){
         tmp[accessor][mergeKeys[j]].push(toMerge[mergeKeys[j]])
       }
@@ -224,17 +244,31 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
     ){
       if(typeof toMerge[mergeKeys[j]] === "number"){
         tmp[accessor][mergeKeys[j]] += toMerge[mergeKeys[j]]
+        continue
       }
     }
+    if(mergeKeys[j].indexOf("_min") !== -1){
+      let newKey = mergeKeys[j].replace("_min","")
+      tmp[accessor][newKey].push(toMerge[mergeKeys[j]])
+      continue
+    }
+    if(mergeKeys[j].indexOf("_max") !== -1){
+      let newKey = mergeKeys[j].replace("_max","")
+      tmp[accessor][newKey].push(toMerge[mergeKeys[j]])
+      continue
+    }
+    if(mergeKeys[j].indexOf("_avg") !== -1){
+      let newKey = mergeKeys[j].replace("_avg","")
+      tmp[accessor][newKey].push(toMerge[mergeKeys[j]])
+      //continue
+    }
+
   }
   return tmp
 }
 
-async function processDays(db, ids){
+async function processHours(db, ids){
   let idChunked = functions.chunkArray (ids, 200)
-  let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
-  let oneDayAgo = functions.dateAgo("hours", 23)
-  let twoDayAgo = functions.dateAgo("hours", 47)
   for(let i=0;i<idChunked.length;i++){
     let days = []
     let allData = []
@@ -249,11 +283,15 @@ async function processDays(db, ids){
         tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date, "day", undefined,fields, "day", false)
 
         if(itemData[j].date >= oneDayAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "today", date, "hour", undefined,fields, "day")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1d", date, "hour", undefined,fields, "day")
         }
 
-        if(itemData[j].date >= twoDayAgo && oneDayAgo > itemData[j].date){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "yesterday", date, "hour", undefined,fields, "day")
+        if(itemData[j].date >= twoDayAgo){
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "2d", date, "hour", undefined,fields, "day")
+        }
+
+        if(itemData[j].date >= sevenDayAgo){
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "7d", date, "hour", undefined,fields, "day")
         }
       }
 
@@ -267,7 +305,6 @@ async function processDays(db, ids){
       }
 
       let dayKeys = Object.keys(lastDay)
-      let keys = ["sell_listed", "sell_delisted", "sell_sold", "buy_listed","buy_delisted","buy_sold", "sell_value", "buy_value" , "buy_price_avg","sell_price_avg","buy_quantity_avg", "sell_quantity_avg"]
       for(let j=0;j<dayKeys.length;j++){
         let day = dayKeys[j]
         if(typeof lastDay[day] === "undefined"){continue}
@@ -286,6 +323,53 @@ async function processDays(db, ids){
     await Promise.all(promises)
     let compressedResults = custom.dataToDbArray(days, 25000, 'id')
     await functions.addToDB (db, compressedDB,  compressedResults)
+
+    let compressedAllInfo = custom.dataToDbArray(allData, 25000, 'id')
+    await functions.addToDB (db, "allInfo",  compressedAllInfo)
+  }
+}
+
+async function processDays(db, ids){
+  let idChunked = functions.chunkArray (ids, 200)
+  for(let i=0;i<idChunked.length;i++){
+    let allData = []
+    let promises = idChunked[i].map(async (id) => {
+      let lastMonths = {}
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"day", date:{$gt:thirteenMonthAgo} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+
+      for(let j=0;j<itemData.length;j++){
+        let date = functions.dateAgo("days", 0, itemData[j].date, 1)
+
+        if(itemData[j].date >= oneMonthAgo){
+          lastMonths = mergeSmaller(lastMonths,itemData[j] , undefined, "1m", date, "hour", undefined,fields, "none")
+        }
+
+        if(itemData[j].date >= threeMonthAgo){
+          lastMonths = mergeSmaller(lastMonths,itemData[j] , undefined, "3m", date, "hour", undefined,fields, "none")
+        }
+
+        if(itemData[j].date >= twelveMonthAgo){
+          lastMonths = mergeSmaller(lastMonths,itemData[j] , undefined, "12m", date, "hour", undefined,fields, "none")
+        }
+      }
+
+      let monthsKeys = Object.keys(lastMonths)
+      for(let j=0;j<monthsKeys.length;j++){
+        let day = monthsKeys[j]
+        if(typeof lastMonths[day] === "undefined"){continue}
+        let temp = {
+          id:lastMonths[day].itemID,
+          lastUpdated: new Date().toISOString(),
+        }
+
+        lastMonths[day] = functions.minMaxAverage (lastMonths[day], fields)
+        for(let k=0;k<keys.length;k++){
+          temp[day+"_"+keys[k]] = lastMonths[day][keys[k]]
+        }
+        allData.push(temp)
+      }
+    })
+    await Promise.all(promises)
 
     let compressedAllInfo = custom.dataToDbArray(allData, 25000, 'id')
     await functions.addToDB (db, "allInfo",  compressedAllInfo)
