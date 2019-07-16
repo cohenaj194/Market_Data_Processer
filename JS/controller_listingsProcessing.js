@@ -28,8 +28,8 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller("testing")
-//controller(process.argv[2])
+//controller("testing")
+controller(process.argv[2])
 async function controller (days) {
   timer.days = days;
   let [db, client] = await functions.connectToDB ();
