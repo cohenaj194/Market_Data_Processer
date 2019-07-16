@@ -9,13 +9,14 @@ let breakDate = functions.dateAgo("hours", 2);
 let uncompressedDB = "listings"
 let compressedDB = "marketDataArchive"
 
+let averageDaysPerMonth = 30 // yes rounding down from 365/12 = 30.416
 let oneDayAgo = functions.dateAgo("hours", 24)
 let twoDayAgo = functions.dateAgo("hours", 24 * 2)
 let sevenDayAgo = functions.dateAgo("hours", 24 * 7)
-let oneMonthAgo = functions.dateAgo("days", 1)
-let threeMonthAgo = functions.dateAgo("days", 3)
-let twelveMonthAgo = functions.dateAgo("days", 12)
-let thirteenMonthAgo = functions.dateAgo("days", 13)
+let oneMonthAgo = functions.dateAgo("days", 1 * averageDaysPerMonth)
+let threeMonthAgo = functions.dateAgo("days", 3 * averageDaysPerMonth)
+let twelveMonthAgo = functions.dateAgo("days", 12 * averageDaysPerMonth)
+let thirteenMonthAgo = functions.dateAgo("days", 13 * averageDaysPerMonth)
 
 let keys = [
   "sell_listed", "sell_delisted", "sell_sold", 
