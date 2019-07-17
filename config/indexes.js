@@ -24,6 +24,7 @@ module.exports = async function (db) {
   await db.collection('listings').createIndex({ 'id': 1 })
   await db.collection('listings').createIndex({ 'lastUpdated': 1 })
   await db.collection('listings').createIndex({ 'iso': 1 })
+  await db.collection('listings').createIndex({ 'deleteDate': 1 })
   await db.collection('listings').createIndex({ 'itemID': 1 })
   await db.collection('listings').createIndex({ 'itemID': 1, 'iso': 1 })
 

@@ -44,6 +44,13 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   [results, requests, allInfo] = await functions.getDetailsController (idStr, baseURL, controller, requests, existingItems);
   timer.results = (Date.now() - startTimer) / 1000;
 
+  // deleteDate
+  if(controller === "controller_listings"){
+    for(let i=0;i<results.length;i++){
+      results[i].deleteDate = new Date(results[i].iso).getTime()
+    }
+  }
+
   let dbArray = custom.dataToDbArray(results,25000, accessor, { firstAdded: new Date().toISOString() });
   timer.dbArray = (Date.now() - startTimer) / 1000;
 

@@ -46,10 +46,11 @@ async function controller (days) {
     await processItems(db, ids,breakDate)
     timer.processItems = (Date.now() - startTimer) / 1000;
 
+    // change this later to getTime
     await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
     timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
 
-    await functions.deleteItems (db, uncompressedDB, { iso: { $lt: functions.dateAgo("hours", 4) } })
+    await functions.deleteItems (db, uncompressedDB, { iso: { $lt: new Date(functions.dateAgo("hours", 4)).getTime() } })
     timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
   }else{
     await processHours(db, ids)
@@ -131,7 +132,7 @@ function compressItem (marketData) {
       tempData[minuteID].id = minuteID
       tempData[minuteID].date = itemDate
       tempData[minuteID].type = "minute"
-      tempData[minuteID].deleteDate = functions.dateAgo("hours", -6)
+      tempData[minuteID].deleteDate = new Date(functions.dateAgo("hours", -6)).getTime()
     }
 
     tempData[minuteID].count += 1
@@ -150,7 +151,7 @@ function compressItem (marketData) {
 
     let hourDate = functions.dateAgo("hours", -1, itemDate)
     let hourID = hourDate + '_' + marketData[i].itemID + "_hour"
-    tempData =  mergeSmaller(tempData,tempData[minuteID] , undefined, hourID, hourDate, "hour", functions.dateAgo("days", -7),fields, "hour")
+    tempData =  mergeSmaller(tempData,tempData[minuteID] , undefined, hourID, hourDate, "hour", new Date(functions.dateAgo("days", -7)).getTime(),fields, "hour")
   }
 
   let tmp = []
