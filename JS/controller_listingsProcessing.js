@@ -47,10 +47,10 @@ async function controller (days) {
     timer.processItems = (Date.now() - startTimer) / 1000;
 
     // change this later to getTime
-    await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().toISOString() } })
+    await functions.deleteItems (db, compressedDB, { deleteDate: { $lt: new Date().getTime() } })
     timer["deleteItems"+ compressedDB] = (Date.now() - startTimer) / 1000;
 
-    await functions.deleteItems (db, uncompressedDB, { iso: { $lt: new Date(functions.dateAgo("hours", 4)).getTime() } })
+    await functions.deleteItems (db, uncompressedDB, { deleteDate: { $lt: new Date(functions.dateAgo("hours", 4)).getTime() } })
     timer["deleteItems"+ uncompressedDB] = (Date.now() - startTimer) / 1000;
   }else{
     await processHours(db, ids)
