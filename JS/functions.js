@@ -245,6 +245,7 @@ function getIDStrings (ids, length){
 }
 
 async function getDetailsController (idsStr, baseURL, controller, requests, existingItems) {
+  //idsStr = ["19721"]
   let details = []
   let allInfo = []
   let promises = idsStr.map(async (idStr) => {
@@ -401,27 +402,27 @@ function processRawDataForAllData (dataRaw, existingItems) {
       // after is based on last runs prices
 
       // create teh before qty element
-      if (typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === 'undefined') {
-        tmp.sell_cutoff_qty_before[progressionValues[l]] = 0
-      }
+      if (typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === 'undefined') {tmp.sell_cutoff_qty_before[progressionValues[l]] = 0}
 
       // create teh after qty element
-      if (typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === 'undefined') {
-        tmp.sell_cutoff_qty_after[progressionValues[l]] = 0
-      }
+      if (typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === 'undefined') {tmp.sell_cutoff_qty_after[progressionValues[l]] = 0}
 
+      // use progression to get the before values
       if (progression <= progressionValues[l]) {
         // price cutoff for teh next run
         tmp.sell_cutoff_price_before[progressionValues[l]] = dataRaw.sells[k].unit_price
 
         // uses current price to do the current breakdown
         tmp.sell_cutoff_qty_before[progressionValues[l]] += dataRaw.sells[k].quantity
-
-        if (dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]) {
-          // uses previous price to do the current breakdown
-          tmp.sell_cutoff_qty_after[progressionValues[l]] += dataRaw.sells[k].quantity
-        }
       }
+
+      ///*
+      if (dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]) {
+        // uses previous price to do the current breakdown
+        tmp.sell_cutoff_qty_after[progressionValues[l]] += dataRaw.sells[k].quantity
+      }
+
+       //*/
     }
 
     tmp.sell_quantity += dataRaw.sells[k].quantity
@@ -474,14 +475,10 @@ function processRawDataForAllData (dataRaw, existingItems) {
       // after is based on last runs prices
 
       // create teh before qty element
-      if (typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === 'undefined') {
-        tmp.buy_cutoff_qty_before[progressionValues[l]] = 0
-      }
+      if (typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === 'undefined') {tmp.buy_cutoff_qty_before[progressionValues[l]] = 0}
 
       // create teh after qty element
-      if (typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === 'undefined') {
-        tmp.buy_cutoff_qty_after[progressionValues[l]] = 0
-      }
+      if (typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === 'undefined') {tmp.buy_cutoff_qty_after[progressionValues[l]] = 0}
 
       if (progression <= progressionValues[l]) {
         // price cutoff for teh next run
@@ -489,11 +486,11 @@ function processRawDataForAllData (dataRaw, existingItems) {
 
         // uses current price to do the current breakdown
         tmp.buy_cutoff_qty_before[progressionValues[l]] += dataRaw.buys[k].quantity
+      }
 
-        if (dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]) {
-          // uses previous price to do the current breakdown
-          tmp.buy_cutoff_qty_after[progressionValues[l]] += dataRaw.buys[k].quantity
-        }
+      if (dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]) {
+        // uses previous price to do the current breakdown
+        tmp.buy_cutoff_qty_after[progressionValues[l]] += dataRaw.buys[k].quantity
       }
     }
   }
