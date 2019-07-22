@@ -540,6 +540,11 @@ function processMarketData (tmp) {
   marketDataTmp.sell_cutoff_qty_before = tmp.sell_cutoff_qty_before
   marketDataTmp.sell_cutoff_qty_after = tmp.sell_cutoff_qty_after
 
+  marketDataTmp.buy_cutoff_price_before = tmp.buy_cutoff_price_before
+  marketDataTmp.buy_cutoff_price_after = tmp.buy_cutoff_price_after
+  marketDataTmp.sell_cutoff_price_before = tmp.sell_cutoff_price_before
+  marketDataTmp.sell_cutoff_price_after = tmp.sell_cutoff_price_after
+
   return marketDataTmp
 }
 
