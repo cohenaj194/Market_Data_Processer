@@ -88,7 +88,12 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
   let totalChanged = currentMarketData[category + "_quantity"] - lastMarketData[category + "_quantity"]
   let cutoffChange = 0
   for (let j = 0; j < progressionValues.length; j++) {
+    // before
+    if (typeof currentMarketData[category + "_cutoff_qty_before"][progressionValues[j]] === "undefined") { continue }
+    // after
+    if (typeof currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] === "undefined") { continue }
     if (currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] === 0) { continue }
+
     cutoffChange = currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] - lastMarketData[category + "_cutoff_qty_before"][progressionValues[j]]
     break
   }
