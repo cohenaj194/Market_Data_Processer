@@ -19,7 +19,7 @@ let twelveMonthAgo = functions.dateAgo("days", 12 * averageDaysPerMonth)
 let thirteenMonthAgo = functions.dateAgo("days", 13 * averageDaysPerMonth)
 
 let keys = [
-  "sell_listed", "sell_delisted", "sell_sold", 
+  "sell_listed", "sell_delisted", "sell_sold",
   "buy_listed","buy_delisted","buy_sold",
   "sell_value", "buy_value" ,
   "buy_price_min","sell_price_min","buy_quantity_min", "sell_quantity_min",
@@ -87,6 +87,7 @@ async function processItems (db, ids, breakDate) {
 function calculateSoldController (tmp, accessor, currentMarketData, lastMarketData, progressionValues, category){
   let totalChanged = currentMarketData[category + "_quantity"] - lastMarketData[category + "_quantity"]
   let cutoffChange = 0
+  let cutoffValue
   for (let j = 0; j < progressionValues.length; j++) {
     // before
     if (typeof lastMarketData[category + "_cutoff_qty_before"][progressionValues[j]] === "undefined") { continue }
@@ -97,11 +98,21 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
     if(typeof lastMarketData[category + "_cutoff_price_before"] !== "undefined" && typeof currentMarketData[category + "_cutoff_price_after"] !== "undefined"){
       if(lastMarketData[category + "_cutoff_price_before"][progressionValues[j]] !== currentMarketData[category + "_cutoff_price_after"][progressionValues[j]]){continue}
     }
+
+    cutoffValue = progressionValues[j]
     cutoffChange = currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] - lastMarketData[category + "_cutoff_qty_before"][progressionValues[j]]
     break
   }
 
-  let [sold, listed, delisted] = functions.calculateSold(totalChanged, cutoffChange)
+  let sold, listed, delisted
+  if(typeof cutoffValue === "undefined"){
+    sold = 0
+    listed = 0
+    delisted = 0
+  }else{
+    [sold, listed, delisted] = functions.calculateSold(totalChanged, cutoffChange)
+  }
+
   tmp[accessor][category + "_listed"] += listed
   tmp[accessor][category + "_delisted"] += delisted
   tmp[accessor][category + "_sold"] += sold
