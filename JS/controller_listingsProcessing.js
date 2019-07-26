@@ -118,6 +118,10 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
   tmp[accessor][category + "_sold"] += sold
   tmp[accessor][category + "_value"] += (sold * currentMarketData[category + "_price"])
 
+  if(category === "sell"){
+    tmp[accessor][category + "_delisted_value"] += (delisted * currentMarketData[category + "_price"])
+  }
+
   return tmp
 }
 
@@ -139,6 +143,7 @@ function compressItem (marketData) {
 
         sell_listed: 0,
         sell_delisted: 0,
+        sell_delisted_value: 0,
         sell_sold: 0,
         buy_listed: 0,
         buy_delisted: 0,
@@ -198,6 +203,7 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
 
       sell_listed: 0,
       sell_delisted: 0,
+      sell_delisted_value: 0,
       sell_sold: 0,
       buy_listed: 0,
       buy_delisted: 0,
@@ -262,6 +268,7 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
       || mergeKeys[j] === "buy_sold"
       || mergeKeys[j] === "sell_value"
       || mergeKeys[j] === "buy_value"
+      || mergeKeys[j] === "sell_delisted_value"
     ){
       if(typeof toMerge[mergeKeys[j]] === "number"){
         tmp[accessor][mergeKeys[j]] += toMerge[mergeKeys[j]]
