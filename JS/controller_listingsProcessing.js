@@ -25,6 +25,7 @@ let keys = [
   "buy_price_min","sell_price_min","buy_quantity_min", "sell_quantity_min",
   "buy_price_avg","sell_price_avg","buy_quantity_avg", "sell_quantity_avg",
   "buy_price_max","sell_price_max","buy_quantity_max", "sell_quantity_max",
+  "sell_delisted_value",
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
