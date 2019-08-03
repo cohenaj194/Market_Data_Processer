@@ -157,6 +157,10 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
   let sortedQuery = custom.querySorter(req.query, active, endpoint, defaultFields, defaultFind)
+  let limit = 0
+  if(typeof req.query.limit === "number"){
+    limit = req.query.limit
+  }
 
   let result
   switch (modifier) {
@@ -176,7 +180,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     case 'csv': {
-      result = await db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).toArray()
+      result = await db.collection(endpoint).find(sortedQuery.find).limit(limit).sort(defaultSort).toArray()
       let decimal = req.query.decimal || '.'
 
       let convertedArray = []
@@ -193,7 +197,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     default: {
-      result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).toArray()
+      result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).sort(defaultSort).toArray()
       res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
     }
   }
