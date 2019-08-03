@@ -4,7 +4,7 @@ module.exports = async function (db) {
   await db.collection('allInfo').createIndex({ 'lastStatsUpdate': 1 })
   await db.collection('allInfo').createIndex({ 'lastUpdate': 1 })
   await db.collection('allInfo').createIndex({ 'name': 1 })
-  await db.collection('allInfo').createIndex({ 'marketable': 1 })
+  //await db.collection('allInfo').createIndex({ 'marketable': 1 })
   await db.collection('allInfo').createIndex({ 'firstAdded': 1 })
 
   await db.collection('marketTotals').createIndex({ 'dateSort': 1 })
