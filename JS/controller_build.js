@@ -50,7 +50,7 @@ async function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/achievements",
       controller: "controller_achievements",
       collection:"achievements",
-      queryLength:200,
+      queryLength:170,
       id:"id"
     },
     {
@@ -58,7 +58,7 @@ async function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/currencies",
       controller: "controller_currencies",
       collection:"currencies",
-      queryLength:200,
+      queryLength:170,
       id:"id"
     },
     {
@@ -66,7 +66,7 @@ async function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/items",
       controller: "controller_items",
       collection:"items",
-      queryLength:200,
+      queryLength:170,
       id:"id"
     },
     {
@@ -74,7 +74,7 @@ async function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/skins",
       controller: "controller_skins",
       collection:"skins",
-      queryLength:200,
+      queryLength:170,
       id:"id"
     },
     {
@@ -82,7 +82,7 @@ async function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/recipes",
       controller: "controller_recipes",
       collection:"recipes",
-      queryLength:200,
+      queryLength:170,
       id:"id"
     },
     {
@@ -90,7 +90,7 @@ async function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/itemstats",
       controller: "controller_itemStats",
       collection:"itemStats",
-      queryLength:200,
+      queryLength:170,
       id:"id"
     },
   ]
