@@ -158,10 +158,11 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
   let sortedQuery = custom.querySorter(req.query, active, endpoint, defaultFields, defaultFind)
   let limit = 0
-  if(typeof req.query.limit === "number"){
-    limit = req.query.limit
+  if(typeof req.query.limit !== "undefined"){
+    if(!isNaN(req.query.limit -0)){
+      limit = req.query.limit -0
+    }
   }
-
   let result
   switch (modifier) {
     case 'key': {
