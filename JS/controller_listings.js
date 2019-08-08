@@ -9,7 +9,7 @@ function scriptController (newBuild) {
       url:"https://api.guildwars2.com/v2/commerce/listings",
       controller: "controller_listings",
       collection:"listings",
-      queryLength:170,
+      queryLength:150,
       id:"id"
     }
   ]
