@@ -218,7 +218,7 @@ async function getExistingIDs(db, patch, collection, find){
 }
 
 async function getIDs (existing, baseURL, controller, requests) {
-  let result = await custom.getURL(rp, baseURL)
+  let result = await custom.getURL(rp, baseURL, { gzip:true })
   if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
   requests = custom.bumpRequests(controller, requests)
   let ids = JSON.parse(result.body)
@@ -280,7 +280,7 @@ async function getDetailsController (idsStr, baseURL, controller, requests, exis
 }
 
 async function getDetails (idStr, baseURL, controller) {
-  let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr)
+  let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr, { gzip:true })
   if (
     typeof result.body === 'undefined'
     || typeof result.error !== 'undefined'
