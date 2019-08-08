@@ -166,7 +166,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   let result
   switch (modifier) {
     case 'key': {
-      const keysOutput = await db.collection(endpoint).find({}).limit(1000).sort(defaultSort).toArray()
+      const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
       let keys = []
       for (let i = 0; i < keysOutput.length; i++) {
         let itemKeys = Object.keys(keysOutput[i])
@@ -181,7 +181,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     case 'csv': {
-      result = await db.collection(endpoint).find(sortedQuery.find).limit(limit).sort(defaultSort).toArray()
+      result = await db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit).toArray()
       let decimal = req.query.decimal || '.'
 
       let convertedArray = []
@@ -198,7 +198,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     default: {
-      result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).sort(defaultSort).toArray()
+      result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).toArray()
       res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
     }
   }
