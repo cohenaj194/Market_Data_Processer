@@ -8,7 +8,7 @@ module.exports = function (ctx) {
   const server = ctx.server
 
   let defaultFields = '' +
-    'count,date,itemID,' +
+    'count,date,itemID,type,' +
     'buy_delisted,buy_listed,buy_sold,buy_value,' +
     'buy_price,buy_price_avg,buy_price_max,buy_price_min,buy_price_stdev,' +
     'buy_quantity,buy_quantity_avg,buy_quantity_max,buy_quantity_min,buy_quantity_stdev,' +
