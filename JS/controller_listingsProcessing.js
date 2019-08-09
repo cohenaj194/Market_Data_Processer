@@ -6,6 +6,7 @@ const dataJson = require('../config/data')
 
 let timer = {}
 let breakDate = functions.dateAgo("hours", 2);
+let breakDate2 = new Date(breakDate).getTime()
 let uncompressedDB = "listings"
 let compressedDB = "marketDataArchive"
 
@@ -13,10 +14,12 @@ let averageDaysPerMonth = 30 // yes rounding down from 365/12 = 30.416
 let oneDayAgo = functions.dateAgo("hours", 24)
 let twoDayAgo = functions.dateAgo("hours", 24 * 2)
 let sevenDayAgo = functions.dateAgo("hours", 24 * 7)
-let oneMonthAgo = functions.dateAgo("days", 1 * averageDaysPerMonth)
+let oneMonthAgo = functions.dateAgo("days", averageDaysPerMonth)
 let threeMonthAgo = functions.dateAgo("days", 3 * averageDaysPerMonth)
 let twelveMonthAgo = functions.dateAgo("days", 12 * averageDaysPerMonth)
 let thirteenMonthAgo = functions.dateAgo("days", 13 * averageDaysPerMonth)
+
+let thirteenMonthAgo2 = new Date(thirteenMonthAgo).getTime()
 
 let keys = [
   "sell_listed", "sell_delisted", "sell_sold",
@@ -44,7 +47,7 @@ async function controller (days) {
 
   //ids = [19721]
   if(typeof days === "undefined"){
-    await processItems(db, ids,breakDate)
+    await processItems(db, ids)
     timer.processItems = (Date.now() - startTimer) / 1000;
 
     // change this later to getTime
@@ -66,13 +69,13 @@ async function controller (days) {
   client.close()
 }
 
-async function processItems (db, ids, breakDate) {
+async function processItems (db, ids) {
   let idChunked = functions.chunkArray (ids, 200)
 
   for(let i=0;i<idChunked.length;i++){
     let results = []
     let promises = idChunked[i].map(async (id) => {
-      let itemData = await db.collection(uncompressedDB).find({ itemID: id, iso:{$gt:breakDate} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+      let itemData = await db.collection(uncompressedDB).find({ itemID: id, deleteDate:{$gt:breakDate2 }}).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
       let compressed = compressItem(itemData)
       for(let j=0;j<compressed.length;j++){
         results.push(compressed[j])
@@ -330,6 +333,7 @@ async function processHours(db, ids){
         for(let k=0;k<fields.length;k++){
           delete tmp[itemKeys[j]][fields[k]]
         }
+        tmp.date2 = new Date(tmp.date).getTime()
         days.push(tmp[itemKeys[j]])
       }
 
@@ -364,7 +368,7 @@ async function processDays(db, ids){
     let allData = []
     let promises = idChunked[i].map(async (id) => {
       let lastMonths = {}
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"day", date:{$gt:thirteenMonthAgo} }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"day", date2:{$gt:thirteenMonthAgo2 } }).sort({ iso: 1 }).toArray().catch((err) => { console.log('error', err) })
 
       for(let j=0;j<itemData.length;j++){
         let date = functions.dateAgo("days", 0, itemData[j].date, 1)
