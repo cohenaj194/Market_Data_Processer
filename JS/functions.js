@@ -294,7 +294,7 @@ async function getDetails (idStr, baseURL, controller) {
 }
 
 async function connectToDB () {
-  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
+  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch((err) => { console.log('error', err); process.exit(1) })
   return [client.db(config.db.database), client]
 }
 

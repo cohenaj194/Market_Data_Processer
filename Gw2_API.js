@@ -11,7 +11,7 @@ server.use(restify.plugins.queryParser({ mapParams: true }))
 server.use(restify.plugins.fullResponse())
 
 server.listen(config.port, async () => {
-  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
+  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch((err) => { console.log('error', err); process.exit(1) })
   let db = client.db(config.db.database)
 
   // create indexes
