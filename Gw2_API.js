@@ -1,7 +1,6 @@
 let config = require('./config/config')
 let restify = require('restify')
 let mongodb = require('mongodb').MongoClient
-//let corsMiddleware = require('restify-cors-middleware')
 let ga = config.ga
 
 // setup server
@@ -10,11 +9,6 @@ server.use(restify.plugins.bodyParser({ mapParams: true }))
 server.use(restify.plugins.acceptParser(server.acceptable))
 server.use(restify.plugins.queryParser({ mapParams: true }))
 server.use(restify.plugins.fullResponse())
-
-// cors
-//let cors = corsMiddleware({ origins: ['*'], allowHeaders: [] })
-//server.pre(cors.preflight)
-//server.use(cors.actual)
 
 server.listen(config.port, async () => {
   let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true }).catch((err) => { console.log('error', err); process.exit(1) })
