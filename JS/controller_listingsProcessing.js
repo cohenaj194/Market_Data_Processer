@@ -220,7 +220,7 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
     tmp[accessor].id = accessor
     tmp[accessor].date = date
     tmp[accessor].type = type
-    if(typeof deleteDate === "string"){
+    if(typeof deleteDate === "number"){
       tmp[accessor].deleteDate = deleteDate
     }
 
