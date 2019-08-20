@@ -20,6 +20,10 @@ if (dbUser === '' || dbPass === '') {
   dbURL = 'mongodb://' + dbLocation + ':' + dbPort
 }
 
+if(dbLocation.indexOf(".") !== -1){
+  dbURL = 'mongodb+srv://' + dbUser + ':' + dbPass + '@' + dbLocation+ '/admin?ssl=false&w=majority'
+}
+
 module.exports = {
   name: name,
   version: version,
