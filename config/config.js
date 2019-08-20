@@ -20,8 +20,9 @@ if (dbUser === '' || dbPass === '') {
   dbURL = 'mongodb://' + dbLocation + ':' + dbPort
 }
 
-if(dbLocation.indexOf(".") !== -1){
-  dbURL = 'mongodb+srv://' + dbUser + ':' + dbPass + '@' + dbLocation+ '/admin?ssl=false&w=majority'
+let split = dbLocation.split('.')
+if (typeof split[split.length - 1] === 'string') {
+  dbURL = 'mongodb+srv://' + dbUser + ':' + dbPass + '@' + dbLocation + '/admin?ssl=false&w=majority'
 }
 
 module.exports = {
