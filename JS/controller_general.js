@@ -14,7 +14,7 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   let startTimer = Date.now()
   let timer = {}
   let requests = { requests: { count: 0, times: {} } }
-  let ids, results
+  let ids, results, allInfo
 
   timer.patch = patch
   timer.controller = controller
