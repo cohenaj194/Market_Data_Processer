@@ -2,11 +2,11 @@ let custom = require('silveress_custom')
 let data = require('../config/data.json')
 let ua = require('universal-analytics')
 let uuid = require('uuid-by-string')
-let json2csv = require('json2csv')
 let rp = require('request-promise-native')
 let mongodb = require('mongodb').MongoClient
 let config = require('../config/config')
 let childProcess = require('child_process')
+let csv = require('fast-csv');
 
 module.exports = {
   defaultPath: defaultPath,
@@ -181,20 +181,24 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     case 'csv': {
-      result = await db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit).toArray()
-      let decimal = req.query.decimal || '.'
-
-      let convertedArray = []
-      for (let i = 0; i < result.length; i++) {
-        let jsonString = JSON.stringify(result[i])
-        jsonString.replace(/./g, decimal)
-        convertedArray.push(JSON.parse(jsonString))
-      }
-
       let fields = sortedQuery.fields.split(',')
       if (typeof defaultHeaders !== 'undefined') { fields = defaultHeaders }
-      result = json2csv({ data: convertedArray, fields: fields })
-      res.send(200, result, { 'Content-Type': 'text/csv; charset=utf-8' })
+
+      const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
+      const filename = "datawars2"+ path.replace(/\//gi, '_')
+
+      // Set approrpiate download headers
+      res.setHeader('Content-disposition', `attachment; filename=${filename}`);
+      res.writeHead(200, { 'Content-Type': 'text/csv' });
+
+      // Flush the headers before we start pushing the CSV content
+      res.flushHeaders();
+
+      // Pipe/stream the query result to the response via the CSV transformer stream
+      cursor.stream()
+      .pipe(csv.format({headers: fields}))
+      .pipe(res)
+
       break
     }
     default: {
