@@ -22,7 +22,7 @@ if (dbUser === '' || dbPass === '') {
 
 let split = dbLocation.split('.')
 if (!isNaN([split.length - 1]-0)) {
-  dbURL = 'mongodb+srv://' + dbUser + ':' + dbPass + '@' + dbLocation + '/admin?ssl=false&w=majority'
+  dbURL = 'mongodb+srv://' + dbUser + ':' + dbPass + '@' + dbLocation + '/admin?ssl=false'
 }
 
 module.exports = {
