@@ -72,7 +72,7 @@ function existingItemsToIDArray (existingItems){
 }
 
 async function deleteItems (db, collection, deletionQuery) {
-  await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err) })
+  await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err); return null })
 }
 
 function minMaxAverage (allData, fields, naming, deleteFields) {
@@ -285,6 +285,7 @@ async function getDetailsController (idsStr, baseURL, controller, requests, exis
 
 async function getDetails (idStr, baseURL, controller) {
   let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr, { gzip:true })
+  if(idStr.indexOf("91754") !== -1){console.log(result)}
   if (
     typeof result.body === 'undefined'
     || typeof result.error !== 'undefined'
