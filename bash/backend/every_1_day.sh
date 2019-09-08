@@ -3,6 +3,8 @@ parent_path=$( cd "$(dirname "${BASH_SOURCE[0]}")" ; pwd -P )
 cd "$parent_path"
 cd ../../JS
 
+echo "Controller: Recipes, mystic forge"
+node controller_recipes.js
 # Offset from the Main Gw2 scripts
 sleep 10m
 
@@ -12,6 +14,7 @@ pkill -f "node controller_listingsProcessing.js"
 pkill -f "node controller_build.js"
 pkill -f "node controller_misc.js"
 pkill -f "node controller_itemData.js"
+pkill -f "node controller_recipes.js"
 # These are under controller_build
 pkill -f "node controller_general.js"
 pkill -f "/usr/bin/node ./controller_general.js"
