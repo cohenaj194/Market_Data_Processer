@@ -17,17 +17,17 @@ module.exports = function (ctx) {
   let active = { beautify: true, fields: false, project: true, filter: true, itemID: true, start: true, end: true }
 
   server.get('/gw2/v1/history', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {itemID:0})
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {itemID:0}, { date: 1 })
     next()
   })
 
   server.get('/gw2/v2/history/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {itemID:0})
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {itemID:0}, { date: 1 })
     next()
   })
 
   server.get('/gw2/v2/history/csv', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {itemID:0})
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {itemID:0}, { date: 1 })
     next()
   })
 }
