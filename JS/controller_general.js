@@ -14,7 +14,8 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   let startTimer = Date.now()
   let timer = {}
   let requests = { requests: { count: 0, times: {} } }
-  let ids, results, allInfo
+  //let ids, results, allInfo
+  let allInfo, results, ids
 
   timer.patch = patch
   timer.controller = controller
@@ -44,6 +45,7 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   [results, requests, allInfo] = await functions.getDetailsController (idStr, baseURL, controller, requests, existingItems);
   timer.results = (Date.now() - startTimer) / 1000;
 
+  results = []
   // deleteDate
   if(controller === "controller_listings"){
     for(let i=0;i<results.length;i++){
