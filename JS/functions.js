@@ -153,7 +153,7 @@ function dateAgo(type, quantity, customStart, seconds){
   return date.toISOString()
 }
 
-async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders) {
+async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders, transform) {
   if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
   let sortedQuery = custom.querySorter(req.query, active, endpoint, defaultFields, defaultFind)
@@ -181,8 +181,6 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     case 'csv': {
-      let fields = sortedQuery.fields.split(',')
-      if (typeof defaultHeaders !== 'undefined') { fields = defaultHeaders }
 
       const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
       const filename = "datawars2"+ path.replace(/\//gi, '_')
@@ -195,8 +193,12 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       res.flushHeaders();
 
       // Pipe/stream the query result to the response via the CSV transformer stream
+      let options = {}
+      if (typeof defaultHeaders !== 'undefined') { options.headers = defaultHeaders }
+      if (typeof transform !== 'undefined') { options.transform = transform }
+
       cursor.stream()
-      .pipe(csv.format({headers: fields}))
+      .pipe(csv.format(options))
       .pipe(res)
 
       break
