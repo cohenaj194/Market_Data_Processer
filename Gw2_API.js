@@ -15,7 +15,7 @@ server.listen(config.port, async () => {
   let db = client.db(config.db.database)
 
   // create indexes
-  //await require('./config/indexes.js')(db)
+  await require('./config/indexes.js')(db)
 
   // add routes
   require('./config/routeController.js')({ db, server, ga })

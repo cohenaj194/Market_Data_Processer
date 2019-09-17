@@ -22,7 +22,7 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   let [db, client] = await functions.connectToDB ();
   timer.connection = (Date.now() - startTimer) / 1000;
 
-  let existing = await functions.getExistingIDs(db, patch, collection,{marketable:true});
+  let existing = await functions.getExistingIDs(db, patch, collection);
   timer.existing = (Date.now() - startTimer) / 1000;
 
   [ids, requests] = await functions.getIDs (existing, baseURL, controller, requests);

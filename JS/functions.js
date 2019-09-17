@@ -285,7 +285,7 @@ async function getDetailsController (idsStr, baseURL, controller, requests, exis
 
 async function getDetails (idStr, baseURL, controller) {
   let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr, { gzip:true })
-  if(idStr.indexOf("91754") !== -1){console.log(result)}
+
   if (
     typeof result.body === 'undefined'
     || typeof result.error !== 'undefined'
