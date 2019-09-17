@@ -45,7 +45,6 @@ async function mainFunction(baseURL, controller, collection, perQuery, patch, ac
   [results, requests, allInfo] = await functions.getDetailsController (idStr, baseURL, controller, requests, existingItems);
   timer.results = (Date.now() - startTimer) / 1000;
 
-  results = []
   // deleteDate
   if(controller === "controller_listings"){
     for(let i=0;i<results.length;i++){
