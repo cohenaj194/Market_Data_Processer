@@ -195,6 +195,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       // Pipe/stream the query result to the response via the CSV transformer stream
       let options = {}
       if (typeof defaultHeaders !== 'undefined') { options.headers = defaultHeaders }
+      if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options.headers = defaultFields.split(",") }
       if (typeof transform !== 'undefined') { options.transform = transform }
 
       cursor.stream()
