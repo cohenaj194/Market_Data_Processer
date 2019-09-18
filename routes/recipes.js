@@ -34,27 +34,26 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v2/recipes/csv', async (req, res, next) => {
     let collection = 'recipes'
-    let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdated'
-
+    let defaultFields = undefined
     let defaultHeaders = true
+
     const transform = (row) => {
       let result = {
         id: row.id,
-        lastUpdated: row.lastUpdated,
-        output_item_id: row.output_item_id,
-        output_item_count: row.output_item_count,
-        disciplines: row.disciplines.join(","),
-        time_to_craft_ms: row.time_to_craft_ms,
-        type: row.type,
-        min_rating: row.min_rating
+        createdBy: row.disciplines.join(","),
+        output: row.output_item_id,
+        outputQuantity: row.output_item_count,
       }
       for(let i=0;i<5;i++){
-        result[i+1 + "_itemID"] = ""
-        result[i+1 + "_count"] = ""
+        result["item_"+ (i+1) + "_id"] = ""
+        result["item_"+ (i+1)  + "_quantity"] = ""
 
         if(typeof row.ingredients[i] !== "undefined"){
-          result[i+1 + "_itemID"] = row.ingredients[i].item_id
-          result[i+1 + "_count"] = row.ingredients[i].count
+          result["item_"+  (i+1)  + "_id"] = row.ingredients[i].item_id
+          result["item_"+  (i+1)  + "_quantity"] = row.ingredients[i].count
+        }
+        if(i === 3){
+          result.lastUpdated = row.lastUpdated
         }
       }
       return result
