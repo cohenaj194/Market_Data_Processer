@@ -196,6 +196,9 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       let options = {}
       if (typeof defaultHeaders !== 'undefined') { options.headers = defaultHeaders }
       if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options.headers = defaultFields.split(",") }
+      let fields = sortedQuery.fields.split(',')
+      if(fields.length >0 ){options.headers = fields}
+
       if (typeof transform !== 'undefined') { options.transform = transform }
 
       cursor.stream()
