@@ -48,10 +48,8 @@ async function controller (flag) {
   let ids = functions.existingItemsToIDArray(existingItems)
   timer.ids = (Date.now() - startTimer) / 1000;
 
-  //ids = [19721]
+  //ids = [19721,24]
   // converts listigns into min
-  //flag = "day"
-
   // converts min into hours
   if(flag === "hour"){
     await processMinToHours(db, ids)
@@ -367,6 +365,7 @@ async function processMinToHours(db, ids){
 
 async function processHoursToDays(db, ids){
   let idChunked = functions.chunkArray (ids, 500)
+  let totals = {}
   for(let i=0;i<idChunked.length;i++){
     console.log("processHoursToDays", i,idChunked.length)
     let days = []
@@ -422,5 +421,48 @@ async function processHoursToDays(db, ids){
 
     let compressedAllInfo = custom.dataToDbArray(allData, 25000, 'id')
     await functions.addToDB (db, "allInfo",  compressedAllInfo)
+
+    totals = processTotals(totals, days)
   }
+  let totalsArray = []
+  let itemKeys = Object.keys(totals)
+  for(let i=0;i<itemKeys.length;i++){
+    totalsArray.push(totals[itemKeys[i]])
+  }
+  await functions.addToDB (db, "marketTotals",  custom.dataToDbArray(totalsArray, 25000, 'date'))
+  console.table(totalsArray)
+}
+
+function processTotals(totals, days){
+  for(let i=0;i<days.length;i++){
+    if(days[i].type !== "day"){continue}
+    let date = days[i].date
+    if(typeof totals[date] === "undefined"){
+      totals[date] = {
+        date: date,
+        count : 0,
+        sell_sold: 0,
+        buy_sold: 0,
+        sell_value: 0,
+        buy_value: 0,
+        sell_listed: 0,
+        buy_listed: 0,
+        sell_delisted: 0,
+        buy_delisted: 0,
+        sell_delisted_value: 0,
+      }
+    }
+
+    totals[date].count += 1
+    totals[date].sell_sold += days[i].sell_sold
+    totals[date].buy_sold += days[i].buy_sold
+    totals[date].sell_value += days[i].sell_value
+    totals[date].buy_value += days[i].buy_value
+    totals[date].sell_listed += days[i].sell_listed
+    totals[date].buy_listed += days[i].buy_listed
+    totals[date].sell_delisted += days[i].sell_delisted
+    totals[date].buy_delisted += days[i].buy_delisted
+    totals[date].sell_delisted_value += days[i].sell_delisted_value
+  }
+  return totals
 }
