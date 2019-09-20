@@ -72,9 +72,10 @@ async function controller (flag) {
 
 
 async function deleteArchivedData(db, collection, find, id){
-  let tmp = {}
+  let tmp = {_id:0}
   tmp[id] = 1
-  let items = await db.collection(collection).find(find).project(tmp).toArray()
+  // 1 million as js does not like to have more objects than this, OOM
+  let items = await db.collection(collection).find(find).limit(1000000).project(tmp).toArray()
   let deleteChunks = dataToDbDeleteArray (items, 500, "id")
   for (let i = 0; i < deleteChunks.arrays + 1; i++) {
     console.log("deleting",i, deleteChunks.arrays + 1)
