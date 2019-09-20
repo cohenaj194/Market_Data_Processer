@@ -7,8 +7,8 @@ module.exports = async function (db) {
   //await db.collection('allInfo').createIndex({ 'marketable': 1 })
   await db.collection('allInfo').createIndex({ 'firstAdded': 1 })
 
-  await db.collection('marketTotals').createIndex({ 'dateSort': 1 })
   await db.collection('marketTotals').createIndex({ 'date': 1 })
+  await db.collection('marketTotals').createIndex({ 'id': 1 })
 
   await db.collection('monitoring').createIndex({ 'time': 1, 'type': 1 })
 
@@ -29,12 +29,11 @@ module.exports = async function (db) {
   await db.collection('listings').createIndex({ 'itemID': 1, 'iso': 1 })
   await db.collection('listings').createIndex({ 'itemID': 1, 'deleteDate': 1 })
 
-  // change later to marketDataArchive
   await db.collection('marketDataArchive').createIndex({ 'itemID': 1 })
   await db.collection('marketDataArchive').createIndex({ 'id': 1 })
   await db.collection('marketDataArchive').createIndex({ 'deleteDate': 1 })
   await db.collection('marketDataArchive').createIndex({ 'deleteDate': 1 , "type": 1})
-  await db.collection('marketDataArchive').createIndex({ 'itemID': 1, "type":1 , "date2":1})
+  await db.collection('marketDataArchive').createIndex({ 'itemID': 1, "type":1 })
   await db.collection('marketDataArchive').createIndex({ 'type': 1 })
   await db.collection('marketDataArchive').createIndex({ 'date': 1 })
 }
