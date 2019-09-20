@@ -20,10 +20,7 @@
     "test_standard": "standard",
     "update": "git stash && git checkout master && git pull origin master && yarn && pm2 restart Gw2_API",
     "update_backend": "git stash && git checkout master && git pull origin master && yarn",
-    "push": "git checkout master && yarn test && git push origin master --tags",
-    "testing_min": "node ./JS/controller_listingsProcessing.js min",
-    "testing_hour": "node ./JS/controller_listingsProcessing.js hour",
-    "testing_day": "node ./JS/controller_listingsProcessing.js day"
+    "push": "git checkout master && yarn test && git push origin master --tags"
   },
   "devDependencies": {
     "jest": "^24.8.0",
