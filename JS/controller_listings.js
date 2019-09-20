@@ -34,7 +34,7 @@ async function mainFunction(baseURL, controller, collection, perQuery){
   compressed = compressItem(results)
   timer.compressed = (Date.now() - startTimer) / 1000;
 
-  compressedResults = custom.dataToDbArray(compressed, 25000, 'id')
+  compressedResults = dataToDbArray(compressed, 25000, 'id', "insertOne")
   await functions.addToDB (db, collection,  compressedResults)
   timer.dbArray = (Date.now() - startTimer) / 1000;
 
@@ -60,6 +60,33 @@ function compressItem (marketData) {
     marketData[i].type = "minute"
     marketData[i].date = currentTime
     tmp.push(marketData[i])
+  }
+  return tmp
+}
+
+function dataToDbArray (data, limit, accessor, setOnInsert, action) {
+  let tmp = { arrays: 0, 0: [] }
+  if (typeof limit === 'undefined') { limit = 25000 }
+  if (typeof accessor === 'undefined') { accessor = 'id' }
+  if (typeof action === 'undefined') { action = 'updateOne' }
+  for (let j = 0; j < data.length; j++) {
+    let temp = {}
+    temp[action] = {
+      update: { $set: data[j] },
+      upsert: true
+    }
+
+    temp[action].filter = {}
+    temp[action].filter[accessor] = data[j][accessor]
+    if (typeof setOnInsert !== 'undefined' && typeof setOnInsert === 'object') {
+      temp[action].update.$setOnInsert = setOnInsert
+    }
+    if (tmp[tmp.arrays].length < limit) {
+      tmp[tmp.arrays].push(temp)
+    } else {
+      tmp.arrays += 1
+      tmp[tmp.arrays] = [temp]
+    }
   }
   return tmp
 }
