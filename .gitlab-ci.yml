@@ -15,12 +15,11 @@ before_script:
   - eval $(ssh-agent -s)
   # Inject the remote's private key
   - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
-  - echo "$SSH_PRIVATE_KEY2" | tr -d '\r' | ssh-add - > /dev/null
   - mkdir -p ~/.ssh
   - chmod 700 ~/.ssh
   # Append keyscan output into known hosts
-  - ssh-keyscan $SERVER_IP >> ~/.ssh/known_hosts
-  - ssh-keyscan $SERVER_IP2 >> ~/.ssh/known_hosts
+  - ssh-keyscan $SERVER_IP_FRONTEND >> ~/.ssh/known_hosts
+  - ssh-keyscan $SERVER_IP_BACKEND >> ~/.ssh/known_hosts
   - chmod 644 ~/.ssh/known_hosts
 
 install_dependencies:
@@ -38,13 +37,13 @@ testing:
 frontend:
   stage: deploy
   script:
-    - ssh $SERVER_USER@$SERVER_IP "cd ${FOLDER_PATH} && yarn ${UPDATE_CMD}"
+    - ssh $SERVER_USER@$SERVER_IP_FRONTEND "cd ${FOLDER_PATH_FRONTEND} && yarn ${UPDATE_CMD_FRONTEND}"
   only:
     - master
 
 backend:
   stage: deploy
   script:
-    - ssh $SERVER_USER2@$SERVER_IP2 "cd ${FOLDER_PATH} && yarn ${UPDATE_CMD2}"
+    - ssh $SERVER_USER@$SERVER_IP_BACKEND "cd ${FOLDER_PATH_BACKEND} && yarn ${UPDATE_CMD_BACKEND}"
   only:
     - master
