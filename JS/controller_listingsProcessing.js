@@ -1,27 +1,14 @@
 let startTimer = Date.now()
-
 let functions = require('../JS/functions')
 const custom = require('silveress_custom')
 const dataJson = require('../config/data')
 
 let timer = {}
 let startTime = new Date().getTime()
-let breakDate = functions.dateAgo("hours", 2);
-let breakDate2 = new Date(breakDate).getTime()
-let uncompressedDB = "listings"
-// TODO: Modify to put it into marketDataArchive
-let compressedDB = "marketDataArchive_test"
-
-let averageDaysPerMonth = 30 // yes rounding down from 365/12 = 30.416
 let oneDayAgo = functions.dateAgo("hours", 24)
 let twoDayAgo = functions.dateAgo("hours", 24 * 2)
-let sevenDayAgo = functions.dateAgo("hours", 24 * 7)
-let oneMonthAgo = functions.dateAgo("days", averageDaysPerMonth)
-let threeMonthAgo = functions.dateAgo("days", 3 * averageDaysPerMonth)
-let twelveMonthAgo = functions.dateAgo("days", 12 * averageDaysPerMonth)
-let fourMonthAgo = functions.dateAgo("days", 4 * averageDaysPerMonth)
 
-let fourMonthAgo2 = new Date(fourMonthAgo).getTime()
+let compressedDB = "marketDataArchive"
 
 let keys = [
   "sell_listed", "sell_delisted", "sell_sold",
@@ -34,11 +21,8 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-//controller("testing")
-controller(process.argv[2])
-async function controller (flag) {
-  //flag = "testing"
-  timer.flag = flag;
+controller()
+async function controller () {
   let [db, client] = await functions.connectToDB ();
   timer.connection = (Date.now() - startTimer) / 1000;
 
@@ -49,21 +33,16 @@ async function controller (flag) {
   timer.ids = (Date.now() - startTimer) / 1000;
 
   //ids = [19721,24]
-  // converts listigns into min
-  // converts min into hours
-  if(flag === "hour"){
-    await processMinToHours(db, ids)
-    timer.processMinToHours = (Date.now() - startTimer) / 1000;
-    timer["processMinToHours" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"minute" }, "id")
-    timer["processMinToHours" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
-  }
 
-  if(flag === "day"){
-    await processHoursToDays(db, ids)
-    timer.processHoursToDays = (Date.now() - startTimer) / 1000;
-    timer["processHoursToDays" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"hour" }, "id")
-    timer["processHoursToDays" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
-  }
+  await processMinToHours(db, ids)
+  timer.processMinToHours = (Date.now() - startTimer) / 1000;
+  timer["processMinToHours" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"minute" }, "id")
+  timer["processMinToHours" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
+
+  await processHoursToDays(db, ids)
+  timer.processHoursToDays = (Date.now() - startTimer) / 1000;
+  timer["processHoursToDays" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"hour" }, "id")
+  timer["processHoursToDays" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
 
   timer.finish = (Date.now() - startTimer) / 1000
   await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
@@ -359,8 +338,8 @@ async function processMinToHours(db, ids){
       
     })
     await Promise.all(promises)
-    let compressedResults = custom.dataToDbArray(hours, 25000, 'id')
-    await functions.addToDB (db, compressedDB,  compressedResults)
+
+    await functions.addToDB (db, compressedDB,  custom.dataToDbArray(hours, 25000, 'id'))
   }
 }
 
@@ -417,11 +396,9 @@ async function processHoursToDays(db, ids){
       }
     })
     await Promise.all(promises)
-    let compressedResults = custom.dataToDbArray(days, 25000, 'id')
-    await functions.addToDB (db, compressedDB,  compressedResults)
 
-    let compressedAllInfo = custom.dataToDbArray(allData, 25000, 'id')
-    await functions.addToDB (db, "allInfo",  compressedAllInfo)
+    await functions.addToDB (db, compressedDB,  custom.dataToDbArray(days, 25000, 'id'))
+    await functions.addToDB (db, "allInfo",  custom.dataToDbArray(allData, 25000, 'id'))
 
     totals = processTotals(totals, days)
   }
@@ -431,7 +408,6 @@ async function processHoursToDays(db, ids){
     totalsArray.push(totals[itemKeys[i]])
   }
   await functions.addToDB (db, "marketTotals",  custom.dataToDbArray(totalsArray, 25000, 'date'))
-  console.table(totalsArray)
 }
 
 function processTotals(totals, days){
