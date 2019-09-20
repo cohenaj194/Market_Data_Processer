@@ -10,3 +10,6 @@ node controller_misc.js
 
 echo "Controller: ItemData"
 node controller_itemData.js
+
+echo "Controller: Listings - Process"
+node controller_listingsProcessing.js
