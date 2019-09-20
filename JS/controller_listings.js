@@ -4,8 +4,7 @@ let custom = require('silveress_custom')
 mainFunction(
   "https://api.guildwars2.com/v2/commerce/listings",
   "controller_listings",
-  // TODO: Modify to put it into marketDataArchive
-  "marketDataArchive_test",
+  "marketDataArchive",
   150,
 )
 
@@ -57,11 +56,10 @@ function compressItem (marketData) {
   let tmp = []
   let currentTime = new Date().toISOString()
   for (let i = 0; i < marketData.length; i++) {
-    console.log(new Date(functions.dateAgo("hours", -3)).getTime())
     marketData[i].deleteDate = new Date(functions.dateAgo("hours", -3)).getTime()
     marketData[i].type = "minute"
     marketData[i].date = currentTime
-    //tmp.push(marketData[i])
+    tmp.push(marketData[i])
   }
   return tmp
 }
