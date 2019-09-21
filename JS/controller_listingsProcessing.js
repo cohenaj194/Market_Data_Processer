@@ -8,7 +8,8 @@ let startTime = new Date().getTime()
 let oneDayAgo = functions.dateAgo("hours", 24)
 let twoDayAgo = functions.dateAgo("hours", 24 * 2)
 
-let compressedDB = "marketDataArchive"
+let compressedDB = "marketDataArchiveTemp"
+let finalDB = "marketDataArchive"
 
 let keys = [
   "sell_listed", "sell_delisted", "sell_sold",
@@ -397,7 +398,7 @@ async function processHoursToDays(db, ids){
     })
     await Promise.all(promises)
 
-    await functions.addToDB (db, compressedDB,  custom.dataToDbArray(days, 25000, 'id'))
+    await functions.addToDB (db, finalDB,  custom.dataToDbArray(days, 25000, 'id'))
     await functions.addToDB (db, "allInfo",  custom.dataToDbArray(allData, 25000, 'id'))
 
     totals = processTotals(totals, days)

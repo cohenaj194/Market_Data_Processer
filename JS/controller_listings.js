@@ -4,7 +4,7 @@ let custom = require('silveress_custom')
 mainFunction(
   "https://api.guildwars2.com/v2/commerce/listings",
   "controller_listings",
-  "marketDataArchive",
+  "marketDataArchiveTemp",
   150,
 )
 
