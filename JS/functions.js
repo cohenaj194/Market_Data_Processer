@@ -7,6 +7,7 @@ let mongodb = require('mongodb').MongoClient
 let config = require('../config/config')
 let childProcess = require('child_process')
 let csv = require('fast-csv');
+const JsonStreamStringify = require('json-stream-stringify');
 
 module.exports = {
   defaultPath: defaultPath,
@@ -205,6 +206,16 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       .pipe(csv.format(options))
       .pipe(res)
 
+      break
+    }
+    case "history":{
+      const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
+      // Set approrpiate download headers
+      res.setHeader('Content-disposition', 'application/json; charset=utf-8');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.flushHeaders();
+
+      new JsonStreamStringify(cursor).pipe(res);
       break
     }
     default: {
