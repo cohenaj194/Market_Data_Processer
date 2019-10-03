@@ -5,7 +5,7 @@ mainFunction(
   "https://api.guildwars2.com/v2/commerce/listings",
   "controller_listings",
   "marketDataArchiveTemp",
-  150,
+  175,
 )
 
 let startTimer = Date.now()

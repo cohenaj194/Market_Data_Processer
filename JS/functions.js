@@ -270,32 +270,39 @@ function getIDStrings (ids, length){
   return idsStr
 }
 
-async function getDetailsController (idsStr, baseURL, controller, requests, existingItems) {
+async function getDetailsController (idsStrs, baseURL, controller, requests, existingItems) {
   //idsStr = ["19721"]
   let details = []
   let allInfo = []
-  let promises = idsStr.map(async (idStr) => {
-    await getDetails(idStr, baseURL, controller, requests).then(
-      ([result]) => {
-        requests = custom.bumpRequests(controller, requests)
-        for (let j = 0; j < result.length; j++) {
-          let time = new Date().toISOString()
-          switch(controller){
-            case "controller_listings":{
-              let [tmp, marketData ] = processRawDataForAllData(result[j], existingItems)
-              allInfo.push(tmp)
-              result[j] = marketData
-              break
-            }
-            default:{}
+  let chunked = chunkArray (idsStrs, 50)
+
+  for(let i=0;i<chunked.length;i++){
+    let idsStr = chunked[i]
+    let promises = idsStr.map(async (idStr) => {
+      await getDetails(idStr, baseURL, controller, requests).then(
+        ([result]) => {
+          if(result.length !== 0){
+            requests = custom.bumpRequests(controller, requests)
           }
-          result[j].lastUpdated = time
-          details.push(result[j])
+          for (let j = 0; j < result.length; j++) {
+            let time = new Date().toISOString()
+            switch(controller){
+              case "controller_listings":{
+                let [tmp, marketData ] = processRawDataForAllData(result[j], existingItems)
+                allInfo.push(tmp)
+                result[j] = marketData
+                break
+              }
+              default:{}
+            }
+            result[j].lastUpdated = time
+            details.push(result[j])
+          }
         }
-      }
-    ).catch((error) => { console.log(error) })
-  })
-  await Promise.all(promises)
+      ).catch((error) => { console.log(error) })
+    })
+    await Promise.all(promises)
+  }
 
   return [details, requests, allInfo]
 }
