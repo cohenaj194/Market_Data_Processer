@@ -26,6 +26,10 @@ async function controller () {
   if (build.length === 0) {
     let tmp = { id:serverBuild.id, iso: iso, epoch: Date.parse(iso) }
     await db.collection('build').insertOne(tmp).catch((err) => { console.log('error', err) })
+
+    // run teh gemstore script on a new build
+    functions.runScript('./controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
+
     runScripts = true
     newBuild = true
   }
