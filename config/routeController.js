@@ -9,4 +9,5 @@ module.exports = function (ctx) {
   require('../routes/currencies')(ctx)
   require('../routes/misc')(ctx)
   require('../routes/build')(ctx)
+  require('../routes/gemstore')(ctx)
 }
