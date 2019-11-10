@@ -1,5 +1,3 @@
-// https://gemstore-fra-live.ncplatform.net/?buildid=100165&language=en&gamecode=gw2
-
 let rp = require('request-promise-native')
 let cheerio = require('cheerio');
 let custom = require('silveress_custom')
