@@ -44,4 +44,9 @@ module.exports = async function (db) {
   await db.collection('marketDataArchiveTemp').createIndex({ 'itemID': 1, "type":1 })
   await db.collection('marketDataArchiveTemp').createIndex({ 'type': 1 })
   await db.collection('marketDataArchiveTemp').createIndex({ 'date': 1 })
+
+  await db.collection('gemStoreCatalog').createIndex({ 'uuid': 1 })
+  await db.collection('gemStoreCatalog').createIndex({ 'dataId': 1 })
+
+  await db.collection('gemStoreCategories').createIndex({ 'uuid': 1 })
 }
