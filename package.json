@@ -29,7 +29,9 @@
   },
   "dependencies": {
     "bcrypt": "^3.0.6",
+    "cheerio": "^1.0.0-rc.3",
     "fast-csv": "^3.4.0",
+    "gw2e-item-value": "^3.2.11",
     "json-stream-stringify": "^2.0.1",
     "json2csv": "^3.11.5",
     "mongodb": "^3.3.0",
