@@ -167,17 +167,13 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   let result
   switch (modifier) {
     case 'key': {
-      const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
-      let keys = []
+      const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000000).toArray()
+      let keys = {}
       for (let i = 0; i < keysOutput.length; i++) {
-        let itemKeys = Object.keys(keysOutput[i])
-        for (let ii = 0; ii < itemKeys.length; ii++) {
-          if (keys.indexOf(itemKeys[ii]) === -1 && itemKeys[ii] !== '_id') {
-            keys.push(itemKeys[ii])
-          }
-        }
+        keys =  Object.assign({},keys,keysOutput[i]);
       }
-      result = custom.uniq(keys)
+      delete keys._id
+      result = Object.keys(keys)
       res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
       break
     }
