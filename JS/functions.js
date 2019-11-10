@@ -364,11 +364,12 @@ function runScript (scriptPath, successMsg, parms) {
   })
 }
 
-async function getExistingItems(db, collection, filter, project){
+async function getExistingItems(db, collection, filter, project, field){
+  if(typeof field === "undefined"){field = "id"}
   let existingItemsRaw = await db.collection(collection).find(filter).project(project).toArray().catch((err) => { console.log('error', err) })
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
-    existingItems[existingItemsRaw[i].id] = existingItemsRaw[i]
+    existingItems[existingItemsRaw[i][field]] = existingItemsRaw[i]
   }
   return existingItems
 }
