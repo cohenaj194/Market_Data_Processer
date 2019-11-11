@@ -167,7 +167,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   let result
   switch (modifier) {
     case 'key': {
-      const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000000).toArray()
+      const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
       let keys = {}
       for (let i = 0; i < keysOutput.length; i++) {
         keys =  Object.assign({},keys,keysOutput[i]);
