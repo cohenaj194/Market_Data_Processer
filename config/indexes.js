@@ -47,6 +47,7 @@ module.exports = async function (db) {
 
   await db.collection('gemStoreCatalog').createIndex({ 'uuid': 1 })
   await db.collection('gemStoreCatalog').createIndex({ 'dataId': 1 })
+  await db.collection('gemStoreCatalog').createIndex({ 'firstAdded': 1 })
 
   await db.collection('gemStoreCategories').createIndex({ 'uuid': 1 })
 }
