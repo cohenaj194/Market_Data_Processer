@@ -8,6 +8,7 @@ let config = require('../config/config')
 let childProcess = require('child_process')
 let csv = require('fast-csv');
 const JsonStreamStringify = require('json-stream-stringify');
+let Feed = require('feed').Feed;
 
 module.exports = {
   defaultPath: defaultPath,
@@ -214,6 +215,10 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       new JsonStreamStringify(cursor).pipe(res);
       break
     }
+    case "feed":{
+      await defaultPathFeed(req, res, db,endpoint, path)
+      break
+    }
     default: {
       result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).toArray()
       res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
@@ -222,6 +227,112 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
 
   let misc = custom.bumpRequests(path, { requests: { count: 0, times: {} } })
   await custom.logToDB(db, 'monitoring', 'requestsIn', path, 'success', misc, false, 100)
+}
+
+async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
+  let link = req.headers.host + path.substring(0,path.lastIndexOf("/") + 1)
+  let feedLinks = {
+    json: "https://" + link + "json",
+    rss: "https://" + link + "rss",
+    atom: "https://" + link + "atom"
+  }
+  const feed = new Feed({
+    title: "DataWars2 Feeds",
+    description: "Feeds for DataWars2",
+    id: link,
+    link: link,
+    language: "en", // optional, used only in RSS 2.0, possible values: http://www.w3.org/TR/REC-html40/struct/dirlang.html#langcodes
+    favicon: "https://datawars2.ie/favicon.ico",
+    copyright: "BlueOak-1.0.0",
+    updated: new Date(), // optional, default = today
+    feedLinks: feedLinks,
+    author: {
+      name: "DataWars2",
+      email: "support@datawars2.ie",
+      link: "https://datawars2.ie"
+    }
+  })
+
+  const latestFifty = await db.collection(endpoint).find({}).sort(defaultSort).limit(50).toArray()
+
+  let type = req.params.type.toString().toLowerCase()
+  let newLine = "\n"
+  switch(type){
+    case "json":{newLine = "\n"; break}
+    case "atom":{newLine = "<br />"; break}
+    case "rss":{newLine = "<br />"; break}
+  }
+
+  if(link.indexOf("catalogue") !== -1){
+    latestFifty.forEach(item => {
+      let img = "https://services.staticwars.com/gw2/img/content/" + item.imageHash +"_large.png"
+      let content = ""
+
+      if(item.name){
+        content += item.name
+        content += newLine
+        content += newLine
+      }
+
+      if(item.blurb){
+        content += item.blurb.replace(/(?:\r\n|\r|\n)/g, newLine);
+        content += newLine
+        content += newLine
+      }
+
+      if(item.description){
+        content += item.description.replace(/(?:\r\n|\r|\n)/g, newLine);
+        content += newLine
+        content += newLine
+      }
+
+      if(item.latestStartDate){
+        content += "Start Date: " + new Date(item.latestStartDate).toUTCString()
+        content += newLine
+      }
+
+      if(item.latestEndDate){
+        content += "End Date: " + new Date(item.latestEndDate).toUTCString()
+        content += newLine
+      }
+
+      if(item.dataId){
+        content += "Item ID: " + item.dataId
+        content += newLine
+        content += "Official API: https://api.guildwars2.com/v2/items?ids=" + item.dataId
+        content += newLine
+        content += "DataWars2 API: https://api.datawars2.ie/gw2/v1/items/json?filter=id:eq:" + item.dataId
+        content += newLine
+      }
+
+      feed.addItem({
+        title: item.name,
+        id: item.uuid,
+        description: item.description,
+        content: content,
+        date: new Date(item.firstAdded),
+        image: img
+      });
+    });
+  }
+
+  switch(type){
+    case "json":{
+      res.sendRaw(200, feed.json1(), { 'Content-Type': 'application/json; charset=utf-8' })
+      break
+    }
+    case "atom":{
+      res.sendRaw(200, feed.atom1(), { 'Content-Type': 'text/xml; charset=utf-8' })
+      break
+    }
+    case "rss":{
+      res.sendRaw(200, feed.rss2(), { 'Content-Type': 'application/rss+xml; charset=utf-8' })
+      break
+    }
+    default:{
+      res.sendRaw(200, custom.beautifyJSON(feedLinks, "human"), { 'Content-Type': 'application/json; charset=utf-8' })
+    }
+  }
 }
 
 async function getExistingIDs(db, patch, collection, find){

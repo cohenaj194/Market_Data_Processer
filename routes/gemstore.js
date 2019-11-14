@@ -20,6 +20,11 @@ module.exports = function (ctx) {
     next()
   })
 
+  server.get('/gw2/v1/gemstore/catalogue/feed/:type', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, "feed", undefined, {firstAdded: -1})
+    next()
+  })
+
   server.get('/gw2/v1/gemstore/categories/json', async (req, res, next) => {
     await functions.defaultPath(db, req, res, 'gemStoreCategories', req.url, active, categoriesFields, undefined, undefined, { firstAdded: -1 })
     next()
