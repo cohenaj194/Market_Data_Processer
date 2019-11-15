@@ -309,7 +309,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
         content += newLine
       }
 
-      let link = img
+      let link = "http://api.datawars2.ie/gw2/v1/gemstore/catalogue/json?filter=uuid:" + item.uuid
       if(item.dataId){
         content += "Item ID: " + item.dataId
         content += newLine
