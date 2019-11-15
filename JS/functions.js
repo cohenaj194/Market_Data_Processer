@@ -323,7 +323,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
 
       feed.addItem({
         title: item.name,
-        id: item.uuid,
+        id: link,
         description: item.description,
         content: content,
         date: new Date(item.firstAdded),
@@ -386,7 +386,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
 
       feed.addItem({
         title: item.name,
-        id: item.id,
+        id: link,
         description: item.description,
         content: content,
         date: new Date(item.firstAdded),
