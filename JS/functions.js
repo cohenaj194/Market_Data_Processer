@@ -310,6 +310,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
         content += newLine
       }
 
+      let link = img
       if(item.dataId){
         content += "Item ID: " + item.dataId
         content += newLine
@@ -317,6 +318,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
         content += newLine
         content += "DataWars2 API: https://api.datawars2.ie/gw2/v1/items/json?filter=id:eq:" + item.dataId
         content += newLine
+        link = "https://api.datawars2.ie/gw2/v1/items/json?filter=id:eq:" + item.dataId
       }
 
       feed.addItem({
@@ -325,7 +327,8 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
         description: item.description,
         content: content,
         date: new Date(item.firstAdded),
-        image: img
+        image: img,
+        link: link
       });
     });
   }
@@ -354,9 +357,11 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
         content += "DataWars2 API: https://api.datawars2.ie/gw2/v1/items/json?filter=id:eq:" + item.id
         content += newLine
       }
+      let link = "https://api.datawars2.ie/gw2/v1/items/json?filter=id:eq:" + item.id
       if(item.chat_link){
         content += "Wiki: " + "https://wiki.guildwars2.com/wiki/?search=" + encodeURIComponent(item.chat_link)
         content += newLine
+        link = "https://wiki.guildwars2.com/wiki/?search=" + encodeURIComponent(item.chat_link)
       }
       if(item.rarity){
         content += "Rarity: " + item.rarity
@@ -385,7 +390,8 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
         description: item.description,
         content: content,
         date: new Date(item.firstAdded),
-        image: img
+        image: img,
+        link: link
       });
     });
   }
