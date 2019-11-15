@@ -282,7 +282,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
       let content = ""
 
       if(item.name){
-        content += item.name
+        content += "New Gemstore item: "+ item.name
         content += newLine
         content += newLine
       }
@@ -337,7 +337,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
       let img = item.img
       let content = ""
       if(item.name){
-        content += item.name
+        content += "New item: "+ item.name
         content += newLine
         content += newLine
       }
