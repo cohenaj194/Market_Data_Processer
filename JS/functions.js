@@ -216,7 +216,7 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     case "feed":{
-      await defaultPathFeed(req, res, db,endpoint, path)
+      await defaultPathFeed(req, res, db,endpoint, path, defaultSort)
       break
     }
     default: {
@@ -308,6 +308,66 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
       feed.addItem({
         title: item.name,
         id: item.uuid,
+        description: item.description,
+        content: content,
+        date: new Date(item.firstAdded),
+        image: img
+      });
+    });
+  }
+
+  if(link.indexOf("items") !== -1){
+    latestFifty.forEach(item => {
+      let img = item.img
+      let content = ""
+      if(item.name){
+        content += item.name
+        content += newLine
+        content += newLine
+      }
+
+      if(item.description){
+        content += item.description.replace(/(?:\r\n|\r|\n)/g, newLine);
+        content += newLine
+        content += newLine
+      }
+
+      if(item.id){
+        content += "Item ID: " + item.id
+        content += newLine
+        content += "Official API: https://api.guildwars2.com/v2/items?ids=" + item.id
+        content += newLine
+        content += "DataWars2 API: https://api.datawars2.ie/gw2/v1/items/json?filter=id:eq:" + item.id
+        content += newLine
+      }
+      if(item.chat_link){
+        content += "Wiki: " + "https://wiki.guildwars2.com/wiki/?search=" + encodeURIComponent(item.chat_link)
+        content += newLine
+      }
+      if(item.rarity){
+        content += "Rarity: " + item.rarity
+        content += newLine
+      }
+      if(item.type){
+        content += "Type: " + item.type
+        content += newLine
+      }
+      if(item.weaponType){
+        content += "Sub-Type: " + item.weaponType
+        content += newLine
+      }
+      if(item.level){
+        content += "Level: " + item.level
+        content += newLine
+      }
+      if(item.binding){
+        content += "Binding: " + item.binding
+        content += newLine
+      }
+
+      feed.addItem({
+        title: item.name,
+        id: item.id,
         description: item.description,
         content: content,
         date: new Date(item.firstAdded),

@@ -19,6 +19,11 @@ module.exports = function (ctx) {
     next()
   })
 
+  server.get('/gw2/v1/items/feed/:type', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, "feed", undefined, {firstAdded: -1})
+    next()
+  })
+
   server.get('/gw2/v1/items/json/:sorting', async (req, res, next) => {
     let sorting = req.params.sorting.toString().toLowerCase()
     let defaultSort = {}
