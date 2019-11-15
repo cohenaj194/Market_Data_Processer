@@ -255,10 +255,9 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
     description: "Feeds for DataWars2",
     id: link,
     link: link,
-    language: "en", // optional, used only in RSS 2.0, possible values: http://www.w3.org/TR/REC-html40/struct/dirlang.html#langcodes
+    language: "en",
     favicon: "https://datawars2.ie/favicon.ico",
     copyright: "BlueOak-1.0.0",
-    updated: new Date(), // optional, default = today
     feedLinks: feedLinks,
     author: {
       name: "DataWars2",
@@ -396,21 +395,22 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
     });
   }
 
+  let maxAge = 120
   switch(type){
     case "json":{
-      res.sendRaw(200, feed.json1(), { 'Content-Type': 'application/json; charset=utf-8' })
+      res.sendRaw(200, feed.json1(), { 'Content-Type': 'application/json; charset=utf-8', "Cache-Control": "max-age="+ maxAge })
       break
     }
     case "atom":{
-      res.sendRaw(200, feed.atom1(), { 'Content-Type': 'text/xml; charset=utf-8' })
+      res.sendRaw(200, feed.atom1(), { 'Content-Type': 'text/xml; charset=utf-8', "Cache-Control": "max-age="+ maxAge })
       break
     }
     case "rss":{
-      res.sendRaw(200, feed.rss2(), { 'Content-Type': 'application/rss+xml; charset=utf-8' })
+      res.sendRaw(200, feed.rss2(), { 'Content-Type': 'application/rss+xml; charset=utf-8', "Cache-Control": "max-age="+ maxAge })
       break
     }
     default:{
-      res.sendRaw(200, custom.beautifyJSON(feedLinks, "human"), { 'Content-Type': 'application/json; charset=utf-8' })
+      res.sendRaw(200, custom.beautifyJSON(feedLinks, "human"), { 'Content-Type': 'application/json; charset=utf-8', "Cache-Control": "max-age="+ maxAge })
     }
   }
 }
