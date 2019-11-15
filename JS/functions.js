@@ -244,7 +244,7 @@ async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defa
 }
 
 async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
-  let link = req.headers.host + path.substring(0,path.lastIndexOf("/") + 1)
+  let link = "api.datawars2.ie" + path.substring(0,path.lastIndexOf("/") + 1)
   let feedLinks = {
     json: "https://" + link + "json",
     rss: "https://" + link + "rss",
