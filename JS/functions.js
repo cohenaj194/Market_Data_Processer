@@ -160,59 +160,23 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
   let sortedQuery = custom.querySorter(req.query, active, endpoint, defaultFields, defaultFind)
   let limit = 0
-  if(typeof req.query.limit !== "undefined"){
+  if(req.query.limit){
     if(!isNaN(req.query.limit -0)){
       limit = req.query.limit -0
     }
   }
-  let result
+
   switch (modifier) {
     case 'key': {
-      const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
-      let keys = {}
-      for (let i = 0; i < keysOutput.length; i++) {
-        keys =  Object.assign({},keys,keysOutput[i]);
-      }
-      delete keys._id
-      result = Object.keys(keys)
-      res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
+      await defaultPathKey (db,res,endpoint,defaultSort,sortedQuery)
       break
     }
     case 'csv': {
-
-      const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
-      const filename = "datawars2"+ path.replace(/\//gi, '_')
-
-      // Set approrpiate download headers
-      res.setHeader('Content-disposition', `attachment; filename=${filename}`);
-      res.writeHead(200, { 'Content-Type': 'text/csv' });
-
-      // Flush the headers before we start pushing the CSV content
-      res.flushHeaders();
-
-      // Pipe/stream the query result to the response via the CSV transformer stream
-      let options = {}
-      if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options.headers = defaultFields.split(",") }
-      let fields = sortedQuery.fields.split(',')
-      if(fields.length >0 ){options.headers = fields}
-      if (typeof defaultHeaders !== 'undefined') { options.headers = defaultHeaders }
-
-      if (typeof transform !== 'undefined') { options.transform = transform }
-
-      cursor.stream()
-      .pipe(csv.format(options))
-      .pipe(res)
-
+      await defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform)
       break
     }
     case "history":{
-      const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
-      // Set approrpiate download headers
-      res.setHeader('Content-disposition', 'application/json; charset=utf-8');
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.flushHeaders();
-
-      new JsonStreamStringify(cursor).pipe(res);
+      await defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit)
       break
     }
     case "feed":{
@@ -220,13 +184,63 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
       break
     }
     default: {
-      result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).toArray()
-      res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
+      await defaultPathDefault(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit)
     }
   }
 
   let misc = custom.bumpRequests(path, { requests: { count: 0, times: {} } })
   await custom.logToDB(db, 'monitoring', 'requestsIn', path, 'success', misc, false, 100)
+}
+
+async function defaultPathDefault(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
+  let result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).toArray()
+  res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
+}
+
+async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
+  const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
+  let keys = {}
+  for (let i = 0; i < keysOutput.length; i++) {
+    keys =  Object.assign({},keys,keysOutput[i]);
+  }
+  delete keys._id
+  let result = Object.keys(keys)
+  res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
+}
+
+async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform){
+  const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
+  const filename = "datawars2"+ path.replace(/\//gi, '_')
+
+  // Set approrpiate download headers
+  res.setHeader('Content-disposition', `attachment; filename=${filename}`);
+  res.writeHead(200, { 'Content-Type': 'text/csv' });
+
+  // Flush the headers before we start pushing the CSV content
+  res.flushHeaders();
+
+  // Pipe/stream the query result to the response via the CSV transformer stream
+  let options = {}
+  if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options.headers = defaultFields.split(",") }
+  let fields = sortedQuery.fields.split(',')
+  if(fields.length >0 ){options.headers = fields}
+  if (typeof defaultHeaders !== 'undefined') { options.headers = defaultHeaders }
+
+  if (typeof transform !== 'undefined') { options.transform = transform }
+
+  cursor.stream()
+  .pipe(csv.format(options))
+  .pipe(res)
+}
+
+async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
+  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
+  // Set approrpiate download headers
+  res.setHeader('Content-disposition', 'application/json; charset=utf-8');
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.flushHeaders();
+
+  new JsonStreamStringify(cursor).pipe(res);
 }
 
 async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
