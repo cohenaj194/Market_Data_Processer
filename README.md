@@ -13,7 +13,7 @@ https://api.datawars2.ie/gw2/v1/recipes/csv
 ``=importdata("https://api.datawars2.ie/gw2/v1/items/csv?fields=id,name")``  
 ``=importdata("https://api.datawars2.ie/gw2/v1/recipes/csv")``
 
-Once you paste the formula in wait 30s or so for it to be saved and tghen refresht eh page.  
+Once you paste the formula in wait 30s or so for it to be saved and then refresh the page.  
 From what I can tell Google sheets loads it in the background but as so many cells are edited at once it does not show the result but refreshing solves this.
 
 ### Excel
