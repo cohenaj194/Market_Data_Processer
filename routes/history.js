@@ -30,4 +30,20 @@ module.exports = function (ctx) {
     await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {itemID:0}, { date: 1 })
     next()
   })
+
+  let totalFields = "date,count," +
+    "buy_delisted,buy_listed,buy_sold,buy_value," +
+    "sell_delisted,sell_delisted_value,sell_listed,sell_sold,sell_value"
+
+  let totalActive = { beautify: true, fields: true, project: true, filter: true, itemID: false, start: true, end: true }
+
+  server.get('/gw2/v2/history/total/json', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, "marketTotals", req.url, totalActive, totalFields , 'json', {}, { date: 1 })
+    next()
+  })
+
+  server.get('/gw2/v2/history/total/csv', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, "marketTotals", req.url, totalActive, totalFields , 'csv', {}, { date: 1 })
+    next()
+  })
 }
