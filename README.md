@@ -1,17 +1,20 @@
 # Gw2 API Parser.
 
 This is the source code for my parser that outputs:  
-https://api.silveress.ie/gw2/v1/items/json    
-https://api.silveress.ie/gw2/v1/items/csv    
-https://api.silveress.ie/gw2/v1/recipes/json  
-https://api.silveress.ie/gw2/v1/recipes/csv    
+https://api.datawars2.ie/gw2/v1/items/json    
+https://api.datawars2.ie/gw2/v1/items/csv    
+https://api.datawars2.ie/gw2/v1/recipes/json  
+https://api.datawars2.ie/gw2/v1/recipes/csv    
 
 ## Usage
 ### Google sheets
 
-``=importdata("https://api.silveress.ie/gw2/v1/items/csv")``  
-``=importdata("https://api.silveress.ie/gw2/v1/items/csv?fields=id,name")``  
-``=importdata("https://api.silveress.ie/gw2/v1/recipes/csv")``
+``=importdata("https://api.datawars2.ie/gw2/v1/items/csv")``  
+``=importdata("https://api.datawars2.ie/gw2/v1/items/csv?fields=id,name")``  
+``=importdata("https://api.datawars2.ie/gw2/v1/recipes/csv")``
+
+Once you paste the formula in wait 30s or so for it to be saved and then refresh the page.  
+From what I can tell Google sheets loads it in the background but as so many cells are edited at once it does not show the result but refreshing solves this.
 
 ### Excel
 
