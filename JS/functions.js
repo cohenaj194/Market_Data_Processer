@@ -234,7 +234,7 @@ async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultH
 }
 
 async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
-  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
+  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).stream();
   // Set approrpiate download headers
   res.setHeader('Content-disposition', 'application/json; charset=utf-8');
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
