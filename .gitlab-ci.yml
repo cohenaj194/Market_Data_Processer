@@ -41,9 +41,9 @@ frontend:
   only:
     - master
 
-backend:
-  stage: deploy
-  script:
-    - ssh $SERVER_USER@$SERVER_IP_BACKEND "cd ${FOLDER_PATH_BACKEND} && yarn ${UPDATE_CMD_BACKEND}"
-  only:
-    - master
+#backend:
+#  stage: deploy
+#  script:
+#    - ssh $SERVER_USER@$SERVER_IP_BACKEND "cd ${FOLDER_PATH_BACKEND} && yarn ${UPDATE_CMD_BACKEND}"
+#  only:
+#    - master
