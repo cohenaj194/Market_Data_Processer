@@ -102,6 +102,8 @@ async function scriptController (newBuild) {
     let params = [newBuild, data[i].url, data[i].controller, data[i].collection, data[i].queryLength, data[i].id]
     functions.runScript('./controller_general.js', data[i].successMsg, params)
   }
+  // run the localisation
+  functions.runScript('./controller_locale.js', "Finished Locale", [newBuild])
 }
 
 function calculateRunScript (iso, build){
