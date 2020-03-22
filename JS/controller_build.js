@@ -106,7 +106,7 @@ async function scriptController (newBuild) {
   functions.runScript('./controller_locale.js', "Finished Locale", [newBuild])
 }
 
-function calculateRunScript (iso, build){yarn
+function calculateRunScript (iso, build){
   let timeGapMin = Math.floor(((Date.parse(iso) - build[0].epoch) / 1000) / 60)
   let run = 0
 
