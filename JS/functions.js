@@ -731,6 +731,7 @@ function processRawDataForAllData (dataRaw, existingItems) {
 
   tmp.profit = ((tmp.sell_price * 0.85) - tmp.buy_price) || 0
   tmp.roi = ((tmp.profit/tmp.buy_price).toFixed(3) -0) || 0
+  tmp.profit = tmp.profit.toFixed(0) -0 || 0
 
   delete tmp.buy_cutoff_price_before
   delete tmp.buy_cutoff_qty_before
