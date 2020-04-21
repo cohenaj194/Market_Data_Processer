@@ -158,7 +158,7 @@ function dateAgo(type, quantity, customStart, seconds){
 async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders, transform) {
   if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
-  let sortedQuery = custom.querySorter(req.query, active, endpoint, defaultFields, defaultFind)
+  let sortedQuery = querySorter(req.query, active, endpoint, defaultFields, defaultFind)
   let limit = 0
   if(req.query.limit){
     if(!isNaN(req.query.limit -0)){
@@ -824,4 +824,136 @@ function calculateSold (total, cutoff) {
     }
   }
   return [sold, listed, delisted]
+}
+
+// these are ones  I will have to refactor soon
+function querySorter (query, active, endpoint, defaultFields, defaultFind) {
+  let result = {}
+  if (active.beautify) {
+    result.beautify = query.beautify || 'human'
+  }
+
+  result.fields = query.fields || defaultFields || 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
+
+  result.project = { _id: 0 }
+  if (active.project) {
+    let fieldsArray = result.fields.split(',')
+    for (let i = 0; i < fieldsArray.length; i++) {
+      result.project[fieldsArray[i]] = 1
+    }
+  }
+
+  result.find = { $and: [] }
+
+  if (active.ids) {
+    let ids = []
+    if (typeof query.ids !== 'undefined') {
+      ids = query.ids.split(',')
+    }
+    let idQuery = { $or: [] }
+    for (let i = 0; i < ids.length; i++) {
+      idQuery.$or.push({ 'id': ids[i] - 0 })
+    }
+    if (idQuery.$or.length > 0) {
+      result.find.$and.push(idQuery)
+    }
+  }
+
+  if (active.itemID) {
+    let ids = []
+    if (typeof query.itemID !== 'undefined') {
+      ids = query.itemID.split(',')
+    }
+    let idQuery = { $or: [] }
+    for (let i = 0; i < ids.length; i++) {
+      idQuery.$or.push({ 'itemID': ids[i] - 0 })
+    }
+    if (idQuery.$or.length > 0) {
+      result.find.$and.push(idQuery)
+    }
+  }
+
+  if (active.start) {
+    if (typeof query.start !== 'undefined') {
+      result.find.$and.push({ date: { $gte: new Date(query.start).toISOString() } })
+    }
+  }
+  if (active.end) {
+    if (typeof query.end !== 'undefined') {
+      result.find.$and.push({ date: { $lte: new Date(query.end).toISOString() } })
+    }
+  }
+
+  if (active.filter) {
+    if (result.find.$and.length === 0) {
+      if (typeof query.filter !== 'undefined') {
+        result.find = filterSorter(query.filter)
+      }
+    } else {
+      if (typeof query.filter !== 'undefined') {
+        let filterResult = filterSorter(query.filter)
+        let keys = Object.keys(filterResult)
+        for (let i = 0; i < keys.length; i++) {
+          let tmp = {}
+          tmp[keys[i]] = filterResult[keys[i]]
+          result.find.$and.push(tmp)
+        }
+      }
+    }
+  }
+
+  if (typeof result.find.$and !== 'undefined' && result.find.$and.length === 0) {
+    result.find = {}
+    if (typeof defaultFind === 'object') {
+      result.find = defaultFind
+    }
+  }
+  return result
+}
+
+function filterSorter (filterQuery) {
+  let filter = {}
+  if (filterQuery.length >= 3 && filterQuery.indexOf(':') !== -1) {
+    let splitFilter = filterQuery.split(',')
+    let fieldObject = {}
+    if (typeof splitFilter === 'object') {
+      for (let i = 0; i < splitFilter.length; i++) {
+        if (splitFilter[i].length >= 3) {
+          let field = splitFilter[i]
+          let c = field.split(':')
+          let searchTerm = c[1]
+          let tmp = {}
+          // boolean sorting
+          if (searchTerm === 'TRUE' || searchTerm === 'FALSE') {
+            if (searchTerm === 'TRUE') {
+              searchTerm = true
+            }
+            if (searchTerm === 'FALSE') {
+              searchTerm = false
+            }
+          }
+          // handing numerical operators
+          if (searchTerm === 'gt' || searchTerm === 'gte' || searchTerm === 'lt' || searchTerm === 'lte' || searchTerm === 'eq' || searchTerm === 'ne') {
+            tmp['$' + searchTerm] = c[2] - 0
+            searchTerm = tmp
+          }
+          // handing array search
+          if (searchTerm === 'in' || searchTerm === 'nin') {
+            tmp['$' + searchTerm] = c[2].split('.')
+            searchTerm = tmp
+          }
+          // handling regex search
+          if (searchTerm === 'cts') {
+            tmp['$regex'] = c[2]
+            tmp['$options'] = 'ix'
+            searchTerm = tmp
+          }
+
+          fieldObject[c[0]] = searchTerm
+        }
+      }
+    }
+    filter = fieldObject
+  }
+  return filter
 }
