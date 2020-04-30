@@ -13,12 +13,15 @@
   },
   "license": "BlueOak-1.0.0",
   "bugs": "https://gitlab.com/Silvers_Gw2/Market_Data_Processer/issues",
+  "main": "Gw2_API.js",
   "scripts": {
-    "start": "nodemon Gw2_API.js",
+    "start": "node .",
+    "dev": "nodemon",
+
     "test": "echo 'testing'",
     "test_jest": "jest --coverage",
     "test_standard": "standard",
-    "update": "git stash && git checkout master && git pull origin master && yarn && pm2 restart Gw2_API",
+    "update": "git stash && git checkout master && git pull origin master && yarn && pm2 start",
     "update_backend": "git stash && git checkout master && git pull origin master && yarn",
     "push": "git checkout master && yarn test && git push origin master --tags"
   },
