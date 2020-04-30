@@ -31,11 +31,11 @@ module.exports = function (ctx) {
     next()
   })
 
-  server.get('/gw2/v1/history/hourly/json', async (req, res, next) => {
+  server.get('/gw2/v2/history/hourly/json', async (req, res, next) => {
     await functions.defaultPath(db, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
-  server.get('/gw2/v1/history/hourly/csv', async (req, res, next) => {
+  server.get('/gw2/v2/history/hourly/csv', async (req, res, next) => {
     await functions.defaultPath(db, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
     next()
   })
