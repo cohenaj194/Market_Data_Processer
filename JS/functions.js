@@ -234,6 +234,9 @@ async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultH
 }
 
 async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
+  if(endpoint === "marketDataArchiveTemp"){
+    sortedQuery.find.type = "hour"
+  }
   const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).stream();
   // Set approrpiate download headers
   res.setHeader('Content-disposition', 'application/json; charset=utf-8');

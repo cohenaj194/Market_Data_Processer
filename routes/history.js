@@ -31,6 +31,15 @@ module.exports = function (ctx) {
     next()
   })
 
+  server.get('/gw2/v1/history/hourly/json', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    next()
+  })
+  server.get('/gw2/v1/history/hourly/csv', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
+    next()
+  })
+
   let totalFields = "date,count," +
     "buy_delisted,buy_listed,buy_sold,buy_value," +
     "sell_delisted,sell_delisted_value,sell_listed,sell_sold,sell_value"
