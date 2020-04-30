@@ -29,10 +29,14 @@ install_dependencies:
   artifacts:
     paths:
       - node_modules/
+  only:
+    - master
 
 testing:
   stage: test
   script: yarn test
+  only:
+    - master
 
 frontend:
   stage: deploy
