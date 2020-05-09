@@ -1,5 +1,4 @@
 let custom = require('silveress_custom')
-let data = require('../config/data.json')
 let ua = require('universal-analytics')
 let uuid = require('uuid-by-string')
 let rp = require('request-promise-native')
@@ -9,8 +8,10 @@ let childProcess = require('child_process')
 let csv = require('fast-csv');
 const JsonStreamStringify = require('json-stream-stringify');
 let Feed = require('feed').Feed;
+import {key, ga, cutoffPercentages} from "../config/config"
 
-module.exports = {
+
+const functions = {
   defaultPath: defaultPath,
   getExistingIDs: getExistingIDs,
   getIDs:getIDs,
@@ -34,8 +35,9 @@ module.exports = {
   getDarthsCDN:getDarthsCDN,
 
 }
+export default functions
 
-function getDarthsCDN (url) {
+export function getDarthsCDN (url) {
   // using Darth's CDN
   let imgRegex = /https:\/\/render\.guildwars2\.com\/file\/(.*?)\.png/
   let imgDarth = 'https://darthmaim-cdn.de/gw2treasures/icons/$1.png'
@@ -46,7 +48,7 @@ function getDarthsCDN (url) {
   }
 }
 
-function chunkArray (array, perChunk){
+export function chunkArray (array, perChunk){
   if(typeof perChunk !== "number"){return array}
   let output = []
   let tmp = []
@@ -62,22 +64,23 @@ function chunkArray (array, perChunk){
   return output
 }
 
-function existingItemsToIDArray (existingItems){
+export function existingItemsToIDArray (existingItems){
   let ids = []
   let idsStr = Object.keys(existingItems)
   for(let i=0;i<idsStr.length;i++){
-    if(!isNaN(idsStr[i]-0)){
-      ids.push(idsStr[i]-0)
+    let number = parseInt(idsStr[i], 10)
+    if(!isNaN(number)){
+      ids.push(number)
     }
   }
   return ids.sort()
 }
 
-async function deleteItems (db, collection, deletionQuery) {
+export async function deleteItems (db, collection, deletionQuery) {
   await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err); return null })
 }
 
-function minMaxAverage (allData, fields, naming, deleteFields) {
+export function minMaxAverage (allData, fields, naming, deleteFields) {
   let defaultNames = {
     min:"_min",
     max:"_max",
@@ -115,17 +118,17 @@ function minMaxAverage (allData, fields, naming, deleteFields) {
   return allData
 }
 
-function getSD (data, m) {
+export function getSD (data, m) {
   return Math.sqrt(
     data.reduce(function (sq, n) {return sq + Math.pow(n - m, 2)}, 0) / (data.length - 1)
   )
 }
 
-function arrayAvg (arr) {
+export function arrayAvg (arr) {
   return arr.reduce((a, b) => a + b, 0) / arr.length
 }
 
-function dateAgo(type, quantity, customStart, seconds){
+export function dateAgo(type, quantity, customStart, seconds){
   let date = new Date()
   if(typeof type !== "string"){return date.toISOString()}
   if(typeof customStart === "string"){date = new Date(customStart)}
@@ -155,8 +158,8 @@ function dateAgo(type, quantity, customStart, seconds){
   return date.toISOString()
 }
 
-async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders, transform) {
-  if (req.header('auth') !== data.key) { custom.sendPageView(ua, uuid, req, data.ga) }
+export async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders, transform) {
+  if (req.header('auth') !== key) { custom.sendPageView(ua, uuid, req, ga) }
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
   let sortedQuery = querySorter(req.query, active, endpoint, defaultFields, defaultFind)
   let limit = 0
@@ -192,23 +195,23 @@ async function defaultPath (db, req, res, endpoint, path, active, defaultFields,
   await custom.logToDB(db, 'monitoring', 'requestsIn', path, 'success', misc, false, 100)
 }
 
-async function defaultPathDefault(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
+export async function defaultPathDefault(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
   let result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).toArray()
   res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
+export async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
   const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
   let keys = {}
   for (let i = 0; i < keysOutput.length; i++) {
     keys =  Object.assign({},keys,keysOutput[i]);
   }
-  delete keys._id
+  delete keys["_id"]
   let result = Object.keys(keys)
   res.sendRaw(200, custom.beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform){
+export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform){
   const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
   const filename = "datawars2"+ path.replace(/\//gi, '_')
 
@@ -221,19 +224,19 @@ async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultH
 
   // Pipe/stream the query result to the response via the CSV transformer stream
   let options = {}
-  if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options.headers = defaultFields.split(",") }
+  if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options["headers"] = defaultFields.split(",") }
   let fields = sortedQuery.fields.split(',')
-  if(fields.length >0 ){options.headers = fields}
-  if (typeof defaultHeaders !== 'undefined') { options.headers = defaultHeaders }
+  if(fields.length >0 ){options["headers"] = fields}
+  if (typeof defaultHeaders !== 'undefined') { options["headers"] = defaultHeaders }
 
-  if (typeof transform !== 'undefined') { options.transform = transform }
+  if (typeof transform !== 'undefined') { options["transform"] = transform }
 
   cursor.stream()
   .pipe(csv.format(options))
   .pipe(res)
 }
 
-async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
+export async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
   if(endpoint === "marketDataArchiveTemp"){
     sortedQuery.find.type = "hour"
   }
@@ -246,7 +249,7 @@ async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defa
   new JsonStreamStringify(cursor).pipe(res);
 }
 
-async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
+export async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
   let link = "https://api.datawars2.ie" + path.substring(0,path.lastIndexOf("/") + 1)
   let feedLinks = {
     json: link + "json",
@@ -418,7 +421,7 @@ async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
   }
 }
 
-async function getExistingIDs(db, patch, collection, find){
+export async function getExistingIDs(db, patch, collection, find){
   let existing = {}
   if(typeof find === "undefined"){find = {}}
   if (patch !== 'true') {
@@ -428,7 +431,7 @@ async function getExistingIDs(db, patch, collection, find){
   return existing
 }
 
-async function getIDs (existing, baseURL, controller, requests) {
+export async function getIDs (existing, baseURL, controller, requests) {
   let result = await custom.getURL(rp, baseURL, { gzip:true })
   if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
   requests = custom.bumpRequests(controller, requests)
@@ -442,7 +445,7 @@ async function getIDs (existing, baseURL, controller, requests) {
   return [tmp, requests]
 }
 
-function getIDStrings (ids, length){
+export function getIDStrings (ids, length){
   if(typeof length === "undefined"){length = 200}
   let idsStr = []
   let tmp = []
@@ -460,7 +463,7 @@ function getIDStrings (ids, length){
   return idsStr
 }
 
-async function getDetailsController (idsStrs, baseURL, controller, requests, existingItems) {
+export async function getDetailsController (idsStrs, baseURL, controller, requests, existingItems) {
   //idsStr = ["19721"]
   let details = []
   let allInfo = []
@@ -469,7 +472,7 @@ async function getDetailsController (idsStrs, baseURL, controller, requests, exi
   for(let i=0;i<chunked.length;i++){
     let idsStr = chunked[i]
     let promises = idsStr.map(async (idStr) => {
-      await getDetails(idStr, baseURL, controller, requests).then(
+      await getDetails(idStr, baseURL, controller).then(
         ([result]) => {
           if(result.length !== 0){
             requests = custom.bumpRequests(controller, requests)
@@ -497,7 +500,7 @@ async function getDetailsController (idsStrs, baseURL, controller, requests, exi
   return [details, requests, allInfo]
 }
 
-async function getDetails (idStr, baseURL, controller) {
+export async function getDetails (idStr, baseURL, controller) {
   let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr, { gzip:true })
 
   if (
@@ -512,12 +515,12 @@ async function getDetails (idStr, baseURL, controller) {
   return [result, controller]
 }
 
-async function connectToDB () {
+export async function connectToDB () {
   let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch((err) => { console.log('error', err); process.exit(1) })
   return [client.db(config.db.database), client]
 }
 
-async function addToDB (db, collection,  dbArray){
+export async function addToDB (db, collection,  dbArray){
   for (let i = 0; i < dbArray.arrays + 1; i++) {
     if (dbArray[i].length > 0) {
       await db.collection(collection).bulkWrite(dbArray[i], { ordered: false }).catch((err) => { console.log('error', collection +': ' + err) })
@@ -525,7 +528,7 @@ async function addToDB (db, collection,  dbArray){
   }
 }
 
-async function logging(db, controller, timer, requests,timerCollection, requestsCollection){
+export async function logging(db, controller, timer, requests,timerCollection, requestsCollection){
   if(typeof controller !== "string"){return null}
   if(typeof timer !== "object"){return null}
   if(typeof requests !== "object"){return null}
@@ -539,11 +542,11 @@ async function logging(db, controller, timer, requests,timerCollection, requests
   }
 }
 
-async function disconnectFromDB (client) {
+export async function disconnectFromDB (client) {
   await client.close()
 }
 
-function runScript (scriptPath, successMsg, parms) {
+export function runScript (scriptPath, successMsg, parms) {
   let invoked = false
   let process = childProcess.fork(scriptPath, parms)
 
@@ -554,7 +557,7 @@ function runScript (scriptPath, successMsg, parms) {
   })
 }
 
-async function getExistingItems(db, collection, filter, project, field){
+export async function getExistingItems(db, collection, filter, project, field){
   if(typeof field === "undefined"){field = "id"}
   let existingItemsRaw = await db.collection(collection).find(filter).project(project).toArray().catch((err) => { console.log('error', err) })
   let existingItems = {}
@@ -564,15 +567,15 @@ async function getExistingItems(db, collection, filter, project, field){
   return existingItems
 }
 
-function processRawDataForAllData (dataRaw, existingItems) {
+export function processRawDataForAllData (dataRaw, existingItems) {
   let tmp = {}
-  tmp.id = dataRaw.id
-  tmp.marketable = true
-  tmp.AccountBound = false
-  tmp.lastUpdate = new Date().toISOString()
+  tmp["id"] = dataRaw.id
+  tmp["marketable"] = true
+  tmp["AccountBound"] = false
+  tmp["lastUpdate"] = new Date().toISOString()
 
-  let progressionValues = data.cutoffPercentages
-  let ownData = [existingItems[tmp.id]]
+  let progressionValues = cutoffPercentages.map(number => parseInt(number,10))
+  let ownData = [existingItems[tmp["id"]]]
 
   let example = [{ buy_cutoff_price: {}, sell_cutoff_price: {} }]
   for (let l = 0; l < progressionValues.length; l++) {
@@ -583,33 +586,33 @@ function processRawDataForAllData (dataRaw, existingItems) {
   if (typeof ownData[0] === 'undefined') { ownData = example }
 
   // regular vars
-  tmp.buy_quantity = 0
-  tmp.buy_price = 0
-  tmp.buy_listings = 0
-  tmp.sell_quantity = 0
-  tmp.sell_price = 0
-  tmp.sell_listings = 0
+  tmp["buy_quantity"] = 0
+  tmp["buy_price"] = 0
+  tmp["buy_listings"] = 0
+  tmp["sell_quantity"] = 0
+  tmp["sell_price"] = 0
+  tmp["sell_listings"] = 0
 
   // for cutoff
   // using current price
-  tmp.buy_cutoff_price_before = {}
-  tmp.buy_cutoff_qty_before = {}
+  tmp["buy_cutoff_price_before"] = {}
+  tmp["buy_cutoff_qty_before"] = {}
 
   // using last price data
-  tmp.buy_cutoff_price_after = ownData[0].buy_cutoff_price || example[0].buy_cutoff_price
-  tmp.buy_cutoff_qty_after = {}
+  tmp["buy_cutoff_price_after"] = ownData[0].buy_cutoff_price || example[0].buy_cutoff_price
+  tmp["buy_cutoff_qty_after"] = {}
 
   // using current price
-  tmp.sell_cutoff_price_before = {}
-  tmp.sell_cutoff_qty_before = {}
+  tmp["sell_cutoff_price_before"] = {}
+  tmp["sell_cutoff_qty_before"] = {}
 
   // using last price data
-  tmp.sell_cutoff_price_after = ownData[0].sell_cutoff_price || example[0].sell_cutoff_price
-  tmp.sell_cutoff_qty_after = {}
+  tmp["sell_cutoff_price_after"] = ownData[0].sell_cutoff_price || example[0].sell_cutoff_price
+  tmp["sell_cutoff_qty_after"] = {}
 
   // get snatchIt
   if (typeof dataRaw.sells[1] !== 'undefined') {
-    tmp.snatchIt = {
+    tmp["snatchIt"] = {
       buy: dataRaw.sells[0].unit_price,
       sell: dataRaw.sells[1].unit_price,
       quantity: dataRaw.sells[0].quantity
@@ -621,50 +624,50 @@ function processRawDataForAllData (dataRaw, existingItems) {
   let snipeItValueTemp = 0
 
   for (let k = 0; k < dataRaw.sells.length; k++) {
-    let progression = k / dataRaw.sells.length
+    let progression:number = k / dataRaw.sells.length
     for (let l = 0; l < progressionValues.length; l++) {
       // Before =  the current one
       // after is based on last runs prices
 
       // create teh before qty element
-      if (typeof tmp.sell_cutoff_qty_before[progressionValues[l]] === 'undefined') {tmp.sell_cutoff_qty_before[progressionValues[l]] = 0}
+      if (typeof tmp["sell_cutoff_qty_before"][progressionValues[l]] === 'undefined') {tmp["sell_cutoff_qty_before"][progressionValues[l]] = 0}
 
       // create teh after qty element
-      if (typeof tmp.sell_cutoff_qty_after[progressionValues[l]] === 'undefined') {tmp.sell_cutoff_qty_after[progressionValues[l]] = 0}
+      if (typeof tmp["sell_cutoff_qty_after"][progressionValues[l]] === 'undefined') {tmp["sell_cutoff_qty_after"][progressionValues[l]] = 0}
 
       // use progression to get the before values
       if (progression <= progressionValues[l]) {
         // price cutoff for teh next run
-        tmp.sell_cutoff_price_before[progressionValues[l]] = dataRaw.sells[k].unit_price
+        tmp["sell_cutoff_price_before"][progressionValues[l]] = dataRaw.sells[k].unit_price
 
         // uses current price to do the current breakdown
-        tmp.sell_cutoff_qty_before[progressionValues[l]] += dataRaw.sells[k].quantity
+        tmp["sell_cutoff_qty_before"][progressionValues[l]] += dataRaw.sells[k].quantity
       }
 
       ///*
-      if (dataRaw.sells[k].unit_price <= tmp.sell_cutoff_price_after[progressionValues[l]]) {
+      if (dataRaw.sells[k].unit_price <= tmp["sell_cutoff_price_after"][progressionValues[l]]) {
         // uses previous price to do the current breakdown
-        tmp.sell_cutoff_qty_after[progressionValues[l]] += dataRaw.sells[k].quantity
+        tmp["sell_cutoff_qty_after"][progressionValues[l]] += dataRaw.sells[k].quantity
       }
 
        //*/
     }
 
-    tmp.sell_quantity += dataRaw.sells[k].quantity
-    tmp.sell_listings += dataRaw.sells[k].listings
+    tmp["sell_quantity"] += dataRaw.sells[k].quantity
+    tmp["sell_listings"] += dataRaw.sells[k].listings
 
     snipeItQuantityTemp += dataRaw.sells[k].quantity
     snipeItValueTemp += dataRaw.sells[k].quantity * dataRaw.sells[k].unit_price
 
     let temp = {}
-    temp.buyMin = dataRaw.sells[0].unit_price
-    temp.buyMax = dataRaw.sells[k].unit_price
-    temp.quantity = snipeItQuantityTemp
-    temp.avgBuyPrice = snipeItValueTemp / snipeItQuantityTemp
-    temp.sellPrice = dataRaw.sells[k].unit_price
+    temp["buyMin"] = dataRaw.sells[0].unit_price
+    temp["buyMax"] = dataRaw.sells[k].unit_price
+    temp["quantity"] = snipeItQuantityTemp
+    temp["avgBuyPrice"] = snipeItValueTemp / snipeItQuantityTemp
+    temp["sellPrice"] = dataRaw.sells[k].unit_price
 
-    temp.profit = ((temp.sellPrice * 0.85) * temp.quantity) - snipeItValueTemp
-    temp.sorting = temp.profit / Math.pow(temp.quantity, 2)
+    temp["profit"] = ((temp["sellPrice"] * 0.85) * temp["quantity"]) - snipeItValueTemp
+    temp["sorting"] = temp["profit"] / Math.pow(temp["quantity"], 2)
     snipeItTmpArray.push(temp)
   }
   //console.log(snipeItTmpArray)
@@ -685,14 +688,14 @@ function processRawDataForAllData (dataRaw, existingItems) {
   if (snipeItTmpArray.length > 0) {
     delete snipeItTmpArray[0].profit
     delete snipeItTmpArray[0].sorting
-    tmp.snipeIt = snipeItTmpArray[0]
+    tmp["snipeIt"] = snipeItTmpArray[0]
   } else {
-    tmp.snipeIt = {}
+    tmp["snipeIt"] = {}
   }
 
   for (let k = 0; k < dataRaw.buys.length; k++) {
-    tmp.buy_quantity += dataRaw.buys[k].quantity
-    tmp.buy_listings += dataRaw.buys[k].listings
+    tmp["buy_quantity"] += dataRaw.buys[k].quantity
+    tmp["buy_listings"] += dataRaw.buys[k].listings
 
     let progression = k / dataRaw.sells.length
     for (let l = 0; l < progressionValues.length; l++) {
@@ -700,81 +703,83 @@ function processRawDataForAllData (dataRaw, existingItems) {
       // after is based on last runs prices
 
       // create teh before qty element
-      if (typeof tmp.buy_cutoff_qty_before[progressionValues[l]] === 'undefined') {tmp.buy_cutoff_qty_before[progressionValues[l]] = 0}
+      if (typeof tmp["buy_cutoff_qty_before"][progressionValues[l]] === 'undefined') {tmp["buy_cutoff_qty_before"][progressionValues[l]] = 0}
 
       // create teh after qty element
-      if (typeof tmp.buy_cutoff_qty_after[progressionValues[l]] === 'undefined') {tmp.buy_cutoff_qty_after[progressionValues[l]] = 0}
+      if (typeof tmp["buy_cutoff_qty_after"][progressionValues[l]] === 'undefined') {tmp["buy_cutoff_qty_after"][progressionValues[l]] = 0}
 
       if (progression <= progressionValues[l]) {
         // price cutoff for teh next run
-        tmp.buy_cutoff_price_before[progressionValues[l]] = dataRaw.buys[k].unit_price
+        tmp["buy_cutoff_price_before"][progressionValues[l]] = dataRaw.buys[k].unit_price
 
         // uses current price to do the current breakdown
-        tmp.buy_cutoff_qty_before[progressionValues[l]] += dataRaw.buys[k].quantity
+        tmp["buy_cutoff_qty_before"][progressionValues[l]] += dataRaw.buys[k].quantity
       }
 
-      if (dataRaw.buys[k].unit_price >= tmp.buy_cutoff_price_after[progressionValues[l]]) {
+      if (dataRaw.buys[k].unit_price >= tmp["buy_cutoff_price_after"][progressionValues[l]]) {
         // uses previous price to do the current breakdown
-        tmp.buy_cutoff_qty_after[progressionValues[l]] += dataRaw.buys[k].quantity
+        tmp["buy_cutoff_qty_after"][progressionValues[l]] += dataRaw.buys[k].quantity
       }
     }
   }
 
   if (dataRaw.sells.length > 0) {
-    tmp.sell_price = dataRaw.sells[0].unit_price
+    tmp["sell_price"] = dataRaw.sells[0].unit_price
   }
   if (dataRaw.buys.length > 0) {
-    tmp.buy_price = dataRaw.buys[0].unit_price
+    tmp["buy_price"] = dataRaw.buys[0].unit_price
   }
 
   let marketData = processMarketData(tmp)
 
-  tmp.buy_cutoff_price = tmp.buy_cutoff_price_before
-  tmp.sell_cutoff_price = tmp.sell_cutoff_price_before
+  tmp["buy_cutoff_price"] = tmp["buy_cutoff_price_before"]
+  tmp["sell_cutoff_price"] = tmp["sell_cutoff_price_before"]
 
-  tmp.profit = ((tmp.sell_price * 0.85) - tmp.buy_price) || 0
-  tmp.roi = ((tmp.profit/tmp.buy_price).toFixed(3) -0) || 0
-  tmp.profit = tmp.profit.toFixed(0) -0 || 0
+  tmp["profit"] = ((tmp["sell_price"] * 0.85) - tmp["buy_price"]) || 0
 
-  delete tmp.buy_cutoff_price_before
-  delete tmp.buy_cutoff_qty_before
-  delete tmp.buy_cutoff_price_after
-  delete tmp.buy_cutoff_qty_after
-  delete tmp.sell_cutoff_price_before
-  delete tmp.sell_cutoff_qty_before
-  delete tmp.sell_cutoff_price_after
-  delete tmp.sell_cutoff_qty_after
+  let roi = (tmp["profit"]/tmp["buy_price"]).toFixed(3)
+  tmp["roi"] = parseInt(roi,10) || 0
+  tmp["profit"] = tmp["profit"].toFixed(0) -0 || 0
+
+  delete tmp["buy_cutoff_price_before"]
+  delete tmp["buy_cutoff_qty_before"]
+  delete tmp["buy_cutoff_price_after"]
+  delete tmp["buy_cutoff_qty_after"]
+  delete tmp["sell_cutoff_price_before"]
+  delete tmp["sell_cutoff_qty_before"]
+  delete tmp["sell_cutoff_price_after"]
+  delete tmp["sell_cutoff_qty_after"]
 
   return [tmp, marketData ]
 }
 
-function processMarketData (tmp) {
+export function processMarketData (tmp) {
   let marketDataTmp = {}
-  marketDataTmp.id = tmp.lastUpdate + '_' + tmp.id
-  marketDataTmp.iso = tmp.lastUpdate
-  marketDataTmp.itemID = tmp.id
-  marketDataTmp.buy_quantity = tmp.buy_quantity
+  marketDataTmp["id"] = tmp.lastUpdate + '_' + tmp.id
+  marketDataTmp["iso"] = tmp.lastUpdate
+  marketDataTmp["itemID"] = tmp.id
+  marketDataTmp["buy_quantity"] = tmp.buy_quantity
 
-  marketDataTmp.buy_price = tmp.buy_price
-  marketDataTmp.buy_listings = tmp.buy_listings
-  marketDataTmp.sell_quantity = tmp.sell_quantity
-  marketDataTmp.sell_price = tmp.sell_price
-  marketDataTmp.sell_listings = tmp.sell_listings
+  marketDataTmp["buy_price"] = tmp.buy_price
+  marketDataTmp["buy_listings"] = tmp.buy_listings
+  marketDataTmp["sell_quantity"] = tmp.sell_quantity
+  marketDataTmp["sell_price"] = tmp.sell_price
+  marketDataTmp["sell_listings"] = tmp.sell_listings
 
-  marketDataTmp.buy_cutoff_qty_before = tmp.buy_cutoff_qty_before
-  marketDataTmp.buy_cutoff_qty_after = tmp.buy_cutoff_qty_after
-  marketDataTmp.sell_cutoff_qty_before = tmp.sell_cutoff_qty_before
-  marketDataTmp.sell_cutoff_qty_after = tmp.sell_cutoff_qty_after
+  marketDataTmp["buy_cutoff_qty_before"] = tmp.buy_cutoff_qty_before
+  marketDataTmp["buy_cutoff_qty_after"] = tmp.buy_cutoff_qty_after
+  marketDataTmp["sell_cutoff_qty_before"] = tmp.sell_cutoff_qty_before
+  marketDataTmp["sell_cutoff_qty_after"] = tmp.sell_cutoff_qty_after
 
-  marketDataTmp.buy_cutoff_price_before = tmp.buy_cutoff_price_before
-  marketDataTmp.buy_cutoff_price_after = tmp.buy_cutoff_price_after
-  marketDataTmp.sell_cutoff_price_before = tmp.sell_cutoff_price_before
-  marketDataTmp.sell_cutoff_price_after = tmp.sell_cutoff_price_after
+  marketDataTmp["buy_cutoff_price_before"] = tmp.buy_cutoff_price_before
+  marketDataTmp["buy_cutoff_price_after"] = tmp.buy_cutoff_price_after
+  marketDataTmp["sell_cutoff_price_before"] = tmp.sell_cutoff_price_before
+  marketDataTmp["sell_cutoff_price_after"] = tmp.sell_cutoff_price_after
 
   return marketDataTmp
 }
 
-function calculateSold (total, cutoff) {
+export function calculateSold (total, cutoff) {
   let listed = 0
   let delisted = 0
   let sold = 0
@@ -830,23 +835,23 @@ function calculateSold (total, cutoff) {
 }
 
 // these are ones  I will have to refactor soon
-function querySorter (query, active, endpoint, defaultFields, defaultFind) {
+export function querySorter (query, active, endpoint, defaultFields, defaultFind) {
   let result = {}
   if (active.beautify) {
-    result.beautify = query.beautify || 'human'
+    result["beautify"] = query.beautify || 'human'
   }
 
-  result.fields = query.fields || defaultFields || 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
+  result["fields"] = query.fields || defaultFields || 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
 
-  result.project = { _id: 0 }
+  result["project"] = { _id: 0 }
   if (active.project) {
-    let fieldsArray = result.fields.split(',')
+    let fieldsArray = result["fields"].split(',')
     for (let i = 0; i < fieldsArray.length; i++) {
-      result.project[fieldsArray[i]] = 1
+      result["project"][fieldsArray[i]] = 1
     }
   }
 
-  result.find = { $and: [] }
+  result["find"] = { $and: [] }
 
   if (active.ids) {
     let ids = []
@@ -858,7 +863,7 @@ function querySorter (query, active, endpoint, defaultFields, defaultFind) {
       idQuery.$or.push({ 'id': ids[i] - 0 })
     }
     if (idQuery.$or.length > 0) {
-      result.find.$and.push(idQuery)
+      result["find"].$and.push(idQuery)
     }
   }
 
@@ -872,25 +877,25 @@ function querySorter (query, active, endpoint, defaultFields, defaultFind) {
       idQuery.$or.push({ 'itemID': ids[i] - 0 })
     }
     if (idQuery.$or.length > 0) {
-      result.find.$and.push(idQuery)
+      result["find"].$and.push(idQuery)
     }
   }
 
   if (active.start) {
     if (typeof query.start !== 'undefined') {
-      result.find.$and.push({ date: { $gte: new Date(query.start).toISOString() } })
+      result["find"].$and.push({ date: { $gte: new Date(query.start).toISOString() } })
     }
   }
   if (active.end) {
     if (typeof query.end !== 'undefined') {
-      result.find.$and.push({ date: { $lte: new Date(query.end).toISOString() } })
+      result["find"].$and.push({ date: { $lte: new Date(query.end).toISOString() } })
     }
   }
 
   if (active.filter) {
-    if (result.find.$and.length === 0) {
+    if (result["find"].$and.length === 0) {
       if (typeof query.filter !== 'undefined') {
-        result.find = filterSorter(query.filter)
+        result["find"] = filterSorter(query.filter)
       }
     } else {
       if (typeof query.filter !== 'undefined') {
@@ -899,22 +904,22 @@ function querySorter (query, active, endpoint, defaultFields, defaultFind) {
         for (let i = 0; i < keys.length; i++) {
           let tmp = {}
           tmp[keys[i]] = filterResult[keys[i]]
-          result.find.$and.push(tmp)
+          result["find"].$and.push(tmp)
         }
       }
     }
   }
 
-  if (typeof result.find.$and !== 'undefined' && result.find.$and.length === 0) {
-    result.find = {}
+  if (typeof result["find"].$and !== 'undefined' && result["find"].$and.length === 0) {
+    result["find"] = {}
     if (typeof defaultFind === 'object') {
-      result.find = defaultFind
+      result["find"] = defaultFind
     }
   }
   return result
 }
 
-function filterSorter (filterQuery) {
+export function filterSorter (filterQuery) {
   let filter = {}
   if (filterQuery.length >= 3 && filterQuery.indexOf(':') !== -1) {
     let splitFilter = filterQuery.split(',')
@@ -959,4 +964,45 @@ function filterSorter (filterQuery) {
     filter = fieldObject
   }
   return filter
+}
+
+export async function logToDB (db, logCollection, type, location, message, misc, consoleFlag, maxSize= 1024) {
+  if (typeof logCollection === 'undefined') { logCollection = 'logging' }
+  let tmp = {
+    time: new Date().toISOString(),
+    type: type,
+    location: location,
+    message: message
+  }
+
+  let size = 52428800
+  if (typeof maxSize === 'number') {
+    // converts it to bytes
+    size = 51200 * maxSize
+  }
+
+  if (typeof misc !== 'undefined') {
+    let keys = Object.keys(misc)
+    for (let i = 0; i < keys.length; i++) {
+      tmp[keys[i]] = misc[keys[i]]
+    }
+  }
+  if (consoleFlag) {
+    let miscTmp
+    if (typeof misc === 'undefined') {
+      miscTmp = {}
+    } else {
+      if (typeof misc !== 'object') {
+        miscTmp = {}
+      } else {
+        miscTmp = JSON.stringify(misc)
+      }
+    }
+
+    console.log(new Date().toISOString(), type, location, message, miscTmp)
+  }
+  // creates collection if not exist
+  await db.createCollection(logCollection, { capped: true, size: size })
+  // logs to console if itself has an issue
+  await db.collection(logCollection).insertOne(tmp)
 }

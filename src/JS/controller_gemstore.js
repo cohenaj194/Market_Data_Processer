@@ -1,7 +1,7 @@
 let rp = require('request-promise-native')
 let cheerio = require('cheerio');
 let custom = require('silveress_custom')
-let functions = require('../JS/functions')
+let functions = require('./functions')
 let {itemGems}  = require('gw2e-item-value')
 
 let timer = {}

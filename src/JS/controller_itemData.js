@@ -1,7 +1,7 @@
 let startTimer = Date.now()
 
 let custom = require('silveress_custom')
-let functions = require('../JS/functions')
+let functions = require('./functions')
 
 controller()
 async function controller(){

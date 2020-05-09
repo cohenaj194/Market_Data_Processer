@@ -1,4 +1,4 @@
-let functions = require('../JS/functions')
+let functions = require('./functions')
 let custom = require('silveress_custom')
 
 mainFunction(

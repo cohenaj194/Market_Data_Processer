@@ -1,6 +1,6 @@
 let rp = require('request-promise-native')
 let custom = require('silveress_custom')
-let functions = require('../JS/functions')
+let functions = require('./functions')
 
 let startTimer = Date.now()
 let timer = {}

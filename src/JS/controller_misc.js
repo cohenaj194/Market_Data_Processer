@@ -3,7 +3,7 @@ let startTimer = Date.now()
 const rp = require('request-promise-native')
 const custom = require('silveress_custom')
 const dataJson = require('../config/data')
-let functions = require('../JS/functions')
+let functions = require('./functions')
 
 let miscSpreadsheet = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 let timer = {}

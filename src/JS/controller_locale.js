@@ -1,5 +1,5 @@
 let custom = require('silveress_custom')
-let functions = require('../JS/functions')
+let functions = require('./functions')
 
 mainFunction(
   process.argv[2]
