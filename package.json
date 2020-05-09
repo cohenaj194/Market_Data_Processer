@@ -32,6 +32,7 @@
     "axios": "^0.19.2",
     "bcrypt": "^3.0.6",
     "cheerio": "^1.0.0-rc.3",
+    "dotenv": "^8.2.0",
     "fast-csv": "^3.4.0",
     "feed": "^4.0.0",
     "gw2e-item-value": "^3.2.11",
