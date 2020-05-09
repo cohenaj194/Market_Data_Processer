@@ -10,13 +10,13 @@ let startTimer = Date.now()
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
 
-controller()
+controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
 async function controller () {
   let {db, client} = await liftDB()
   timer["connection"] = (Date.now() - startTimer) / 1000
 
   let result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {logger.console(err);return {status:500}})
-  if (typeof result === 'undefined' || result.status !== 200 || typeof result.data === 'undefined' || typeof result.data.text !== 'undefined') { return client.close() }
+  if (typeof result === 'undefined' || result.status !== 200 || typeof result.data === 'undefined' || typeof result.data.text !== 'undefined') { await client.close(); return  }
   let serverBuild = result.data
 
   const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch(err => {logger.console(err); return []})
