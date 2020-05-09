@@ -26,8 +26,8 @@ const config = {
   },
   port: process.env.PORT || 97,
   ga: process.env.ga,
-
+  proxy: process.env.proxy || ""
 }
 
 export default config
-export const { name, version, env, db,port, ga} = config
+export const { name, version, env, db,port, ga, proxy} = config
