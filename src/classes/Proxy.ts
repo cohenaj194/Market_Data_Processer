@@ -2,7 +2,7 @@ import axios, {AxiosRequestConfig} from 'axios'
 import {proxy, name} from "../config/config"
 
 export default class Proxy{
-  private useProxy = false
+  useProxy = false
 
   constructor() {
     // inly use the proxy if its set

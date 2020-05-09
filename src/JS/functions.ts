@@ -470,25 +470,40 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
   let details = []
   let allInfo = []
 
-  let promises = idsStrs.map(async (idStr) => {
-    await getDetails(idStr, baseURL)
-        .then(
-            (result) => {
-              for (let j = 0; j < result.length; j++) {
-                let time = new Date().toISOString()
-                if (controller === "controller_listings") {
-                  let [tmp, marketData] = processRawDataForAllData(result[j], existingItems)
-                  allInfo.push(tmp)
-                  result[j] = marketData
-                }
-                result[j]["lastUpdated"] = time
-                details.push(result[j])
-              }
-            }
-        )
-        .catch((err) => {logger.console(err)});
-  })
-  await Promise.all(promises)
+  // function to process tehr esults, hense the name
+  const processResults = (result) =>{
+    for (let j = 0; j < result.length; j++) {
+      let time = new Date().toISOString()
+      if (controller === "controller_listings") {
+        let [tmp, marketData] = processRawDataForAllData(result[j], existingItems)
+        allInfo.push(tmp)
+        result[j] = marketData
+      }
+      result[j]["lastUpdated"] = time
+      details.push(result[j])
+    }
+  }
+
+  if(proxy.useProxy){
+    // if using the proxy send all teh requests there
+    let promises = idsStrs.map(async (idStr) => {
+      await getDetails(idStr, baseURL)
+          .then((result) => {processResults(result)})
+          .catch((err) => {logger.console(err)});
+    })
+    await Promise.all(promises)
+  }else{
+    // if not then batch it inhouse
+    let chunked = chunkArray (idsStrs, 50)
+    for(let i=0;i<chunked.length;i++){
+      let promises = idsStrs.map(async (idStr) => {
+        await getDetails(idStr, baseURL)
+            .then((result) => {processResults(result)})
+            .catch((err) => {logger.console(err)});
+      })
+      await Promise.all(promises)
+    }
+  }
 
   return [details, allInfo]
 }
