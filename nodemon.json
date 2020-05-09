@@ -1,6 +1,6 @@
 {
   "ignore": ["**/*.test.ts", "**/*.spec.ts", ".git", "node_modules"],
-  "watch": ["*"],
+  "watch": ["src", "src/**/"],
   "exec": "yarn start",
   "ext": "js,ts"
 }
