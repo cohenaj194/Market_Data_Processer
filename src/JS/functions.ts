@@ -465,43 +465,42 @@ export function getIDStrings (ids, length){
   return idsStr
 }
 
-export async function getDetailsController (idsStrs, baseURL:string, controller:string, existingItems) {
+export async function getDetailsController (idsStrs: Array<string>, baseURL:string, controller:string, existingItems) {
   //idsStr = ["19721"]
   let details = []
   let allInfo = []
 
   let promises = idsStrs.map(async (idStr) => {
-    await getDetails(idStr, baseURL, controller).then(
-        ([result]) => {
-          for (let j = 0; j < result.length; j++) {
-            let time = new Date().toISOString()
-            if(controller === "controller_listings"){
-              let [tmp, marketData] = processRawDataForAllData(result[j], existingItems)
-              allInfo.push(tmp)
-              result[j] = marketData
+    await getDetails(idStr, baseURL)
+        .then(
+            (result) => {
+              for (let j = 0; j < result.length; j++) {
+                let time = new Date().toISOString()
+                if (controller === "controller_listings") {
+                  let [tmp, marketData] = processRawDataForAllData(result[j], existingItems)
+                  allInfo.push(tmp)
+                  result[j] = marketData
+                }
+                result[j]["lastUpdated"] = time
+                details.push(result[j])
+              }
             }
-            result[j]["lastUpdated"] = time
-            details.push(result[j])
-          }
-        }
-    ).catch((error) => {
-      console.log(error)
-    })
+        )
+        .catch((err) => {logger.console(err)});
   })
   await Promise.all(promises)
 
   return [details, allInfo]
 }
 
-export async function getDetails (idStr:string, baseURL:string, controller:string):Promise<[Array<object>, string]> {
+export async function getDetails (idStr:string, baseURL:string):Promise<Array<object>> {
   let initial = await proxy.get(`${baseURL}?ids=${idStr}`).catch(err => logger.console(err))
 
-  let result = initial.data
   if (typeof initial.data.text !== 'undefined' || initial.status !== 200) {
-    result = []
+    return []
   }
 
-  return [result, controller]
+  return initial.data
 }
 
 export async function connectToDB () {
