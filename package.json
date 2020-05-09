@@ -9,19 +9,18 @@
   "keywords": [],
   "author": {
     "name": "Brendan Golden",
-    "discord": "@Silver#5563"
+    "discord": "@Silver#5563",
+    "email": "git@brendán.ie"
   },
   "license": "BlueOak-1.0.0",
   "bugs": "https://gitlab.com/Silvers_Gw2/Market_Data_Processer/issues",
-  "main": "Gw2_API.js",
+  "main": "build/src/Gw2_API.js",
   "scripts": {
+    "build": "tsc",
+    "prestart": "yarn build",
     "start": "node .",
     "dev": "nodemon",
-    "test": "echo 'testing'",
-    "test_jest": "jest --coverage",
-    "test_standard": "standard",
-    "update": "git stash && git checkout master && git pull origin master && yarn && pm2 start",
-    "update_backend": "git stash && git checkout master && git pull origin master && yarn",
+    "update": "git stash && git checkout master && git pull origin master && yarn && yarn build && pm2 start",
     "push": "git checkout master && yarn test && git push origin master --tags"
   },
   "devDependencies": {
