@@ -1,18 +1,23 @@
 let startTimer = Date.now()
-let functions = require('../JS/functions')
-const custom = require('silveress_custom')
-const dataJson = require('../config/data')
+
+import { liftDB,  dataToDbArray } from "../config/db"
+import { cutoffPercentages,logDB } from "../config/config"
+import { logToDB,dateAgo, getExistingItems, existingItemsToIDArray, calculateSold, chunkArray, minMaxAverage, addToDB } from "./functions";
+import { Logger } from "../classes/Logger"
+
+const logger = new Logger()
+
 
 let timer = {}
 let startTime = new Date().getTime()
-let oneDayAgo = functions.dateAgo("hours", 24)
-let twoDayAgo = functions.dateAgo("hours", 24 * 2)
-let sevenDayAgo = functions.dateAgo("hours", 24 * 7)
+let oneDayAgo = dateAgo("hours", 24)
+let twoDayAgo = dateAgo("hours", 24 * 2)
+let sevenDayAgo = dateAgo("hours", 24 * 7)
 
 let month = 30
-let oneMonthAgo = functions.dateAgo("days", month)
-let threeMonthAgo = functions.dateAgo("days", month * 3)
-let twelveMonthAgo = functions.dateAgo("days", month * 12)
+let oneMonthAgo = dateAgo("days", month)
+let threeMonthAgo = dateAgo("days", month * 3)
+let twelveMonthAgo = dateAgo("days", month * 12)
 
 let compressedDB = "marketDataArchiveTemp"
 let finalDB = "marketDataArchive"
@@ -28,34 +33,36 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller()
+controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
+
+// .catch((err) => {logger.console(err);return []})
 async function controller () {
-  let [db, client] = await functions.connectToDB ();
-  timer.connection = (Date.now() - startTimer) / 1000;
+  let {db, client} = await liftDB ();
+  timer["connection"] = (Date.now() - startTimer) / 1000;
 
-  let existingItems = await functions.getExistingItems(db, "allInfo", { marketable: true }, { id: 1 })
-  timer.gotAllInfo = (Date.now() - startTimer) / 1000
+  let existingItems = await getExistingItems(db, "allInfo", { marketable: true }, { id: 1 })
+  timer["gotAllInfo"] = (Date.now() - startTimer) / 1000
 
-  let ids = functions.existingItemsToIDArray(existingItems)
-  timer.ids = (Date.now() - startTimer) / 1000;
+  let ids = existingItemsToIDArray(existingItems)
+  timer["ids"] = (Date.now() - startTimer) / 1000;
 
   //ids = [19721,24]
 
   await processMinToHours(db, ids)
-  timer.processMinToHours = (Date.now() - startTimer) / 1000;
+  timer["processMinToHours"] = (Date.now() - startTimer) / 1000;
   timer["processMinToHours" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"minute" }, "id")
   timer["processMinToHours" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
 
   await processHoursToDays(db, ids)
-  timer.processHoursToDays = (Date.now() - startTimer) / 1000;
+  timer["processHoursToDays"] = (Date.now() - startTimer) / 1000;
   timer["processHoursToDays" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"hour" }, "id")
   timer["processHoursToDays" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
 
   await processDaysToMonths(db, ids)
-  timer.processDaysToMonths = (Date.now() - startTimer) / 1000;
+  timer["processDaysToMonths"] = (Date.now() - startTimer) / 1000;
 
-  timer.finish = (Date.now() - startTimer) / 1000
-  await custom.logToDB(db, dataJson.logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
+  timer["finish"] = (Date.now() - startTimer) / 1000
+  await logToDB(db, logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
   client.close()
 }
 
@@ -64,12 +71,12 @@ async function deleteArchivedData(db, collection, find, id){
   let tmp = {_id:0}
   tmp[id] = 1
   // 1 million as js does not like to have more objects than this, OOM
-  let items = await db.collection(collection).find(find).limit(1000000).project(tmp).toArray()
+  let items = await db.collection(collection).find(find).limit(1000000).project(tmp).toArray().catch((err) => {logger.console(err);return []})
   let deleteChunks = dataToDbDeleteArray (items, 500, "id")
   for (let i = 0; i < deleteChunks.arrays + 1; i++) {
     console.log("deleting",i, deleteChunks.arrays + 1)
     if (deleteChunks[i].length > 0) {
-      await db.collection(collection).bulkWrite(deleteChunks[i], { ordered: false }).catch((err) => { console.log('error', collection +': ' + err) })
+      await db.collection(collection).bulkWrite(deleteChunks[i], { ordered: false }).catch((err) => {logger.console(err);return []})
     }
   }
   return deleteChunks.arrays + 1
@@ -83,8 +90,8 @@ function dataToDbDeleteArray (data, limit, accessor) {
     let temp = {
       deleteOne: {}
     }
-    temp.deleteOne.filter = {}
-    temp.deleteOne.filter[accessor] = data[j][accessor]
+    temp.deleteOne["filter"] = {}
+    temp.deleteOne["filter"][accessor] = data[j][accessor]
 
     if (tmp[tmp.arrays].length < limit) {
       tmp[tmp.arrays].push(temp)
@@ -122,7 +129,7 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
     listed = 0
     delisted = 0
   }else{
-    [sold, listed, delisted] = functions.calculateSold(totalChanged, cutoffChange)
+    [sold, listed, delisted] = calculateSold(totalChanged, cutoffChange)
   }
 
   tmp[accessor][category + "_listed"] += listed
@@ -176,10 +183,10 @@ function compressItem (marketData) {
     if (typeof marketData[i - 1] !== 'undefined') {
       tempData[minuteID].keep = true
       // Offers
-      tempData = calculateSoldController(tempData, minuteID, marketData[i], marketData[i - 1], dataJson.cutoffPercentages, "sell")
+      tempData = calculateSoldController(tempData, minuteID, marketData[i], marketData[i - 1], cutoffPercentages, "sell")
 
       // requests
-      tempData = calculateSoldController(tempData, minuteID, marketData[i], marketData[i - 1], dataJson.cutoffPercentages, "buy")
+      tempData = calculateSoldController(tempData, minuteID, marketData[i], marketData[i - 1], cutoffPercentages, "buy")
     }
   }
 
@@ -299,7 +306,7 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
   return tmp
 }
 
-function sorter(a, b, field, reverse){
+function sorter(a, b, field, reverse?){
   if(!reverse){
     if (a[field] < b[field]) {
       return -1;
@@ -319,27 +326,27 @@ function sorter(a, b, field, reverse){
 }
 
 async function processMinToHours(db, ids){
-  let idChunked = functions.chunkArray (ids, 500)
+  let idChunked = chunkArray (ids, 500)
   for(let i=0;i<idChunked.length;i++){
     console.log("processMinToHours", i,idChunked.length)
     let hours = []
     let promises = idChunked[i].map(async (id) => {
       let tmp = {}
 
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"minute" }).toArray().catch((err) => { console.log('error', err) })
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"minute" }).toArray().catch((err) => {logger.console(err);return []})
       itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
 
       // the data now has to be
       itemData = compressItem (itemData)
       for(let j=0;j<itemData.length;j++){
-        let hourDate = functions.dateAgo("hours", 0, itemData[j].date)
+        let hourDate = dateAgo("hours", 0, itemData[j].date)
         let hourID = hourDate + '_' + itemData[j].itemID + "_hour"
-        tmp = mergeSmaller(tmp,itemData[j] , undefined, hourID, hourDate, "hour", new Date(functions.dateAgo("days", -8)).getTime(),fields, "hour")
+        tmp = mergeSmaller(tmp,itemData[j] , undefined, hourID, hourDate, "hour", new Date(dateAgo("days", -8)).getTime(),fields, "hour")
       }
 
       let itemKeys = Object.keys(tmp)
       for(let j=0;j<itemKeys.length;j++){
-        tmp[itemKeys[j]] = functions.minMaxAverage (tmp[itemKeys[j]], fields)
+        tmp[itemKeys[j]] = minMaxAverage (tmp[itemKeys[j]], fields)
         for(let k=0;k<fields.length;k++){
           delete tmp[itemKeys[j]][fields[k]]
         }
@@ -349,12 +356,12 @@ async function processMinToHours(db, ids){
     })
     await Promise.all(promises)
 
-    await functions.addToDB (db, compressedDB,  custom.dataToDbArray(hours, 25000, 'id'))
+    await addToDB (db, compressedDB,  dataToDbArray(hours, 25000, 'id'))
   }
 }
 
 async function processHoursToDays(db, ids){
-  let idChunked = functions.chunkArray (ids, 500)
+  let idChunked = chunkArray (ids, 500)
   let totals = {}
   for(let i=0;i<idChunked.length;i++){
     console.log("processHoursToDays", i,idChunked.length)
@@ -363,13 +370,13 @@ async function processHoursToDays(db, ids){
     let promises = idChunked[i].map(async (id) => {
       let tmp = {}
       let lastDay = {}
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).toArray().catch((err) => { console.log('error', err) })
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).toArray().catch((err) => {logger.console(err);return []})
       itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
 
       for(let j=0;j<itemData.length;j++){
-        let date = functions.dateAgo("days", 0, itemData[j].date, 1)
+        let date = dateAgo("days", 0, itemData[j].date, 1)
         let entryID = date + '_' + id + "_day"
-        tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date, "day", undefined,fields, "day", false)
+        tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date, "day", undefined,fields, "day")
 
         if(itemData[j].date >= oneDayAgo){
           lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1d", date, "hour", undefined,fields, "day")
@@ -387,7 +394,7 @@ async function processHoursToDays(db, ids){
 
       let itemKeys = Object.keys(tmp)
       for(let j=0;j<itemKeys.length;j++){
-        tmp[itemKeys[j]] = functions.minMaxAverage (tmp[itemKeys[j]], fields)
+        tmp[itemKeys[j]] = minMaxAverage (tmp[itemKeys[j]], fields)
         for(let k=0;k<fields.length;k++){
           delete tmp[itemKeys[j]][fields[k]]
         }
@@ -403,7 +410,7 @@ async function processHoursToDays(db, ids){
           lastUpdated: new Date().toISOString(),
         }
 
-        lastDay[day] = functions.minMaxAverage (lastDay[day], fields)
+        lastDay[day] = minMaxAverage (lastDay[day], fields)
         for(let k=0;k<keys.length;k++){
           temp[day+"_"+keys[k]] = lastDay[day][keys[k]]
         }
@@ -412,8 +419,8 @@ async function processHoursToDays(db, ids){
     })
     await Promise.all(promises)
 
-    await functions.addToDB (db, finalDB,  custom.dataToDbArray(days, 25000, 'id'))
-    await functions.addToDB (db, "allInfo",  custom.dataToDbArray(allData, 25000, 'id'))
+    await addToDB (db, finalDB,  dataToDbArray(days, 25000, 'id'))
+    await addToDB (db, "allInfo",  dataToDbArray(allData, 25000, 'id'))
 
     totals = processTotals(totals, days)
   }
@@ -422,11 +429,11 @@ async function processHoursToDays(db, ids){
   for(let i=0;i<itemKeys.length;i++){
     totalsArray.push(totals[itemKeys[i]])
   }
-  await functions.addToDB (db, "marketTotals",  custom.dataToDbArray(totalsArray, 25000, 'date'))
+  await addToDB (db, "marketTotals",  dataToDbArray(totalsArray, 25000, 'date'))
 }
 
 async function processDaysToMonths(db, ids){
-  let idChunked = functions.chunkArray (ids, 500)
+  let idChunked = chunkArray (ids, 500)
   for(let i=0;i<idChunked.length;i++){
     console.log("processDaysToMonths", i,idChunked.length)
     let allData = []
@@ -436,7 +443,7 @@ async function processDaysToMonths(db, ids){
       itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
 
       for(let j=0;j<itemData.length;j++){
-        let date = functions.dateAgo("days", 0, itemData[j].date, 1)
+        let date = dateAgo("days", 0, itemData[j].date, 1)
 
         if(itemData[j].date >= oneMonthAgo){
           lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1m", date, "hour", undefined,fields, "none")
@@ -460,7 +467,7 @@ async function processDaysToMonths(db, ids){
           lastUpdated: new Date().toISOString(),
         }
 
-        lastDay[day] = functions.minMaxAverage (lastDay[day], fields)
+        lastDay[day] = minMaxAverage (lastDay[day], fields)
         for(let k=0;k<keys.length;k++){
           temp[day+"_"+keys[k]] = lastDay[day][keys[k]]
         }
@@ -469,7 +476,7 @@ async function processDaysToMonths(db, ids){
     })
     await Promise.all(promises)
 
-    await functions.addToDB (db, "allInfo",  custom.dataToDbArray(allData, 25000, 'id'))
+    await addToDB (db, "allInfo",  dataToDbArray(allData, 25000, 'id'))
   }
 }
 
