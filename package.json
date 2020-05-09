@@ -20,6 +20,7 @@
     "prestart": "yarn build",
     "start": "node .",
     "dev": "nodemon",
+    "test": "echo 'test'",
     "update": "git stash && git checkout master && git pull origin master && yarn && yarn build && pm2 start",
     "push": "git checkout master && yarn test && git push origin master --tags"
   },
