@@ -469,32 +469,26 @@ export async function getDetailsController (idsStrs, baseURL:string, controller:
   //idsStr = ["19721"]
   let details = []
   let allInfo = []
-  let chunked = chunkArray (idsStrs, 50)
 
-  for(let i=0;i<chunked.length;i++){
-    let idsStr = chunked[i]
-    let promises = idsStr.map(async (idStr) => {
-      await getDetails(idStr, baseURL, controller).then(
+  let promises = idsStrs.map(async (idStr) => {
+    await getDetails(idStr, baseURL, controller).then(
         ([result]) => {
           for (let j = 0; j < result.length; j++) {
             let time = new Date().toISOString()
-            switch(controller){
-              case "controller_listings":{
-                let [tmp, marketData ] = processRawDataForAllData(result[j], existingItems)
-                allInfo.push(tmp)
-                result[j] = marketData
-                break
-              }
-              default:{}
+            if(controller === "controller_listings"){
+              let [tmp, marketData] = processRawDataForAllData(result[j], existingItems)
+              allInfo.push(tmp)
+              result[j] = marketData
             }
             result[j]["lastUpdated"] = time
             details.push(result[j])
           }
         }
-      ).catch((error) => { console.log(error) })
+    ).catch((error) => {
+      console.log(error)
     })
-    await Promise.all(promises)
-  }
+  })
+  await Promise.all(promises)
 
   return [details, allInfo]
 }
