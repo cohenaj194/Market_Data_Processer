@@ -1,4 +1,7 @@
-module.exports = function (ctx) {
+
+
+
+export const routes = (ctx) => {
   require('../routes/items.js')(ctx)
   require('../routes/recipes.js')(ctx)
   require('../routes/history.js')(ctx)
