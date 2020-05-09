@@ -9,12 +9,12 @@ node ./build/src/JS/controller_recipes.js
 sleep 10m
 
 # Kill previous scripts
-pkill -f "node controller_listings.js"
-pkill -f "node controller_listingsProcessing.js"
-pkill -f "node controller_build.js"
-pkill -f "node controller_misc.js"
-pkill -f "node controller_itemData.js"
-pkill -f "node controller_recipes.js"
+pkill -f "node ./build/src/JS/controller_listings.js"
+pkill -f "node ./build/src/JS/controller_listingsProcessing.js"
+pkill -f "node ./build/src/JS/controller_build.js"
+pkill -f "node ./build/src/JS/controller_misc.js"
+pkill -f "node ./build/src/JS/controller_itemData.js"
+pkill -f "node ./build/src/JS/controller_recipes.js"
 # These are under controller_build
-pkill -f "node controller_general.js"
-pkill -f "/usr/bin/node ./controller_general.js"
+pkill -f "node ./build/src/JS/controller_general.js"
+pkill -f "/usr/bin/node ./build/src/JS/controller_general.js"
