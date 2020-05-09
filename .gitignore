@@ -4,6 +4,9 @@
 /.idea
 /coverage
 
+/build
+
 # Files to ignore
-/config/data.json
-testing.*
+data.json
+test.*
+*.test.*
