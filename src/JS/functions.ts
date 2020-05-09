@@ -483,7 +483,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
       details.push(result[j])
     }
   }
-
+/*
   if(proxy.useProxy){
     // if using the proxy send all teh requests there
     let promises = idsStrs.map(async (idStr) => {
@@ -493,6 +493,9 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
     })
     await Promise.all(promises)
   }else{
+
+  */
+
     // if not then batch it inhouse
     let chunked = chunkArray (idsStrs, 50)
     for(let i=0;i<chunked.length;i++){
@@ -503,7 +506,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
       })
       await Promise.all(promises)
     }
-  }
+  //}
 
   return [details, allInfo]
 }
