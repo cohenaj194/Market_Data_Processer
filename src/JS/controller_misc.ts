@@ -2,19 +2,24 @@ let startTimer = Date.now()
 
 const rp = require('request-promise-native')
 const custom = require('silveress_custom')
-const dataJson = require('../config/data')
-let functions = require('./functions')
+
+import { liftDB } from "../config/db"
+import { logDB, googleSheets } from "../config/config"
+import { logToDB } from "./functions";
+import { Logger } from "../classes/Logger"
+
+const logger = new Logger()
 
 let miscSpreadsheet = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 let timer = {}
 
-controller()
+controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
 async function controller () {
-  let [db, client] = await functions.connectToDB ();
-  timer.connection = (Date.now() - startTimer) / 1000
+  let {db, client} = await liftDB ();
+  timer["connection"] = (Date.now() - startTimer) / 1000
 
   let updateItems = await getRaid()
-  timer.getRaid = (Date.now() - startTimer) / 1000
+  timer["getRaid"] = (Date.now() - startTimer) / 1000
 
   for (let i = 0; i < updateItems.collections.length; i++) {
     let collection = updateItems.collections[i]
@@ -28,14 +33,14 @@ async function controller () {
     timer[collection] = (Date.now() - startTimer) / 1000
   }
 
-  timer.finish = (Date.now() - startTimer) / 1000
-  await custom.logToDB(db, dataJson.logDB, 'info', 'controller_misc', 'success', timer, true)
-  await functions.disconnectFromDB (client);
+  timer["finish"] = (Date.now() - startTimer) / 1000
+  await logToDB(db, logDB, 'info', 'controller_misc', 'success', timer, true)
+  client.close()
 }
 
 async function getRaid () {
   let updateItems = { collections: [] }
-  let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + dataJson.googleSheets
+  let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + googleSheets
   let result = await custom.getURL(rp, url)
   if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
   let data = JSON.parse(result.body)
