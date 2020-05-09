@@ -80,7 +80,7 @@ export async function deleteItems (db, collection, deletionQuery) {
   await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err); return null })
 }
 
-export function minMaxAverage (allData, fields, naming, deleteFields) {
+export function minMaxAverage (allData, fields, naming?, deleteFields?) {
   let defaultNames = {
     min:"_min",
     max:"_max",
@@ -128,7 +128,7 @@ export function arrayAvg (arr) {
   return arr.reduce((a, b) => a + b, 0) / arr.length
 }
 
-export function dateAgo(type, quantity, customStart, seconds){
+export function dateAgo(type, quantity, customStart?, seconds?){
   let date = new Date()
   if(typeof type !== "string"){return date.toISOString()}
   if(typeof customStart === "string"){date = new Date(customStart)}
@@ -557,8 +557,7 @@ export function runScript (scriptPath, successMsg, parms) {
   })
 }
 
-export async function getExistingItems(db, collection, filter, project, field){
-  if(typeof field === "undefined"){field = "id"}
+export async function getExistingItems(db, collection, filter, project, field ="id"){
   let existingItemsRaw = await db.collection(collection).find(filter).project(project).toArray().catch((err) => { console.log('error', err) })
   let existingItems = {}
   for (let i = 0; i < existingItemsRaw.length; i++) {
