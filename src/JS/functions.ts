@@ -1,15 +1,18 @@
 let custom = require('silveress_custom')
 let ua = require('universal-analytics')
 let uuid = require('uuid-by-string')
-let rp = require('request-promise-native')
 let mongodb = require('mongodb').MongoClient
 let config = require('../config/config')
 let childProcess = require('child_process')
 let csv = require('fast-csv');
 const JsonStreamStringify = require('json-stream-stringify');
 let Feed = require('feed').Feed;
-import {key, ga, cutoffPercentages} from "../config/config"
 
+import {key, ga, cutoffPercentages} from "../config/config"
+import Proxy from "../classes/Proxy"
+import {Logger} from "../classes/Logger"
+const proxy = new Proxy()
+const logger = new Logger()
 
 const functions = {
   defaultPath: defaultPath,
@@ -421,28 +424,27 @@ export async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
   }
 }
 
-export async function getExistingIDs(db, patch, collection, find){
+export async function getExistingIDs(db, patch, collection, find = {}){
   let existing = {}
-  if(typeof find === "undefined"){find = {}}
   if (patch !== 'true') {
-    let idsDB0 = await db.collection(collection).find(find).project({ id: 1 }).toArray()
+    let idsDB0 = await db.collection(collection).find(find).project({ id: 1 }).toArray().catch(err => {logger.console(err); return []})
     for (let i = 0; i < idsDB0.length; i++) { existing[idsDB0[i].id] = true }
   }
   return existing
 }
 
-export async function getIDs (existing, baseURL, controller, requests) {
-  let result = await custom.getURL(rp, baseURL, { gzip:true })
-  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
-  requests = custom.bumpRequests(controller, requests)
-  let ids = JSON.parse(result.body)
+export async function getIDs ( baseURL, existing= {}):Promise<Array<object>> {
+  let initial = await proxy.get(baseURL).catch(err => logger.console(err))
+  if (typeof initial.data.text !== 'undefined' || initial.status !== 200) { return [] }
+
+  let ids = initial.data
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
     if (existing[ids[i]] !== true) {
       tmp.push(ids[i])
     }
   }
-  return [tmp, requests]
+  return tmp
 }
 
 export function getIDStrings (ids, length){
@@ -463,7 +465,7 @@ export function getIDStrings (ids, length){
   return idsStr
 }
 
-export async function getDetailsController (idsStrs, baseURL, controller, requests, existingItems) {
+export async function getDetailsController (idsStrs, baseURL:string, controller:string, existingItems) {
   //idsStr = ["19721"]
   let details = []
   let allInfo = []
@@ -474,9 +476,6 @@ export async function getDetailsController (idsStrs, baseURL, controller, reques
     let promises = idsStr.map(async (idStr) => {
       await getDetails(idStr, baseURL, controller).then(
         ([result]) => {
-          if(result.length !== 0){
-            requests = custom.bumpRequests(controller, requests)
-          }
           for (let j = 0; j < result.length; j++) {
             let time = new Date().toISOString()
             switch(controller){
@@ -488,7 +487,7 @@ export async function getDetailsController (idsStrs, baseURL, controller, reques
               }
               default:{}
             }
-            result[j].lastUpdated = time
+            result[j]["lastUpdated"] = time
             details.push(result[j])
           }
         }
@@ -497,21 +496,17 @@ export async function getDetailsController (idsStrs, baseURL, controller, reques
     await Promise.all(promises)
   }
 
-  return [details, requests, allInfo]
+  return [details, allInfo]
 }
 
-export async function getDetails (idStr, baseURL, controller) {
-  let result = await custom.getURL(rp, baseURL+ '?ids=' + idStr, { gzip:true })
+export async function getDetails (idStr:string, baseURL:string, controller:string):Promise<[Array<object>, string]> {
+  let initial = await proxy.get(`${baseURL}?ids=${idStr}`).catch(err => logger.console(err))
 
-  if (
-    typeof result.body === 'undefined'
-    || typeof result.error !== 'undefined'
-    || !custom.IsJsonString(result.body)
-  ) {
-    return [[], controller]
+  let result = initial.data
+  if (typeof initial.data.text !== 'undefined' || initial.status !== 200) {
+    result = []
   }
 
-  result = JSON.parse(result.body)
   return [result, controller]
 }
 
@@ -528,12 +523,10 @@ export async function addToDB (db, collection,  dbArray){
   }
 }
 
-export async function logging(db, controller, timer, requests,timerCollection, requestsCollection){
+export async function logging(db, controller, timer, requests,timerCollection= "logging", requestsCollection= "monitoring"){
   if(typeof controller !== "string"){return null}
   if(typeof timer !== "object"){return null}
   if(typeof requests !== "object"){return null}
-  if(typeof timerCollection === "undefined"){timerCollection = "logging"}
-  if(typeof requestsCollection === "undefined"){requestsCollection = "monitoring"}
 
   await custom.logToDB(db, timerCollection, 'info', controller, 'success', timer, true)
 
