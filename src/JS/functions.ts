@@ -447,8 +447,8 @@ export async function getIDs ( baseURL, existing= {}):Promise<Array<object>> {
   return tmp
 }
 
-export function getIDStrings (ids, length){
-  if(typeof length === "undefined"){length = 200}
+export function getIDStrings (ids, length = 200){
+  if(typeof ids === "undefined"){return []}
   let idsStr = []
   let tmp = []
   for (let i = 0; i < ids.length; i++) {
@@ -536,10 +536,10 @@ export async function logging(db, controller, timer, requests,timerCollection= "
   if(typeof timer !== "object"){return null}
   if(typeof requests !== "object"){return null}
 
-  await custom.logToDB(db, timerCollection, 'info', controller, 'success', timer, true)
+  await logToDB(db, timerCollection, 'info', controller, 'success', timer, true)
 
-  if (requests.requests.count > 0) {
-    await custom.logToDB(db, requestsCollection, 'requests', controller, 'success', requests, true, 100)
+  if (typeof requests.requests !== "undefined" && requests.requests.count > 0) {
+    await logToDB(db, requestsCollection, 'requests', controller, 'success', requests, true, 100)
   }
 }
 
@@ -547,14 +547,19 @@ export async function disconnectFromDB (client) {
   await client.close()
 }
 
-export function runScript (scriptPath, successMsg, parms) {
+export async function runScript (scriptPath, successMsg, parms) {
   let invoked = false
   let process = childProcess.fork(scriptPath, parms)
 
-  process.on('exit', function (code) {
+  await process.on('exit', function (code) {
     if (invoked) { return } else { invoked = true }
     let err = code === 0 ? null : 'exit code ' + code
-    if (err === null) { console.log('success', successMsg) } else { console.log('error', err) }
+    if (err === null) {
+      console.log('success', successMsg)
+    } else {
+      console.log('error', err)
+    }
+    return
   })
 }
 

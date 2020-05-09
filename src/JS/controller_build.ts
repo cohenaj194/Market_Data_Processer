@@ -16,7 +16,7 @@ async function controller () {
   timer["connection"] = (Date.now() - startTimer) / 1000
 
   let result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {logger.console(err);return {status:500}})
-  if (typeof result.data.text !== 'undefined' || result.status !== 200) { return null }
+  if (typeof result === 'undefined' || result.status !== 200 || typeof result.data === 'undefined' || typeof result.data.text !== 'undefined') { return client.close() }
   let serverBuild = result.data
 
   const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch(err => {logger.console(err); return []})
@@ -31,7 +31,7 @@ async function controller () {
     await db.collection('build').insertOne(tmp).catch(err => {logger.console(err); return []})
 
     // run teh gemstore script on a new build
-    runScript('./controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
+    await runScript('./build/src/JS/controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
 
     runScripts = true
     newBuild = true
@@ -101,12 +101,16 @@ async function scriptController (newBuild) {
       id:"id"
     },
   ]
+
+  let running = []
   for(let i=0;i<data.length;i++){
     let params = [newBuild, data[i].url, data[i].controller, data[i].collection, data[i].queryLength, data[i].id]
-    runScript('./controller_general.js', data[i].successMsg, params)
+    running.push(runScript('./build/src/JS/controller_general.js', data[i].successMsg, params))
   }
   // run the localisation
-  runScript('./controller_locale.js', "Finished Locale", [newBuild])
+  running.push(runScript('./build/src/JS/controller_locale.js', "Finished Locale", [newBuild]))
+
+  await Promise.all(running).then(()=>{console.log("here")})
 }
 
 function calculateRunScript (iso, build){
