@@ -6,14 +6,11 @@ const custom = require('silveress_custom')
 import { liftDB } from "../config/db"
 import { logDB, googleSheets } from "../config/config"
 import { logToDB } from "./functions";
-import { Logger } from "../classes/Logger"
-
-const logger = new Logger()
 
 let miscSpreadsheet = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 let timer = {}
 
-controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
+controller()
 async function controller () {
   let {db, client} = await liftDB ();
   timer["connection"] = (Date.now() - startTimer) / 1000
@@ -35,7 +32,7 @@ async function controller () {
 
   timer["finish"] = (Date.now() - startTimer) / 1000
   await logToDB(db, logDB, 'info', 'controller_misc', 'success', timer, true)
-  client.close()
+  await client.close()
 }
 
 async function getRaid () {

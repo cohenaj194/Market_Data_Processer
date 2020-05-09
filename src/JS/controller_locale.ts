@@ -1,11 +1,9 @@
 import { getIDs, getDetailsController, getIDStrings, logging, getExistingIDs} from "./functions"
 import { liftDB, addItemBulk, dataToDbArray } from "../config/db"
-import { Logger } from "../classes/Logger"
-const logger = new Logger()
 
 mainFunction(
   process.argv[2]
-).then(() => console.log("Complete")).catch((err) => logger.console(err))
+)
 
 async function mainFunction(patch){
   let baseURL = "https://api.guildwars2.com/v2/items"
@@ -61,7 +59,7 @@ async function mainFunction(patch){
 
   await logging(db, controller, timer, requests);
 
-  client.close()
+  await client.close()
 }
 
 async function processForLang(lang,idStr, baseURL, controller, requests){

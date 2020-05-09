@@ -33,7 +33,7 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
+controller()
 
 // .catch((err) => {logger.console(err);return []})
 async function controller () {
@@ -63,7 +63,7 @@ async function controller () {
 
   timer["finish"] = (Date.now() - startTimer) / 1000
   await logToDB(db, logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
-  client.close()
+  await client.close()
 }
 
 

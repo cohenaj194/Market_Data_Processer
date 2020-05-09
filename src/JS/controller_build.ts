@@ -10,7 +10,7 @@ let startTimer = Date.now()
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
 
-controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
+controller()
 async function controller () {
   let {db, client} = await liftDB()
   timer["connection"] = (Date.now() - startTimer) / 1000
@@ -47,7 +47,7 @@ async function controller () {
   timer["finish"] = (Date.now() - startTimer) / 1000
 
   await logging(db, "controller_build", timer, requests);
-  client.close()
+  await client.close()
 }
 
 async function scriptController (newBuild) {
