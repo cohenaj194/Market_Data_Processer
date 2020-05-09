@@ -1,10 +1,10 @@
-#!/bin/cron
+#!/bin/bash
 parent_path=$( cd "$(dirname "${BASH_SOURCE[0]}")" ; pwd -P )
 cd "$parent_path"
-cd ../../JS
+cd ../
 
 echo "Controller: Recipes, mystic forge"
-node controller_recipes.js
+node ./build/src/JS/controller_recipes.js
 # Offset from the Main Gw2 scripts
 sleep 10m
 
