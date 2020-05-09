@@ -26,7 +26,7 @@ const config = {
     uri: dbURL,
     database: process.env.db
   },
-  port: process.env.PORT || 97,
+  port: process.env.port || 97,
   ga: process.env.ga,
   key: process.env.key,
   proxy: process.env.proxy || "",
