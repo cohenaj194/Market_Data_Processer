@@ -435,7 +435,7 @@ export async function getExistingIDs(db, patch, collection, find = {}){
 
 export async function getIDs ( baseURL, existing= {}):Promise<Array<object>> {
   let initial = await proxy.get(baseURL).catch(err => logger.console(err))
-  if (typeof initial.data.text !== 'undefined' || initial.status !== 200) { return [] }
+  if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') { return [] }
 
   let ids = initial.data
   let tmp = []
@@ -511,7 +511,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
 export async function getDetails (idStr:string, baseURL:string):Promise<Array<object>> {
   let initial = await proxy.get(`${baseURL}?ids=${idStr}`).catch(err => logger.console(err))
 
-  if (typeof initial.data.text !== 'undefined' || initial.status !== 200) {
+  if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') {
     return []
   }
 
