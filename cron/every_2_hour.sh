@@ -1,7 +1,6 @@
-#!/bin/bash
+#!/bin/cron
 parent_path=$( cd "$(dirname "${BASH_SOURCE[0]}")" ; pwd -P )
 cd "$parent_path"
 cd ../../JS
 
-echo "Controller: Build"
-node controller_build.js
+pkill -f "node controller_build.js"
