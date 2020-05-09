@@ -1,12 +1,14 @@
 import { getIDs, getDetailsController, getIDStrings, logging, getExistingItems, dateAgo} from "./functions"
 import { liftDB, addItemBulk, dataToDbArray } from "../config/db"
+import {Logger} from "../classes/Logger"
+const logger = new Logger()
 
 mainFunction(
   "https://api.guildwars2.com/v2/commerce/listings",
   "controller_listings",
   "marketDataArchiveTemp",
   175,
-)
+).then(() => console.log("Complete")).catch((err) => logger.console(err));
 
 let startTimer = Date.now()
 async function mainFunction(baseURL, controller, collection, perQuery){

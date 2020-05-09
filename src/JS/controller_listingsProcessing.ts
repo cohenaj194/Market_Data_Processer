@@ -33,7 +33,7 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller()
+controller().then(() => console.log("Complete")).catch((err) => logger.console(err));
 
 // .catch((err) => {logger.console(err);return []})
 async function controller () {
