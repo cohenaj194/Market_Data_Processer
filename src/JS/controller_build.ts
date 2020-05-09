@@ -1,23 +1,26 @@
-let rp = require('request-promise-native')
-let custom = require('silveress_custom')
-let functions = require('./functions')
+import {runScript, logging} from "./functions"
+import { liftDB } from "../config/db"
+import Proxy from "../classes/Proxy"
+import {Logger} from "../classes/Logger"
+
+const proxy = new Proxy()
+const logger = new Logger()
 
 let startTimer = Date.now()
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
 
-controller()
+controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
 async function controller () {
-  let [db, client] = await functions.connectToDB ();
-  timer.connection = (Date.now() - startTimer) / 1000
+  let {db, client} = await liftDB()
+  timer["connection"] = (Date.now() - startTimer) / 1000
 
-  let result = await custom.getURL(rp, 'https://api.guildwars2.com/v2/build')
-  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
-  let serverBuild = JSON.parse(result.body)
-  requests = custom.bumpRequests('controller_build', requests)
+  let result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {logger.console(err);return {status:500}})
+  if (typeof result.data.text !== 'undefined' || result.status !== 200) { return null }
+  let serverBuild = result.data
 
-  const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch((err) => { console.log('error', err) })
-  timer.getBuild = (Date.now() - startTimer) / 1000
+  const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch(err => {logger.console(err); return []})
+  timer["getBuild"] = (Date.now() - startTimer) / 1000
 
   let iso = new Date().toISOString()
   let runScripts = false
@@ -25,10 +28,10 @@ async function controller () {
 
   if (build.length === 0) {
     let tmp = { id:serverBuild.id, iso: iso, epoch: Date.parse(iso) }
-    await db.collection('build').insertOne(tmp).catch((err) => { console.log('error', err) })
+    await db.collection('build').insertOne(tmp).catch(err => {logger.console(err); return []})
 
     // run teh gemstore script on a new build
-    functions.runScript('./controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
+    runScript('./controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
 
     runScripts = true
     newBuild = true
@@ -39,12 +42,12 @@ async function controller () {
   }
 
   if(runScripts){
-    await scriptController(newBuild, db)
+    await scriptController(newBuild)
   }
-  timer.finish = (Date.now() - startTimer) / 1000
+  timer["finish"] = (Date.now() - startTimer) / 1000
 
-  await functions.logging(db, "controller_build", timer, requests);
-  await functions.disconnectFromDB (client);
+  await logging(db, "controller_build", timer, requests);
+  client.close()
 }
 
 async function scriptController (newBuild) {
@@ -100,10 +103,10 @@ async function scriptController (newBuild) {
   ]
   for(let i=0;i<data.length;i++){
     let params = [newBuild, data[i].url, data[i].controller, data[i].collection, data[i].queryLength, data[i].id]
-    functions.runScript('./controller_general.js', data[i].successMsg, params)
+    runScript('./controller_general.js', data[i].successMsg, params)
   }
   // run the localisation
-  functions.runScript('./controller_locale.js', "Finished Locale", [newBuild])
+  runScript('./controller_locale.js', "Finished Locale", [newBuild])
 }
 
 function calculateRunScript (iso, build){
