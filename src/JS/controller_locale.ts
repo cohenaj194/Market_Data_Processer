@@ -1,9 +1,12 @@
-let custom = require('silveress_custom')
-let functions = require('./functions')
+import { getIDs, getDetailsController, getIDStrings, logging, getExistingIDs} from "./functions"
+import { liftDB, addItemBulk, dataToDbArray } from "../config/db"
+import { Logger } from "../classes/Logger"
+const logger = new Logger()
 
 mainFunction(
   process.argv[2]
-)
+).then(() => console.log("Complete")).catch((err) => logger.console(err))
+
 async function mainFunction(patch){
   let baseURL = "https://api.guildwars2.com/v2/items"
   let collection = "items"
@@ -17,22 +20,21 @@ async function mainFunction(patch){
   let startTimer = Date.now()
   let timer = {}
   let requests = { requests: { count: 0, times: {} } }
-  let ids
 
-  timer.patch = patch
-  timer.controller = controller
+  timer["patch"] = patch
+  timer["controller"] = controller
 
-  let [db, client] = await functions.connectToDB ();
-  timer.connection = (Date.now() - startTimer) / 1000;
+  let {db, client} = await liftDB()
+  timer["connection"] = (Date.now() - startTimer) / 1000;
 
-  let existing = await functions.getExistingIDs(db, patch, collection);
-  timer.existing = (Date.now() - startTimer) / 1000;
+  let existing = await getExistingIDs(db, patch, collection);
+  timer["existing"] = (Date.now() - startTimer) / 1000;
 
-  [ids, requests] = await functions.getIDs (existing, baseURL, controller, requests);
-  timer.ids = (Date.now() - startTimer) / 1000;
+  let ids = await getIDs (baseURL, existing)
+  timer["ids"] = (Date.now() - startTimer) / 1000;
 
-  let idStr = functions.getIDStrings (ids, perQuery);
-  timer.idStr = (Date.now() - startTimer) / 1000;
+  let idStr = getIDStrings (ids, perQuery);
+  timer["idStr"] = (Date.now() - startTimer) / 1000;
 
   let allData = []
   for(let i=0;i<locales.length;i++){
@@ -44,27 +46,25 @@ async function mainFunction(patch){
       sleep(60000)
     }
   }
-  timer.processForLang = (Date.now() - startTimer) / 1000;
+  timer["processForLang"] = (Date.now() - startTimer) / 1000;
 
   let processed = processData(allData)
-  timer.processData = (Date.now() - startTimer) / 1000;
+  timer["processData"] = (Date.now() - startTimer) / 1000;
 
-  let dbArray = custom.dataToDbArray(processed,25000, accessor, { firstAdded: new Date().toISOString() });
-  timer.dbArray = (Date.now() - startTimer) / 1000;
+  let dbArray = dataToDbArray(processed,25000, accessor, { firstAdded: new Date().toISOString() });
+  timer["dbArray"] = (Date.now() - startTimer) / 1000;
 
-  await functions.addToDB (db, "allInfo",  dbArray);
-  timer.addToDB_allInfo = (Date.now() - startTimer) / 1000;
+  await addItemBulk (db, "allInfo",  dbArray);
+  timer["addToDB_allInfo"] = (Date.now() - startTimer) / 1000;
 
-  timer.finish = (Date.now() - startTimer) / 1000;
+  timer["finish"] = (Date.now() - startTimer) / 1000;
 
-  await functions.logging(db, controller, timer, requests);
+  await logging(db, controller, timer, requests);
 
-  await functions.disconnectFromDB (client);
+  client.close()
 }
 
 async function processForLang(lang,idStr, baseURL, controller, requests){
-  let results
-
   // process idStr for the lang
   // add &lang=lang onto the end of each one
   let idStrLang = []
@@ -73,14 +73,14 @@ async function processForLang(lang,idStr, baseURL, controller, requests){
   }
 
   // data = {}
-  [results, requests] = await functions.getDetailsController (idStrLang, baseURL, controller, requests, undefined);
+  let results = await getDetailsController (idStrLang, baseURL, controller,undefined );
 
   let data = []
   // cycle through results
   for(let i=0;i<results.length;i++){
-    let tmp = {id: results[i].id}
-    tmp["name_"+ lang] = results[i].name
-    tmp["description_"+ lang] = results[i].description
+    let tmp = {id: results[i]["id"]}
+    tmp["name_"+ lang] = results[i]["name"]
+    tmp["description_"+ lang] = results[i]["description"]
     data.push(tmp)
   }
 
