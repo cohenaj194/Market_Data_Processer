@@ -6,7 +6,6 @@ export const routes = (ctx) => {
   require('../routes/recipes.js')(ctx)
   require('../routes/history.js')(ctx)
   require('../routes/status.js')(ctx)
-  require('../routes/events')(ctx)
   require('../routes/skins')(ctx)
   require('../routes/achievements')(ctx)
   require('../routes/currencies')(ctx)
