@@ -16,6 +16,7 @@ server.listen(port, async () => {
 
   routes({ db, server, ga })
 
+
   // report success
   console.log(`[info]: ${name} ${version} ready to accept connections on port ${port} in ${env} environment.`)
 })
