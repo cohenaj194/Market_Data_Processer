@@ -30,20 +30,32 @@ install_dependencies:
     paths:
       - node_modules/
   only:
-    - master
+    refs:
+      - master
+    changes:
+      - cron/**/*
+      - src/**/*
 
 testing:
   stage: test
   script: yarn test
   only:
-    - master
+    refs:
+      - master
+    changes:
+      - cron/**/*
+      - src/**/*
 
 frontend:
   stage: deploy
   script:
     - ssh $SERVER_USER@$SERVER_IP_FRONTEND "cd ${FOLDER_PATH_FRONTEND} && yarn ${UPDATE_CMD_FRONTEND}"
   only:
-    - master
+    refs:
+      - master
+    changes:
+      - cron/**/*
+      - src/**/*
 
 #backend:
 #  stage: deploy
