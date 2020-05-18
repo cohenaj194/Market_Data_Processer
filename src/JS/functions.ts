@@ -433,7 +433,7 @@ export async function getExistingIDs(db, patch, collection, find = {}){
   return existing
 }
 
-export async function getIDs ( baseURL, existing= {}):Promise<Array<object>> {
+export async function getIDs ( baseURL, existing= {}):Promise<Array<number>> {
   let initial = await proxy.get(baseURL).catch(err => logger.console(err))
   if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') { return [] }
 
