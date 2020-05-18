@@ -582,7 +582,7 @@ export function processRawDataForAllData (dataRaw, existingItems) {
   tmp["AccountBound"] = false
   tmp["lastUpdate"] = new Date().toISOString()
 
-  let progressionValues = cutoffPercentages.map(number => parseInt(number,10))
+  let progressionValues = cutoffPercentages.map(number => parseFloat(number))
   let ownData = [existingItems[tmp["id"]]]
 
   let example = [{ buy_cutoff_price: {}, sell_cutoff_price: {} }]
