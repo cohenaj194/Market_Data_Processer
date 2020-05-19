@@ -218,12 +218,12 @@ export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,d
   const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
   const filename = "datawars2"+ path.replace(/\//gi, '_').replace("_csv", '.csv')
 
-  // Flush the headers before we start pushing the CSV content
-  res.flushHeaders();
-
   // Set approrpiate download headers
   res.setHeader('Content-disposition', `attachment; filename=${filename}`);
   res.writeHead(200, { 'Content-Type': 'text/csv' });
+
+  // Flush the headers before we start pushing the CSV content
+  res.flushHeaders();
 
   // Pipe/stream the query result to the response via the CSV transformer stream
   let options = {}
