@@ -59,7 +59,7 @@ module.exports = function (ctx) {
       return result
     }
 
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', defaultFind, undefined, defaultHeaders, transform)
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {id: {$gte:0}}, undefined, defaultHeaders, transform)
     next()
   })
 }
