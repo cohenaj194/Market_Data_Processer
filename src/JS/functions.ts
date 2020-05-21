@@ -216,7 +216,7 @@ export async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
 
 export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform){
   const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
-  const filename = "datawars2"+ path.replace(/\//gi, '_').replace("_csv", '.csv')
+  const filename = `api.datawars2.ie${path.split("?")[0].replace(/\//gi, '_').replace("_csv", '.csv')}`
 
   // Set approrpiate download headers
   res.setHeader('Content-disposition', `attachment; filename=${filename}`);
