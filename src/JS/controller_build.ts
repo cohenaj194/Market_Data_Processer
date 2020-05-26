@@ -34,7 +34,7 @@ async function controller () {
     await runScript('./build/src/JS/controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
 
     runScripts = true
-    newBuild = true
+    //newBuild = true
   }
 
   if (build.length === 1) {
