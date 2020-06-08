@@ -2,6 +2,7 @@ import { name,version, port, env, ga } from "./config/config"
 import restify from "restify"
 import { liftDB } from "./config/db"
 import { routes } from "./config/routeController"
+import corsMiddleware from "restify-cors-middleware"
 
 // setup server
 const server = restify.createServer({ name: name, version: version })
@@ -10,6 +11,15 @@ server.use(restify.plugins.bodyParser({ mapParams: true }))
 server.use(restify.plugins.acceptParser(server.acceptable))
 server.use(restify.plugins.queryParser({ mapParams: true }))
 server.use(restify.plugins.fullResponse())
+
+// CORS
+const cors = corsMiddleware({
+  origins: ["*"],
+  allowHeaders: ["*"],
+  exposeHeaders: ["*"]
+})
+server.pre(cors.preflight)
+server.use(cors.actual)
 
 server.listen(port, async () => {
   let {db} = await liftDB(true)
