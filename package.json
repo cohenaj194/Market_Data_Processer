@@ -46,6 +46,7 @@
     "request-promise-native": "^1.0.5",
     "restify": "^6.3.4",
     "restify-cors-middleware": "^1.1.1",
+    "restify-cors-middleware2": "^2.1.0",
     "rimraf": "^2.6.2",
     "saslprep": "^1.0.3",
     "silveress_custom": "^3.0.20",
