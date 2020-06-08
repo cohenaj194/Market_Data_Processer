@@ -7,11 +7,6 @@ import corsMiddleware from "restify-cors-middleware"
 // setup server
 const server = restify.createServer({ name: name, version: version })
 
-server.use(restify.plugins.bodyParser({ mapParams: true }))
-server.use(restify.plugins.acceptParser(server.acceptable))
-server.use(restify.plugins.queryParser({ mapParams: true }))
-server.use(restify.plugins.fullResponse())
-
 // CORS
 const cors = corsMiddleware({
   origins: ["*"],
@@ -20,6 +15,13 @@ const cors = corsMiddleware({
 })
 server.pre(cors.preflight)
 server.use(cors.actual)
+
+server.use(restify.plugins.bodyParser({ mapParams: true }))
+server.use(restify.plugins.acceptParser(server.acceptable))
+server.use(restify.plugins.queryParser({ mapParams: true }))
+server.use(restify.plugins.fullResponse())
+
+
 
 server.listen(port, async () => {
   let {db} = await liftDB(true)
