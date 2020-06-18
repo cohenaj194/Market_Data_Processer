@@ -17,4 +17,14 @@ module.exports = function (ctx) {
     await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'key')
     next()
   })
+
+  server.get('/gw2/v1/misc/festival', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, "misc_festivals", req.url, active, "festival,year,start,end,type,id,quantity", undefined, undefined, { row: 1 })
+    next()
+  })
+
+  server.get('/gw2/v1/misc/festival/keys', async (req, res, next) => {
+    await functions.defaultPath(db, req, res, "misc_festivals", req.url, active, defaultFields, 'key')
+    next()
+  })
 }
