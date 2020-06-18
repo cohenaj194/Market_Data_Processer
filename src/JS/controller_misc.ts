@@ -1,9 +1,8 @@
 let startTimer = Date.now()
 
-const rp = require('request-promise-native')
-const custom = require('silveress_custom')
+import axios from "axios"
 
-import { liftDB } from "../config/db"
+import { liftDB, dataToDbArray , addItemBulk} from "../config/db"
 import { logDB, googleSheets } from "../config/config"
 import { logToDB } from "./functions";
 import {Logger} from "../classes/Logger"
@@ -17,44 +16,32 @@ async function controller () {
   let {db, client} = await liftDB ();
   timer["connection"] = (Date.now() - startTimer) / 1000
 
-  let updateItems = await getRaid()
-  timer["getRaid"] = (Date.now() - startTimer) / 1000
-
-  for (let i = 0; i < updateItems.collections.length; i++) {
-    let collection = updateItems.collections[i]
-    let updateArrayItems = custom.dataToDbArray(updateItems[collection], 25000, 'row')
-
-    for (let j = 0; j < updateArrayItems.arrays + 1; j++) {
-      if (updateArrayItems[j].length > 0) {
-        await db.collection(collection).bulkWrite(updateArrayItems[j], { ordered: false }).catch((err) => { console.log('error', 'setting' + collection + ': ' + err) })
-      }
-    }
-    timer[collection] = (Date.now() - startTimer) / 1000
-  }
+  // run all of these in paralell
+  await Promise.all(
+      [
+          getRaid(db)
+      ]
+  ).catch(err => console.log(err))
 
   timer["finish"] = (Date.now() - startTimer) / 1000
   await logToDB(db, logDB, 'info', 'controller_misc', 'success', timer, true)
   await client.close()
 }
 
-async function getRaid () {
-  let updateItems = { collections: [] }
-  let url = 'https://sheets.googleapis.com/v4/spreadsheets/' + miscSpreadsheet + '/values/Raids?key=' + googleSheets
-  let result = await custom.getURL(rp, url)
-  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
-  let data = JSON.parse(result.body)
-  if (typeof data.values === 'function') { return null }
+async function getRaid (db) {
+  let page = "Raids"
+  let collection = 'misc_raidMarketable'
+  let url = `https://sheets.googleapis.com/v4/spreadsheets/${miscSpreadsheet}/values/${page}?key=${googleSheets}`
 
-  let collection = 'raidMarketable'
-  if (typeof updateItems['misc_' + collection] === 'undefined') {
-    updateItems['misc_' + collection] = []
-    updateItems.collections.push('misc_' + collection)
-  }
+  let dataArray = []
+  let response = await axios.get(encodeURI(url)).then(response => response).catch((err)=> {console.log(err);return {status:400,data:{values:[]}}})
+  if (response.status !== 200 ) { return null }
 
-  let headers = data.values[0]
-  for (let i = 1; i < data.values.length; i++) {
+  let formatted = response.data
+  let headers = formatted.values[0]
+  for (let i = 1; i < formatted.values.length; i++) {
     let tmp = { row: i }
-    let row = data.values[i]
+    let row = formatted.values[i]
     for (let j = 0; j < headers.length; j++) {
       let header = headers[j]
       let value = row[j]
@@ -67,7 +54,12 @@ async function getRaid () {
       header = header.toLowerCase()
       tmp[header] = value
     }
-    updateItems['misc_' + collection].push(tmp)
+    dataArray.push(tmp)
   }
-  return updateItems
+
+  if (dataArray.length > 0) {
+    let updateArrayItems = dataToDbArray(dataArray, 25000, 'row')
+    await addItemBulk(db, collection, updateArrayItems)
+    timer[collection] = (Date.now() - startTimer) / 1000
+  }
 }
