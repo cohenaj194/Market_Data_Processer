@@ -6,6 +6,7 @@ export const collections = async (db)=>{
     await db.createCollection("marketTotals")
     await db.createCollection("monitoring")
     await db.createCollection("misc_raidMarketable")
+    await db.createCollection("misc_festivals")
     await db.createCollection("achievements")
     await db.createCollection("currencies")
     await db.createCollection("items")
@@ -35,6 +36,7 @@ export const indexes = async (db)=>{
     await db.collection('monitoring').createIndex({ 'time': 1, 'type': 1 })
 
     await db.collection('misc_raidMarketable').createIndex({ 'row': 1 })
+    await db.collection('misc_festivals').createIndex({ 'row': 1 })
     await db.collection('achievements').createIndex({ 'id': 1 })
     await db.collection('currencies').createIndex({ 'id': 1 })
     await db.collection('items').createIndex({ 'id': 1 })
