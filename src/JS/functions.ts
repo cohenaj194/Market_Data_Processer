@@ -243,7 +243,7 @@ export async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFiel
   if(endpoint === "marketDataArchiveTemp"){
     sortedQuery.find.type = "hour"
   }
-  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).stream();
+  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
   // Set approrpiate download headers
   res.setHeader('Content-disposition', 'application/json; charset=utf-8');
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
