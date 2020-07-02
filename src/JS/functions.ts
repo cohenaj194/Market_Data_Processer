@@ -853,9 +853,11 @@ export function querySorter (query, active, endpoint, defaultFields, defaultFind
 
   result["project"] = { _id: 0 }
   if (active.project) {
-    let fieldsArray = result["fields"].split(',')
-    for (let i = 0; i < fieldsArray.length; i++) {
-      result["project"][fieldsArray[i]] = 1
+    if(result["fields"] !== "IAmEvonGnashblade "){
+      let fieldsArray = result["fields"].split(',')
+      for (let i = 0; i < fieldsArray.length; i++) {
+        result["project"][fieldsArray[i]] = 1
+      }
     }
   }
 
