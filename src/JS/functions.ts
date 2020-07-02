@@ -215,7 +215,7 @@ export async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
 }
 
 export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform){
-  const cursor = db.collection(endpoint).find(sortedQuery.find).sort(defaultSort).limit(limit)
+  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit)
   const filename = `api-datawars2-ie${path.split("?")[0].replace(/\//gi, '_').replace("_csv", '.csv')}`
 
   // Set approrpiate download headers
@@ -231,6 +231,10 @@ export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,d
   let fields = sortedQuery.fields.split(',')
   if(fields.length >0 ){options["headers"] = fields}
   if (typeof defaultHeaders !== 'undefined') { options["headers"] = defaultHeaders }
+
+  if(sortedQuery.fields === "IAmEvonGnashblade"){
+    options["headers"] = true
+  }
 
   if (typeof transform !== 'undefined') { options["transform"] = transform }
 
@@ -853,7 +857,7 @@ export function querySorter (query, active, endpoint, defaultFields, defaultFind
 
   result["project"] = { _id: 0 }
   if (active.project) {
-    if(result["fields"] !== "IAmEvonGnashblade "){
+    if(result["fields"] !== "IAmEvonGnashblade"){
       let fieldsArray = result["fields"].split(',')
       for (let i = 0; i < fieldsArray.length; i++) {
         result["project"][fieldsArray[i]] = 1
