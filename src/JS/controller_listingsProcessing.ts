@@ -407,7 +407,7 @@ async function processHoursToDays(db, ids){
         if(typeof lastDay[day] === "undefined"){continue}
         let temp = {
           id:lastDay[day].itemID,
-          lastUpdated: new Date().toISOString(),
+          lastUpdate: new Date().toISOString(),
         }
 
         lastDay[day] = minMaxAverage (lastDay[day], fields)
@@ -464,7 +464,7 @@ async function processDaysToMonths(db, ids){
         if(typeof lastDay[day] === "undefined"){continue}
         let temp = {
           id:lastDay[day].itemID,
-          lastUpdated: new Date().toISOString(),
+          lastUpdate: new Date().toISOString(),
         }
 
         lastDay[day] = minMaxAverage (lastDay[day], fields)

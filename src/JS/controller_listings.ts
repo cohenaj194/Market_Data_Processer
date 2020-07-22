@@ -62,7 +62,7 @@ function compressItem (marketData) {
     marketData[i].type = "minute"
     marketData[i].date = currentTime
     marketData[i].iso = currentTime
-    marketData[i].lastUpdated = currentTime
+    marketData[i].lastUpdate = currentTime
     marketData[i].id = currentTime + '_' + marketData[i].itemID
     tmp.push(marketData[i])
   }

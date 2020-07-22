@@ -24,8 +24,8 @@ async function mainFunction(){
     result[i].id = (i+1) * -1
     // set type
     result[i].type = "MysticForge"
-    // update lastUpdated
-    result[i].lastUpdated = new Date().toISOString()
+    // update lastUpdate
+    result[i].lastUpdate = new Date().toISOString()
   }
 
   let collection = "recipes"

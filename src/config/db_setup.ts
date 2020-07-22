@@ -46,7 +46,7 @@ export const indexes = async (db)=>{
 
 
     await db.collection('listings').createIndex({ 'id': 1 })
-    await db.collection('listings').createIndex({ 'lastUpdated': 1 })
+    await db.collection('listings').createIndex({ 'lastUpdate': 1 })
     await db.collection('listings').createIndex({ 'iso': 1 })
     await db.collection('listings').createIndex({ 'deleteDate': 1 })
     await db.collection('listings').createIndex({ 'itemID': 1 })

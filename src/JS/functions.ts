@@ -483,7 +483,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
         allInfo.push(tmp)
         result[j] = marketData
       }
-      result[j]["lastUpdated"] = time
+      result[j]["lastUpdate"] = time
       details.push(result[j])
     }
   }

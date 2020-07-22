@@ -9,7 +9,7 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v1/recipes/csv', async (req, res, next) => {
     let collection = 'recipeInfo'
-    let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdated'
+    let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdate'
 
     await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', defaultFind)
     next()
@@ -17,7 +17,7 @@ module.exports = function (ctx) {
 
   server.get('/gw2/v1/recipes/json', async (req, res, next) => {
     let collection = 'recipeInfo'
-    let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdated'
+    let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdate'
 
     await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind)
     next()
@@ -26,7 +26,7 @@ module.exports = function (ctx) {
   // V2 recipes
   server.get('/gw2/v2/recipes', async (req, res, next) => {
     let collection = 'recipes'
-    let defaultFields = 'id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type,lastUpdated'
+    let defaultFields = 'id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type,lastUpdate'
 
     await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind)
     next()
@@ -53,7 +53,7 @@ module.exports = function (ctx) {
           result["item_"+  (i+1)  + "_quantity"] = row.ingredients[i].count
         }
         if(i === 3){
-          result.lastUpdated = row.lastUpdated
+          result.lastUpdate = row.lastUpdate
         }
       }
       return result
