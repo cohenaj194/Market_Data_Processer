@@ -753,6 +753,20 @@ export function processRawDataForAllData (dataRaw, existingItems) {
   tmp["roi"] = parseInt(roi,10) || 0
   tmp["profit"] = tmp["profit"].toFixed(0) -0 || 0
 
+  // if there are no listings then dont return these values to all data
+  if(dataRaw.sells.length === 0){
+    delete tmp["sell_quantity"]
+    delete tmp["sell_price"]
+    delete tmp["roi"]
+    delete tmp["profit"]
+  }
+  if(dataRaw.buys.length === 0){
+    delete tmp["buy_quantity"]
+    delete tmp["buy_price"]
+    delete tmp["roi"]
+    delete tmp["profit"]
+  }
+
   delete tmp["buy_cutoff_price_before"]
   delete tmp["buy_cutoff_qty_before"]
   delete tmp["buy_cutoff_price_after"]
@@ -770,13 +784,18 @@ export function processMarketData (tmp) {
   marketDataTmp["id"] = tmp.lastUpdate + '_' + tmp.id
   marketDataTmp["iso"] = tmp.lastUpdate
   marketDataTmp["itemID"] = tmp.id
-  marketDataTmp["buy_quantity"] = tmp.buy_quantity
 
-  marketDataTmp["buy_price"] = tmp.buy_price
-  marketDataTmp["buy_listings"] = tmp.buy_listings
-  marketDataTmp["sell_quantity"] = tmp.sell_quantity
-  marketDataTmp["sell_price"] = tmp.sell_price
-  marketDataTmp["sell_listings"] = tmp.sell_listings
+  if(tmp.buy_quantity > 0){
+    marketDataTmp["buy_quantity"] = tmp.buy_quantity
+    marketDataTmp["buy_price"] = tmp.buy_price
+    marketDataTmp["buy_listings"] = tmp.buy_listings
+  }
+
+  if(tmp.sell_quantity > 0){
+    marketDataTmp["sell_quantity"] = tmp.sell_quantity
+    marketDataTmp["sell_price"] = tmp.sell_price
+    marketDataTmp["sell_listings"] = tmp.sell_listings
+  }
 
   marketDataTmp["buy_cutoff_qty_before"] = tmp.buy_cutoff_qty_before
   marketDataTmp["buy_cutoff_qty_after"] = tmp.buy_cutoff_qty_after

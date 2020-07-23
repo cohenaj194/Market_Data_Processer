@@ -135,7 +135,7 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
   tmp[accessor][category + "_listed"] += listed
   tmp[accessor][category + "_delisted"] += delisted
   tmp[accessor][category + "_sold"] += sold
-  tmp[accessor][category + "_value"] += (sold * currentMarketData[category + "_price"])
+  tmp[accessor][category + "_value"] += (sold * currentMarketData[category + "_price"]) || 0
 
   if(category === "sell"){
     tmp[accessor][category + "_delisted_value"] += (delisted * currentMarketData[category + "_price"])
@@ -153,6 +153,8 @@ function compressItem (marketData) {
       tempData[minuteID] = {
         itemID: marketData[i].itemID,
         count: 0,
+        buy_count: 0,
+        sell_count: 0,
         buy_quantity: 0,
         buy_price: 0,
         sell_quantity: 0,
@@ -175,10 +177,17 @@ function compressItem (marketData) {
     }
 
     tempData[minuteID].count += 1
-    tempData[minuteID].buy_quantity += marketData[i].buy_quantity
-    tempData[minuteID].buy_price += marketData[i].buy_price
-    tempData[minuteID].sell_quantity += marketData[i].sell_quantity
-    tempData[minuteID].sell_price += marketData[i].sell_price
+
+    if(marketData[i].buy_quantity){
+      tempData[minuteID].buy_count += 1
+      tempData[minuteID].buy_quantity += marketData[i].buy_quantity
+      tempData[minuteID].buy_price += marketData[i].buy_price
+    }
+    if(marketData[i].sell_quantity){
+      tempData[minuteID].sell_count += 1
+      tempData[minuteID].sell_quantity += marketData[i].sell_quantity
+      tempData[minuteID].sell_price += marketData[i].sell_price
+    }
 
     if (typeof marketData[i - 1] !== 'undefined') {
       tempData[minuteID].keep = true
@@ -207,6 +216,8 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
     tmp[accessor] = {
       itemID: toMerge.itemID,
       count: 0,
+      buy_count: 0,
+      sell_count: 0,
       buy_quantity: 0,
       buy_price: 0,
       sell_quantity: 0,
@@ -249,19 +260,32 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
     ){
       continue
     }
+    let value = toMerge[mergeKeys[j]]
+    // only deal in numbers from ehre on out
+    if(isNaN(value) || !isFinite(value) || value === 0){
+      continue
+    }
+
     if(
       mergeKeys[j] === "buy_quantity"
       || mergeKeys[j] === "buy_price"
       || mergeKeys[j] === "sell_quantity"
       || mergeKeys[j] === "sell_price"
     ){
-      if(typeof toMerge[mergeKeys[j]] === "number"){
-        tmp[accessor][mergeKeys[j]].push(toMerge[mergeKeys[j]])
+      if(mergeKeys[j] === "buy_quantity" || mergeKeys[j] === "buy_price"){
+        if(toMerge["buy_quantity"] === 0){ continue }
       }
-      if(typeof toMerge[mergeKeys[j]] === "object"){
-        for(let k=0;k<toMerge[mergeKeys[j]].length;k++){
-          if(typeof toMerge[mergeKeys[j]][k] === "number"){
-            tmp[accessor][mergeKeys[j]].push(toMerge[mergeKeys[j]][k])
+      if(mergeKeys[j] === "sell_quantity" || mergeKeys[j] === "sell_price"){
+        if(toMerge["sell_quantity"] === 0){ continue }
+      }
+
+      if(typeof value === "number"){
+        tmp[accessor][mergeKeys[j]].push(value)
+      }
+      if(typeof value=== "object"){
+        for(let k=0;k<value.length;k++){
+          if(typeof value[k] === "number"){
+            tmp[accessor][mergeKeys[j]].push(value[k])
           }
         }
       }
@@ -271,6 +295,8 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
 
     if(
       mergeKeys[j] === "count"
+        || mergeKeys[j] === "buy_count"
+        || mergeKeys[j] === "sell_count"
       || mergeKeys[j] === "sell_listed"
       || mergeKeys[j] === "sell_delisted"
       || mergeKeys[j] === "sell_sold"
@@ -281,24 +307,24 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
       || mergeKeys[j] === "buy_value"
       || mergeKeys[j] === "sell_delisted_value"
     ){
-      if(typeof toMerge[mergeKeys[j]] === "number"){
-        tmp[accessor][mergeKeys[j]] += toMerge[mergeKeys[j]]
+      if(typeof value === "number"){
+        tmp[accessor][mergeKeys[j]] += value
         continue
       }
     }
     if(mergeKeys[j].indexOf("_min") !== -1){
       let newKey = mergeKeys[j].replace("_min","")
-      tmp[accessor][newKey].push(toMerge[mergeKeys[j]])
+      tmp[accessor][newKey].push(value)
       continue
     }
     if(mergeKeys[j].indexOf("_max") !== -1){
       let newKey = mergeKeys[j].replace("_max","")
-      tmp[accessor][newKey].push(toMerge[mergeKeys[j]])
+      tmp[accessor][newKey].push(value)
       continue
     }
     if(mergeKeys[j].indexOf("_avg") !== -1){
       let newKey = mergeKeys[j].replace("_avg","")
-      tmp[accessor][newKey].push(toMerge[mergeKeys[j]])
+      tmp[accessor][newKey].push(value)
       //continue
     }
 
