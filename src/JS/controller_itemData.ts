@@ -51,25 +51,25 @@ function processItemData (items, stats) {
     itemData["description"] = item.description
     itemData["default_skin"] = item.default_skin
     itemData["AccountBound"] = false
-    if (typeof item.details !== 'undefined') {
+    if (item.details) {
       itemData["weaponType"] = item.details.type
-      if (typeof item.details.infix_upgrade !== 'undefined') {
-        if (typeof item.details.infix_upgrade.id !== 'undefined' && item.details.infix_upgrade.id !== '') {
+      if (item.details.infix_upgrade) {
+        if (item.details.infix_upgrade.id && item.details.infix_upgrade.id !== '') {
           itemData["statID"] = item.details.infix_upgrade.id
-          if (typeof stats[itemData["statID"]] !== 'undefined') {
+          if (stats[itemData["statID"]]) {
             itemData["statName"] = stats[itemData["statID"]].name
           }
         }
       }
-      if (typeof item.details.suffix_item_id !== 'undefined' && item.details.suffix_item_id !== '') {
+      if (item.details.suffix_item_id && item.details.suffix_item_id !== '') {
         itemData["upgrade1"] = item.details.suffix_item_id - 0 || 0
       }
-      if (typeof item.details.secondary_suffix_item_id !== 'undefined' && item.details.secondary_suffix_item_id !== '') {
+      if (item.details.secondary_suffix_item_id && item.details.secondary_suffix_item_id !== '') {
         itemData["upgrade2"] = item.details.secondary_suffix_item_id - 0 || 0
       }
     }
     itemData["binding"] = 'None'
-    if (typeof item.flags !== 'undefined') {
+    if (item.flags) {
       for (let ii = 0; ii < item.flags.length; ii++) {
         itemData[item.flags[ii]] = true
         if (item.flags[ii] === 'AccountBound') {
@@ -80,7 +80,7 @@ function processItemData (items, stats) {
         }
       }
     }
-    if (typeof item.description !== 'undefined' && item.description.indexOf('Element:') !== -1) {
+    if (item.description && item.description.indexOf('Element:') !== -1) {
       itemData["charm"] = item.description.slice(item.description.indexOf('c>') + 2, item.description.indexOf('<br'))
     }
 
