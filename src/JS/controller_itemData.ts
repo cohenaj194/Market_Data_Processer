@@ -67,6 +67,10 @@ function processItemData (items, stats) {
       if (item.details.secondary_suffix_item_id && item.details.secondary_suffix_item_id !== '') {
         itemData["upgrade2"] = item.details.secondary_suffix_item_id - 0 || 0
       }
+
+      if(item.details.weight_class){
+        itemData["weight"] = item.details.weight_class
+      }
     }
     itemData["binding"] = 'None'
     if (item.flags) {
