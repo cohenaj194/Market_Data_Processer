@@ -749,8 +749,8 @@ export function processRawDataForAllData (dataRaw, existingItems) {
 
   tmp["profit"] = ((tmp["sell_price"] * 0.85) - tmp["buy_price"]) || 0
 
-  let roi = (tmp["profit"]/tmp["buy_price"]).toFixed(3)
-  tmp["roi"] = parseInt(roi,10) || 0
+  let roi = ((tmp["profit"]/tmp["buy_price"])*10000).toFixed(3)
+  tmp["roi"] = parseInt(roi,10)/10000 || 0
   tmp["profit"] = tmp["profit"].toFixed(0) -0 || 0
 
   // if there are no listings then dont return these values to all data
