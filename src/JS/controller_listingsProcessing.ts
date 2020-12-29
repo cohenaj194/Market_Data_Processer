@@ -465,7 +465,7 @@ async function processDaysToMonths(db, ids){
     let allData = []
     let promises = idChunked[i].map(async (id) => {
       let lastDay = {}
-      let itemData = await db.collection("marketTotals").find({ itemID: id, type:"day", date:{$gte: twelveMonthAgo}  }).toArray().catch((err) => { console.log('error', err) })
+      let itemData = await db.collection(finalDB).find({ itemID: id, type:"day", date:{$gte: twelveMonthAgo}  }).toArray().catch((err) => { console.log('error', err) })
       itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
 
       for(let j=0;j<itemData.length;j++){
