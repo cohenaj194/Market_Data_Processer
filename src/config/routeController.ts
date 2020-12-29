@@ -1,9 +1,10 @@
+import {Ctx} from "./db_entities";
+import {recipes} from "../routes/recipes"
 
 
-
-export const routes = (ctx) => {
+export const routes = (ctx: Ctx) => {
   require('../routes/items.js')(ctx)
-  require('../routes/recipes.js')(ctx)
+  recipes(ctx)
   require('../routes/history.js')(ctx)
   require('../routes/status.js')(ctx)
   require('../routes/skins')(ctx)

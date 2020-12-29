@@ -29,7 +29,8 @@
     "@types/node": "^13.13.5",
     "@types/restify": "^8.4.2",
     "@types/restify-cors-middleware": "^1.0.1",
-    "nodemon": "^1.11.0"
+    "nodemon": "^1.11.0",
+    "typescript": "^3.8.3"
   },
   "dependencies": {
     "axios": "^0.19.2",
@@ -44,14 +45,12 @@
     "mongodb": "^3.3.0",
     "request": "^2.83.0",
     "request-promise-native": "^1.0.5",
-    "restify": "^6.3.4",
+    "restify": "^8.2.0",
     "restify-cors-middleware": "^1.1.1",
-    "restify-cors-middleware2": "^2.1.0",
     "rimraf": "^2.6.2",
     "saslprep": "^1.0.3",
     "silveress_custom": "^3.0.20",
     "stats-array": "^0.1.2",
-    "typescript": "^3.8.3",
     "universal-analytics": "^0.4.16",
     "uuid-by-string": "^0.5.2",
     "winston": "^3.0.0-rc1"

@@ -1,8 +1,8 @@
-let functions = require('../JS/functions')
+import {Ctx} from "../config/db_entities";
+import {defaultPath} from '../JS/functions';
 
-module.exports = function (ctx) {
-  const db = ctx.db
-  const server = ctx.server
+export const recipes = (ctx: Ctx) =>  {
+  const {db,server} = ctx;
 
   let active = { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }
   let defaultFind = {}
@@ -11,7 +11,7 @@ module.exports = function (ctx) {
     let collection = 'recipeInfo'
     let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdate'
 
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', defaultFind)
+    await defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', defaultFind, undefined, undefined, undefined)
     next()
   })
 
@@ -19,7 +19,7 @@ module.exports = function (ctx) {
     let collection = 'recipeInfo'
     let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdate'
 
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind)
+    await defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind, undefined, undefined, undefined)
     next()
   })
 
@@ -28,7 +28,7 @@ module.exports = function (ctx) {
     let collection = 'recipes'
     let defaultFields = 'id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type,lastUpdate'
 
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {id: {$gte:0}})
+    await defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {id: {$gte:0}}, undefined, undefined, undefined)
     next()
   })
 
@@ -43,6 +43,7 @@ module.exports = function (ctx) {
         createdBy: row.disciplines.join(","),
         output: row.output_item_id,
         outputQuantity: row.output_item_count,
+        lastUpdate: undefined
       }
       for(let i=0;i<5;i++){
         result["item_"+ (i+1) + "_id"] = ""
@@ -60,7 +61,7 @@ module.exports = function (ctx) {
     }
 
     active.project = false
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {id: {$gte:0}}, undefined, defaultHeaders, transform)
+    await defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {id: {$gte:0}}, undefined, defaultHeaders, transform)
     next()
   })
 }
