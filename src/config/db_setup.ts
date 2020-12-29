@@ -1,6 +1,7 @@
+import {Db} from "./db";
 
 // this creates teh collections
-export const collections = async (db)=>{
+export const collections = async (db: Db)=>{
     await db.createCollection("allInfo")
     await db.createCollection("allInfo")
     await db.createCollection("marketTotals")
@@ -21,7 +22,7 @@ export const collections = async (db)=>{
 };
 
 // this creates teh indexes
-export const indexes = async (db)=>{
+export const indexes = async (db: Db)=>{
     await db.collection('allInfo').createIndex({ 'id': 1 })
     await db.collection('allInfo').createIndex({ 'lastHourlyUpdate': 1 })
     await db.collection('allInfo').createIndex({ 'lastStatsUpdate': 1 })
