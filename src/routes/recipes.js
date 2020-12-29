@@ -28,7 +28,7 @@ module.exports = function (ctx) {
     let collection = 'recipes'
     let defaultFields = 'id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type,lastUpdate'
 
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind)
+    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, {id: {$gte:0}})
     next()
   })
 
