@@ -1138,10 +1138,10 @@ graceful-fs@^4.1.11, graceful-fs@^4.1.2:
   resolved "https://registry.yarnpkg.com/graceful-fs/-/graceful-fs-4.1.15.tgz#ffb703e1066e8a0eeaa4c8b80ba9253eeefbfb00"
   integrity sha512-6uHUhOPEBgQ24HM+r6b/QwWfZq+yiFcipKFrOFiBEnWdy5sdzYoi+pJeQaPI5qOLRFqWmAXUPQNsielzdLoecA==
 
-gw2e-item-value@^3.2.11:
-  version "3.2.11"
-  resolved "https://registry.yarnpkg.com/gw2e-item-value/-/gw2e-item-value-3.2.11.tgz#3b75e63b3cd9d13482669160953685bc06a2810e"
-  integrity sha512-rYHCVbfVJA6KQ79zb4yyuhLKnS86eEz+49u6+fPgCxOAIHbVeyHHEXUyIQ0B2jOmwZC0FXZLtzc812Q0rxqx0w==
+gw2e-item-value@^3.4.11:
+  version "3.4.11"
+  resolved "https://registry.yarnpkg.com/gw2e-item-value/-/gw2e-item-value-3.4.11.tgz#e3736e3d036d06561f70b10c997ae259fb536c02"
+  integrity sha512-aSCJEfOR29TN98Vb4Pl2u0LffoYIHH17ntHKEzlZwimpEgfBgm66q0QLgNbpXrsLPkrPM7SRpDpghcnlmdtEkQ==
   dependencies:
     fast-get "^1.0.2"
 

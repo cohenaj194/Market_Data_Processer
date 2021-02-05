@@ -3,6 +3,11 @@ parent_path=$( cd "$(dirname "${BASH_SOURCE[0]}")" ; pwd -P )
 cd "$parent_path"
 cd ../
 
+# Force refresh gem price
+yarn add gw2e-item-value
+yarn build
+
+
 echo "Controller: Recipes, mystic forge"
 node ./build/src/JS/controller_recipes.js
 # Offset from the Main Gw2 scripts
