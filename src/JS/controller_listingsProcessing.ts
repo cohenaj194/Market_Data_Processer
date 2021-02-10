@@ -3,9 +3,6 @@ let startTimer = Date.now()
 import { liftDB,  dataToDbArray } from "../config/db"
 import { cutoffPercentages,logDB } from "../config/config"
 import { logToDB,dateAgo, getExistingItems, existingItemsToIDArray, calculateSold, chunkArray, minMaxAverage, addToDB } from "./functions";
-import { Logger } from "../classes/Logger"
-
-const logger = new Logger()
 
 
 let timer = {}
@@ -33,9 +30,9 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller().then(() => console.log("Complete")).catch((err) => logger.console(err));
+controller().then(() => console.log("Complete")).catch((err) => console.log(err));
 
-// .catch((err) => {logger.console(err);return []})
+// .catch((err) => {console.log(err);return []})
 async function controller () {
   let {db, client} = await liftDB ();
   timer["connection"] = (Date.now() - startTimer) / 1000;
@@ -71,12 +68,12 @@ async function deleteArchivedData(db, collection, find, id){
   let tmp = {_id:0}
   tmp[id] = 1
   // 1 million as js does not like to have more objects than this, OOM
-  let items = await db.collection(collection).find(find).limit(1000000).project(tmp).toArray().catch((err) => {logger.console(err);return []})
+  let items = await db.collection(collection).find(find).limit(1000000).project(tmp).toArray().catch((err) => {console.log(err);return []})
   let deleteChunks = dataToDbDeleteArray (items, 500, "id")
   for (let i = 0; i < deleteChunks.arrays + 1; i++) {
     console.log("deleting",i, deleteChunks.arrays + 1)
     if (deleteChunks[i].length > 0) {
-      await db.collection(collection).bulkWrite(deleteChunks[i], { ordered: false }).catch((err) => {logger.console(err);return []})
+      await db.collection(collection).bulkWrite(deleteChunks[i], { ordered: false }).catch((err) => {console.log(err);return []})
     }
   }
   return deleteChunks.arrays + 1
@@ -359,7 +356,7 @@ async function processMinToHours(db, ids){
     let promises = idChunked[i].map(async (id) => {
       let tmp = {}
 
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"minute" }).toArray().catch((err) => {logger.console(err);return []})
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"minute" }).toArray().catch((err) => {console.log(err);return []})
       itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
 
       // the data now has to be
@@ -396,7 +393,7 @@ async function processHoursToDays(db, ids){
     let promises = idChunked[i].map(async (id) => {
       let tmp = {}
       let lastDay = {}
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).toArray().catch((err) => {logger.console(err);return []})
+      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).toArray().catch((err) => {console.log(err);return []})
       itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
 
       for(let j=0;j<itemData.length;j++){
