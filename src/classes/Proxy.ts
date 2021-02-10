@@ -21,7 +21,7 @@ export default class Proxy{
           .then(response => {
             if (response.status === 200) {this.useProxy = true}
           })
-          .catch(err=> console.log(err))
+          .catch(()=> console.log("Proxy Failed"))
     }
   }
 
