@@ -23,7 +23,13 @@ pkill -f "/usr/bin/node ./build/src/JS/controller_general.js"
 
 pkill -f "node ./build/src/JS/controller_itemData.js"
 pkill -f "node ./build/src/JS/controller_listings.js"
-pkill -f "node ./build/src/JS/controller_listingsProcessing.js"
+pkill -f "node ./build/src/JS/controller_listingsProcessing.js min"
+pkill -f "node ./build/src/JS/controller_listingsProcessing.js hour"
+pkill -f "node ./build/src/JS/controller_listingsProcessing.js day"
 pkill -f "node ./build/src/JS/controller_locale.js"
 pkill -f "node ./build/src/JS/controller_misc.js"
 pkill -f "node ./build/src/JS/controller_recipes.js"
+
+
+echo "Controller: Listings - Process - day"
+node ./build/src/JS/controller_listingsProcessing.js day

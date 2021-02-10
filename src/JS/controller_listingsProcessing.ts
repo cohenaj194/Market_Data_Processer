@@ -1,8 +1,8 @@
 let startTimer = Date.now()
 
-import { liftDB,  dataToDbArray } from "../config/db"
+import { liftDB,  dataToDbArray, getItems } from "../config/db"
 import { cutoffPercentages,logDB } from "../config/config"
-import { logToDB,dateAgo, getExistingItems, existingItemsToIDArray, calculateSold, chunkArray, minMaxAverage, addToDB } from "./functions";
+import { logToDB,dateAgo, calculateSold, chunkArray, minMaxAverage, addToDB } from "./functions";
 
 
 let timer = {}
@@ -30,33 +30,48 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller().then(() => console.log("Complete")).catch((err) => console.log(err));
+
+interface AllInfo {
+  id: number
+}
+
+controller(process.argv[2]).then(() => console.log("Complete")).catch((err) => console.log(err));
 
 // .catch((err) => {console.log(err);return []})
-async function controller () {
+async function controller (group: string = "min") {
   let {db, client} = await liftDB ();
   timer["connection"] = (Date.now() - startTimer) / 1000;
 
-  let existingItems = await getExistingItems(db, "allInfo", { marketable: true }, { id: 1 })
-  timer["gotAllInfo"] = (Date.now() - startTimer) / 1000
-
-  let ids = existingItemsToIDArray(existingItems)
+  let ids: number[] = await getItems<AllInfo>(db, "allInfo", { marketable: true }, { id: 1 }).then(results => results.map(item => item.id)).catch(err => {console.log(err); return []});
   timer["ids"] = (Date.now() - startTimer) / 1000;
 
   //ids = [19721,24]
 
-  await processMinToHours(db, ids)
-  timer["processMinToHours"] = (Date.now() - startTimer) / 1000;
-  timer["processMinToHours" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"minute" }, "id")
-  timer["processMinToHours" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
+  switch (group) {
+    case "min":{
+      await processMinToHours(db, ids)
+      timer["processMinToHours"] = (Date.now() - startTimer) / 1000;
+      timer["processMinToHours" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"minute" }, "id")
+      timer["processMinToHours" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
+      break
+    }
+    case "hour":{
+      await processHoursToDays(db, ids)
+      timer["processHoursToDays"] = (Date.now() - startTimer) / 1000;
+      timer["processHoursToDays" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"hour" }, "id")
+      timer["processHoursToDays" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
+      break
+    }
 
-  await processHoursToDays(db, ids)
-  timer["processHoursToDays"] = (Date.now() - startTimer) / 1000;
-  timer["processHoursToDays" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"hour" }, "id")
-  timer["processHoursToDays" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
-
-  await processDaysToMonths(db, ids)
-  timer["processDaysToMonths"] = (Date.now() - startTimer) / 1000;
+    case "day":{
+      await processDaysToMonths(db, ids)
+      timer["processDaysToMonths"] = (Date.now() - startTimer) / 1000;
+      break
+    }
+    default: {
+      break
+    }
+  }
 
   timer["finish"] = (Date.now() - startTimer) / 1000
   await logToDB(db, logDB, 'info', 'controller_listingProcessing', 'success', timer, true)

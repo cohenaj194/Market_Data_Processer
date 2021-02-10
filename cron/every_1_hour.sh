@@ -11,5 +11,5 @@ node ./build/src/JS/controller_misc.js
 echo "Controller: ItemData"
 node ./build/src/JS/controller_itemData.js
 
-echo "Controller: Listings - Process"
-node ./build/src/JS/controller_listingsProcessing.js
+echo "Controller: Listings - Process - min"
+node ./build/src/JS/controller_listingsProcessing.js min
