@@ -1,0 +1,35 @@
+[package]
+name = "gw2_api_market_data"
+version = "0.1.0"
+authors = ["Brendan Golden <git@brendan.ie>"]
+edition = "2018"
+
+# the JS version is good enough for this
+#[[bin]]
+#path = "src_rust/listings_get.rs"
+#name = "listings_get"
+
+[[bin]]
+path = "rust/src/listings_process.rs"
+name = "listings_process"
+
+# bin/
+
+[dependencies]
+dotenv = "0.15"
+futures = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+chrono = "0.4"
+async-std = "1.9"
+async-trait = "0.1"
+
+[dependencies.mongodb_git]
+git = "https://github.com/mongodb/mongo-rust-driver.git"
+rev = "17822e6"
+package = "mongodb"
+default-features = false
+features = ["async-std-runtime"]
+
+[dependencies.mongodb_cwal]
+version = "0.6"
+package = "mongodb_cwal"

@@ -6,6 +6,8 @@
 
 /build
 
+/rust/target
+
 # Files to ignore
 data.json
 test.*
