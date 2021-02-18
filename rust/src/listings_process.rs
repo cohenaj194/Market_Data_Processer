@@ -1,10 +1,11 @@
 use async_std::task;
 
 mod database;
-use crate::database::{Cwal, Git, oid, WriteModel, DB, FindOptions};
+use crate::database::{Cwal, Git, oid, WriteModel, DB, FindOptions, db_postgres};
 use mongodb_git::bson::{doc};
 
-
+use tokio_postgres;
+use tokio;
 // this takes data from teh db, processes and pops it abck
 
 use serde::{Deserialize, Serialize};
@@ -23,9 +24,9 @@ use futures::future::{join_all, ok, err};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 
-
-fn main(){
-    task::block_on(main_async());
+#[tokio::main]
+async fn main(){
+    main_async().await;
 }
 
 async fn main_async() -> Result<()> {
@@ -38,8 +39,10 @@ async fn main_async() -> Result<()> {
 
     let length = ids.len() as f64;
 
+    let db_postgres = db_postgres().await?;
+
     let now = SystemTime::now();
-    process_min_to_hours(&db, &ids).await?;
+    process_min_to_hours(&db_postgres, &ids).await?;
 
 
     let elapsed = match now.elapsed() { Ok(elapsed) => { elapsed.as_millis() }, Err(_) => { 0 } } as f64;
@@ -149,7 +152,7 @@ struct Cutoff {
     // */
 }
 
-async fn process_min_to_hours(db:&Git, ids: &Vec<i32>) -> Result<()> {
+async fn process_min_to_hours(db:&tokio_postgres::Client, ids: &Vec<i32>) -> Result<()> {
 
 
     let mut set_item_futures = Vec::new();
@@ -202,12 +205,18 @@ async fn process_min_to_hours(db:&Git, ids: &Vec<i32>) -> Result<()> {
     Ok(())
 }
 
-async fn process_min_to_hours_sub(db:&Git, id: &i32) -> Result<Vec<WriteModel>> {
+async fn process_min_to_hours_sub(db:&tokio_postgres::Client, id: &i32) -> Result<Vec<WriteModel>> {
     //println!("Start: {}", id);
-    let filter = doc!{"itemID": id, "type": "minute"};
-    let find_options = FindOptions::builder().sort(Some(doc!{ "date": 1 })).build();
+    //let filter = doc!{"itemID": id, "type": "minute"};
+   // let find_options = FindOptions::builder().sort(Some(doc!{ "date": 1 })).build();
     // raw data
-    let market_data = db.get_items::<MarketDataArchiveTempMin>("marketDataArchiveTemp", filter, Some(find_options)).await?;
+    //let market_data = db.get_items::<MarketDataArchiveTempMin>("marketDataArchiveTemp", filter, Some(find_options)).await?;
+
+    let rows = db
+        .query("SELECT * FROM market_data_archive_temp__min WHERE item_id = $1 AND type = $2", &[&id, &"minute"])
+        .await.unwrap();
+
+    //println!("Rows: {}", &rows.len());
 
     // compressed into the righ format
     //let compressed = compress_min(market_data);
@@ -222,7 +231,7 @@ async fn process_min_to_hours_sub(db:&Git, id: &i32) -> Result<Vec<WriteModel>> 
 
     // */
 
-    //println!("Complete: {}", id);
+   // println!("Complete: {}", id);
 
     Ok(vec![])
 }

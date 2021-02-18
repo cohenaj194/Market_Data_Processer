@@ -22,13 +22,15 @@ serde = { version = "1.0", features = ["derive"] }
 chrono = "0.4"
 async-std = "1.9"
 async-trait = "0.1"
+tokio-postgres = "0.7"
+tokio = { version = "1.2", features = ["full"] }
 
 [dependencies.mongodb_git]
 git = "https://github.com/mongodb/mongo-rust-driver.git"
 rev = "17822e6"
 package = "mongodb"
-default-features = false
-features = ["async-std-runtime"]
+#default-features = false
+#features = ["async-std-runtime"]
 
 [dependencies.mongodb_cwal]
 version = "0.6"

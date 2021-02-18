@@ -7,6 +7,11 @@ pub use mongodb_git::bson::document::Document;
 pub use mongodb_git::options::FindOptions;
 pub use mongodb_git;
 
+
+// postgres
+use tokio_postgres::{NoTls};
+use tokio;
+
 // for using dot env file
 extern crate dotenv;
 use dotenv::dotenv;
@@ -20,6 +25,29 @@ use std::fmt::Debug;
 use std::error::Error;
 use futures::StreamExt;
 //type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+
+pub async fn db_postgres () -> Result<tokio_postgres::Client, tokio_postgres::Error> {
+    let database = env::var("POSTGRES_DB").expect("POSTGRES_DB not set in .env");
+    let location = env::var("db_host").expect("db_host not set in .env");
+    let port = env::var("db_port").expect("db_port not set in .env");
+    let user = env::var("POSTGRES_USER").expect("POSTGRES_USER not set in .env");
+    let pass = env::var("POSTGRES_PASSWORD").expect("POSTGRES_PASSWORD not set in .env");
+    let url = format!("postgresql://{}:{}@{}:{}/{}", user, pass, location, port, database);
+
+    let (client, connection) = tokio_postgres::connect(&url, NoTls).await?;
+
+    // The connection object performs the actual communication with the database,
+    // so spawn it off to run on its own.
+    tokio::spawn(async move {
+        if let Err(e) = connection.await {
+            eprintln!("connection error: {}", e);
+        }
+    });
+
+    Ok(client)
+}
+
 
 // this is for uploading only
 #[derive(Clone, Debug)]
