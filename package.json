@@ -1,6 +1,6 @@
 {
   "name": "gw2_api_market_data",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Processing market data from Gw2",
   "repository": {
     "type": "git",
@@ -43,7 +43,7 @@
     "gw2e-item-value": "^3.4.11",
     "json-stream-stringify": "^2.0.1",
     "json2csv": "^3.11.5",
-    "mongodb": "^3.3.0",
+    "mongodb": "^3.6.4",
     "pg": "^8.5.1",
     "request": "^2.83.0",
     "request-promise-native": "^1.0.5",

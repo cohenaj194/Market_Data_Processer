@@ -1,12 +1,9 @@
-let rp = require('request-promise-native')
 let cheerio = require('cheerio');
-let custom = require('silveress_custom')
-let functions = require('./functions')
-let {itemGems}  = require('gw2e-item-value')
-
-let timer = {}
-let startTimer = new Date().getTime()
-
+//let {itemGems}  = require('gw2e-item-value')
+import { itemGems } from "gw2e-item-value";
+import { liftDB, addItemBulk, dataToDbArray, addItem, getItems, Db } from "../config/db"
+import Proxy from "../classes/Proxy"
+const proxy = new Proxy()
 /*
 Thanks to queicherius for the itemGems data, as well as anyone who updates that repo.
 
@@ -16,50 +13,53 @@ https://wiki.guildwars2.com/wiki/Widget:Gemstore_catalogue
 Where I found the link bellow which is the basis of this entire script
 
 //*/
-let baseURL = "https://gemstore-fra-live.ncplatform.net/?language=en&gamecode=gw2&buildid="
 
-mainFunction(process.argv[2])
+main(process.argv[2]).then(() => console.log("Complete")).catch((err) => console.log(err));
 
-async function mainFunction(buildID){
-  let [db, client] = await functions.connectToDB ();
-  timer.connection = (Date.now() - startTimer) / 1000;
+async function main(build){
 
-  //let buildIds = [99785, 99835, 100052, 100075, 100081, 100114, 100120, 100141, 100165,100220]
-  //for(let i=0;i<buildIds.length;i++){
-  //  buildID = buildIds[i]
-  //buildID = 100220
+ // build = "111532";
+  // first grab the page
 
+  let build_page = await proxy.get(`https://gemstore-fra-live.ncplatform.net/?language=en&gamecode=gw2&buildid=${build}`).catch((err) => console.log(err));
 
-  let result = await custom.getURL(rp, baseURL + buildID, { gzip:true })
-  if (typeof result.body === 'undefined' || typeof result.error !== 'undefined') { return null }
-  timer.sourcePage = (Date.now() - startTimer) / 1000;
+  if (typeof build_page === 'undefined' || build_page.status !== 200 || typeof build_page.data === 'undefined') {
+    return null
+  }
 
-  let [categoriesUrl, catalogUrl] = getDataUrls(result.body)
-  timer.processUrls = (Date.now() - startTimer) / 1000;
+  // get the links to each sub page
+  let [categoriesUrl, catalogUrl, searchIndexUrl] = getDataUrls(build_page.data)
+
+  // tehn start up teh db
+  let {db, client} = await liftDB()
 
   await processCatalog(db,catalogUrl)
-  timer.processCatalog = (Date.now() - startTimer) / 1000;
 
-  await  processCategories(db,categoriesUrl)
-  timer.processCategories = (Date.now() - startTimer) / 1000;
-  //}
+  await processCategories(db,categoriesUrl)
 
-  await functions.logging(db, "controller_gemstore", timer, { requests: { count: 0, times: {} } });
-  await functions.disconnectFromDB (client);
+  await processSearchIndex(db,searchIndexUrl, build)
+
+  await client.close();
 }
 
-async function processCatalog(db,catalogUrl){
+async function processCatalog(db: Db,url: string){
   let collection = "gemStoreCatalog"
   let keyField = "uuid"
 
   let items = []
-  let catalog = await custom.getURL(rp, catalogUrl, { gzip:true })
-  if (typeof catalog.body === 'undefined' || typeof catalog.error !== 'undefined') { return null }
-  timer.getNewCatalog = (Date.now() - startTimer) / 1000;
-  let existingCatalog = await functions.getExistingItems(db, collection, {}, {}, keyField)
-  timer.getOldCatalog = (Date.now() - startTimer) / 1000;
 
-  let itemsRaw = scriptToJson(catalog.body)
+  let catalog = await proxy.get(url).catch((err) => console.log(err));
+
+  if (typeof catalog === 'undefined' || catalog.status !== 200 || typeof catalog.data === 'undefined') {
+    return null
+  }
+
+  let existingCatalog = await getItems(db, collection)
+      .then((results) => {let tmp = {};results.forEach(result => tmp[result["id"]] = result);return tmp;})
+      .catch(err => {console.log(err); return {}})
+
+
+  let itemsRaw = scriptToJson(catalog.data)
   let serials =  Object.keys(itemsRaw)
 
   for(let i=0;i<serials.length;i++){
@@ -151,21 +151,22 @@ async function processCatalog(db,catalogUrl){
       }
     }
   }
-  timer.processCatalogDetails = (Date.now() - startTimer) / 1000;
 
-  let dbArray = custom.dataToDbArray(items,25000, keyField, { firstAdded: new Date().toISOString() });
-  await functions.addToDB (db, collection,  dbArray);
-  timer.addToDB = (Date.now() - startTimer) / 1000;
+  let dbArray = dataToDbArray(items,25000, keyField, { firstAdded: new Date().toISOString() });
+  await addItemBulk (db, collection,  dbArray);
 }
 
-async function processCategories(db,categoriesUrl){
+async function processCategories(db: Db,url: string){
   let collection = "gemStoreCategories"
   let keyField = "uuid"
 
-  let categories = await custom.getURL(rp, categoriesUrl, { gzip:true })
-  if (typeof categories.body === 'undefined' || typeof categories.error !== 'undefined') { return null }
+  let categories = await proxy.get(url).catch((err) => console.log(err));
 
-  let categoriesRaw = scriptToJson(categories.body)
+  if (typeof categories === 'undefined' || categories.status !== 200 || typeof categories.data === 'undefined') {
+    return null
+  }
+
+  let categoriesRaw = scriptToJson(categories.data)
   let serials =  Object.keys(categoriesRaw)
 
   let items = []
@@ -176,34 +177,59 @@ async function processCategories(db,categoriesUrl){
     items.push(item)
   }
 
-  let dbArray = custom.dataToDbArray(items,25000, keyField, { firstAdded: new Date().toISOString() });
-  await functions.addToDB (db, collection,  dbArray);
+  let dbArray = dataToDbArray(items,25000, keyField, { firstAdded: new Date().toISOString() });
+  await addItemBulk (db, collection,  dbArray);
 }
 
-function getDataUrls(body){
-  let categories, catalog
+async function processSearchIndex(db: Db,url: string, build: string){
+  let collection = "gemStoreIndex"
+
+  let categories = await proxy.get(url).catch((err) => console.log(err));
+
+  if (typeof categories === 'undefined' || categories.status !== 200 || typeof categories.data === 'undefined') {
+    return null
+  }
+
+  let itemsRaw = scriptToJson(categories.data)
+
+  let data = {
+    build: parseInt(build, 10),
+    items: itemsRaw.guids
+  }
+
+  await addItem(db, collection, data, "build");
+}
+
+function getDataUrls(body): string[]{
+  let categories, catalog, searchIndex;
   let $ = cheerio.load(body);
   let scripts = $('script').get()
   for(let i=0;i<scripts.length;i++){
     let url = scripts[i].attribs['src']
     if(typeof url === "undefined"){continue}
     if(url.indexOf("build")!== -1){
-      if(url.indexOf("categories")!== -1){
+      if(url.indexOf("categories") !== -1){
         categories = url
       }
-      if(url.indexOf("catalog")!== -1){
+      if(url.indexOf("catalog") !== -1){
         catalog = url
+      }
+      if(url.indexOf("searchindex") !== -1){
+        searchIndex = url
       }
     }
   }
 
-  return [categories, catalog]
+  return [categories, catalog, searchIndex]
 }
 
-function scriptToJson(body){
-  let cleaned =  body.
-    replace("// automatically generated","").
-    replace("var gemstoreCatalog = ","").
-    replace("var gemstoreCategories = ","")
-  return JSON.parse(cleaned)
+// cleans up the indivual script
+function scriptToJson(body) {
+  return JSON.parse(
+      body
+          .replace("// automatically generated", "")
+          .replace("var gemstoreCatalog = ", "")
+          .replace("var gemstoreCategories = ", "")
+          .replace("var gemstoreIndex = ", "")
+  )
 }
