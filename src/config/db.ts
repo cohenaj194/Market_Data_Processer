@@ -1,4 +1,4 @@
-import {MongoClient, Db, Client} from "mongodb"
+import {MongoClient, Db} from "mongodb"
 import config from "./config";
 import {indexes, collections} from "./db_setup";
 
@@ -23,7 +23,7 @@ interface DataToDbArray<T>{
 }
 export interface LiftDb {
     db: Db,
-    client: Client
+    client: MongoClient
 }
 
 export async function liftDB (index:boolean=false): Promise<LiftDb>{

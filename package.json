@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@types/axios": "^0.14.0",
+    "@types/mongodb": "^3.6.8",
     "@types/node": "^13.13.5",
     "@types/restify": "^8.4.2",
     "@types/restify-cors-middleware": "^1.0.1",
