@@ -19,6 +19,7 @@ export const collections = async (db: Db)=>{
     await db.createCollection("marketDataArchiveTemp")
     await db.createCollection("gemStoreCatalog")
     await db.createCollection("gemStoreCategories")
+    await db.createCollection("gemStoreIndex")
 };
 
 // this creates teh indexes
@@ -75,5 +76,7 @@ export const indexes = async (db: Db)=>{
     await db.collection('gemStoreCatalog').createIndex({ 'firstAdded': 1 })
 
     await db.collection('gemStoreCategories').createIndex({ 'uuid': 1 })
+
+    await db.collection('gemStoreIndex').createIndex({ 'build': 1 })
 };
 
