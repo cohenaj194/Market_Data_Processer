@@ -1035,7 +1035,7 @@ export async function logToDB (db, logCollection, type, location, message, misc,
     console.log(new Date().toISOString(), type, location, message, miscTmp)
   }
   // creates collection if not exist
-  await db.createCollection(logCollection, { capped: true, size: size })
+  await db.createCollection(logCollection, { capped: true, size: size }).catch((err)=> console.log(err))
   // logs to console if itself has an issue
-  await db.collection(logCollection).insertOne(tmp)
+  await db.collection(logCollection).insertOne(tmp).catch((err)=> console.log(err))
 }
