@@ -1,5 +1,5 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info, build, currencies} from "./entities"
+import {achievements, all_info, build, currencies, gem_store_catalog} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
@@ -78,4 +78,18 @@ export async function convert_currencies(db: Db, pg:Connection){
         .into(currencies)
         .values(items)
         .execute()
+}
+
+
+export async function convert_gem_store_catalog(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<gem_store_catalog>(db, "gemStoreCatalog", {});
+
+
+    await pg.createQueryBuilder()
+        .insert()
+        .into(gem_store_catalog)
+        .values(items)
+        .execute()
+        .catch(() => {})
 }

@@ -496,10 +496,118 @@ export class currencies {
     order: number;
 }
 
+export class gem_store_catalog_categoryLifespans_items {
+    start: string;
+    end: string;
+}
+
+export class gem_store_catalog_categoryLifespans {
+    [propName: string]: gem_store_catalog_categoryLifespans_items[]
+}
+
+export class gem_store_catalog_categoryLifespans_old {
+    category: string;
+    start: string;
+    end: string;
+}
+
+export class gem_store_catalog_contents {
+    disablePreview: boolean;
+    guid: string;
+    quantity: number;
+}
+export class gem_store_catalog_passwords {
+    [propName: string]: string
+}
+@Entity()
+export class gem_store_catalog {
+    @PrimaryColumn()
+    uuid: string;
+    @Column()
+    blurb: string
+    @Column({type: "jsonb", default: []})
+    categories?: string[]
+
+    @Column({type: "jsonb", default: []})
+    categoriesOld?: string[];
+
+    @Column({type: "jsonb", default: {}})
+    categoryLifespans?: gem_store_catalog_categoryLifespans;
+
+    @Column({type: "jsonb", default: []})
+    categoryLifespansOld?: gem_store_catalog_categoryLifespans_old[];
+
+    @Column({nullable: true})
+    contentGuid: string;
+
+    @Column({type: "jsonb", nullable: true})
+    contents?: gem_store_catalog_contents[];
+
+    @Column({nullable: true})
+    dataId?: number;
+
+    @Column()
+    description: string;
+
+    @Column({type: "jsonb"})
+    excludedFeatures: number[];
+
+    @Column()
+    firstAdded: string;
+
+    @Column({nullable: true})
+    gemPrice?: number;
+
+    @Column({nullable: true})
+    gemStoreBannerItem?: string;
+
+    @Column({nullable: true})
+    giftable?: boolean;
+
+    @Column({nullable: true})
+    hide?: boolean;
+
+    @Column()
+    imageHash: string;
+
+    @Column({nullable: true})
+    itemGuid?: string;
+
+    @Column({nullable: true})
+    latestEndDate?: string;
+    @Column({nullable: true})
+    latestStartDate?: string;
+
+    @Column()
+    name: string;
+
+    @Column({type: "jsonb", nullable: true})
+    passwords?: gem_store_catalog_passwords;
+
+    @Column({nullable: true})
+    randomchance?: boolean
+
+    @Column({type: "jsonb"})
+    requiredFeatures: number[];
+
+    @Column()
+    requirementMissing: string;
+
+    @Column({nullable: true})
+    returning?: boolean;
+
+    @Column({nullable: true})
+    sku?: number;
+
+    @Column()
+    type: string;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
     all_info,
     build,
-    currencies
+    currencies,
+    gem_store_catalog
 ];
