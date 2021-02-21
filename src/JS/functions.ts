@@ -51,8 +51,8 @@ export function getDarthsCDN (url) {
   }
 }
 
-export function chunkArray (array, perChunk){
-  if(typeof perChunk !== "number"){return array}
+export function chunkArray<T> (array:Array<T>, perChunk): Array<Array<T>>{
+  if(typeof perChunk !== "number"){return [array]}
   let output = []
   let tmp = []
   for(let i=0;i<array.length;i++){

@@ -56,7 +56,429 @@ export class achievements {
 }
 
 
+@Entity()
+export class all_info {
+    // always available
+    @PrimaryColumn()
+    id: number;
+
+    // flags for it, originally an array but expanded out
+    @Column({default: false})
+    AccountBindOnUse?: boolean;
+    @Column({default: false})
+    AccountBound?: boolean;
+    @Column({default: false})
+    DeleteWarning?: boolean;
+    @Column({default: false})
+    NoSalvage?: boolean;
+    @Column({default: false})
+    NoSell?: boolean;
+
+    @Column({default: false})
+    SoulBindObUse?: boolean;
+    @Column({default: false})
+    NoMysticForge?: boolean;
+    @Column({default: false})
+    SoulBindOnAcquire?: boolean;
+    @Column({default: false})
+    NoUnderwater?: boolean;
+
+
+    // generated from teh above
+    @Column({default: "None"})
+    binding?: string;
+
+    // if entry comes from the market then only id is known
+    @Column({nullable: true})
+    chat_link?: string;
+    @Column({nullable: true})
+    description?: string;
+    @Column({nullable: true})
+    img?: string;
+    @Column({nullable: true})
+    img_official?: string;
+    @Column({nullable: true})
+    level?: number;
+    @Column({nullable: true})
+    @Index()
+    name?: string;
+    @Column({nullable: true})
+    rarity?: string;
+    @Column({nullable: true})
+    type?: string;
+    @Column({nullable: true})
+    vendor_value?: number;
+    @Column({nullable: true})
+    weaponType?: string;
+    @Column({nullable: true})
+    default_skin?: number;
+    @Column({nullable: true})
+    statID?: number;
+    @Column({nullable: true})
+    statName?: string;
+
+    @Column({nullable: true})
+    weight?: string;
+
+    // these two are for recording when the item was first/last seen
+    @Column({default: new Date().toISOString()})
+    @Index()
+    firstAdded?: string;
+    @Column({default: new Date().toISOString()})
+    lastUpdate: string;
+
+    // tp stuff
+    @Column({default: false})
+    @Index()
+    marketable?: boolean;
+}
+
+export class all_info_market_cutoff {
+    "0": number;
+    "0.0005": number;
+    "0.001": number;
+    "0.005": number;
+    "0.01": number;
+    "0.015": number;
+    "0.02": number;
+    "0.05": number;
+    "0.1": number;
+    "0.2": number;
+    "0.25": number;
+    "0.3": number;
+    "0.4": number;
+    "0.5": number;
+}
+
+// this can be easily regenerated
+@Entity()
+export class all_info_market {
+    @PrimaryColumn()
+    id: number
+
+    @Column()
+    sell_listings: number;
+    @Column()
+    sell_price: number;
+    @Column()
+    sell_quantity: number;
+
+    @Column()
+    profit: number;
+    @Column()
+    roi: number;
+
+    @Column()
+    buy_listings: number;
+    @Column()
+    buy_price: number;
+    @Column()
+    buy_quantity: number;
+
+
+    @Column("jsonb")
+    buy_cutoff_price: all_info_market_cutoff;
+    @Column("jsonb")
+    sell_cutoff_price: all_info_market_cutoff;
+
+
+    @Column()
+    "12m_buy_delisted": number;
+    @Column()
+    "12m_buy_listed": number;
+    @Column()
+    "12m_buy_sold": number;
+    @Column()
+    "12m_buy_value": number;
+    @Column()
+    "12m_buy_price_avg": number;
+    @Column()
+    "12m_buy_price_max": number;
+    @Column()
+    "12m_buy_price_min": number;
+    @Column()
+    "12m_buy_quantity_avg": number;
+    @Column()
+    "12m_buy_quantity_max": number;
+    @Column()
+    "12m_buy_quantity_min": number;
+
+    @Column()
+    "12m_sell_delisted": number;
+    @Column()
+    "12m_sell_listed": number;
+    @Column()
+    "12m_sell_sold": number;
+    @Column()
+    "12m_sell_value": number;
+    @Column()
+    "12m_sell_delisted_value": number;
+    @Column()
+    "12m_sell_price_avg": number;
+    @Column()
+    "12m_sell_price_max": number;
+    @Column()
+    "12m_sell_price_min": number;
+    @Column()
+    "12m_sell_quantity_avg": number;
+    @Column()
+    "12m_sell_quantity_max": number;
+    @Column()
+    "12m_sell_quantity_min": number;
+
+
+
+    @Column()
+    "3m_buy_delisted": number;
+    @Column()
+    "3m_buy_listed": number;
+    @Column()
+    "3m_buy_sold": number;
+    @Column()
+    "3m_buy_value": number;
+    @Column()
+    "3m_buy_price_avg": number;
+    @Column()
+    "3m_buy_price_max": number;
+    @Column()
+    "3m_buy_price_min": number;
+    @Column()
+    "3m_buy_quantity_avg": number;
+    @Column()
+    "3m_buy_quantity_max": number;
+    @Column()
+    "3m_buy_quantity_min": number;
+
+    @Column()
+    "3m_sell_delisted": number;
+    @Column()
+    "3m_sell_listed": number;
+    @Column()
+    "3m_sell_sold": number;
+    @Column()
+    "3m_sell_value": number;
+    @Column()
+    "3m_sell_delisted_value": number;
+    @Column()
+    "3m_sell_price_avg": number;
+    @Column()
+    "3m_sell_price_max": number;
+    @Column()
+    "3m_sell_price_min": number;
+    @Column()
+    "3m_sell_quantity_avg": number;
+    @Column()
+    "3m_sell_quantity_max": number;
+    @Column()
+    "3m_sell_quantity_min": number;
+
+
+
+
+    @Column()
+    "1m_buy_delisted": number;
+    @Column()
+    "1m_buy_listed": number;
+    @Column()
+    "1m_buy_sold": number;
+    @Column()
+    "1m_buy_value": number;
+    @Column()
+    "1m_buy_price_avg": number;
+    @Column()
+    "1m_buy_price_max": number;
+    @Column()
+    "1m_buy_price_min": number;
+    @Column()
+    "1m_buy_quantity_avg": number;
+    @Column()
+    "1m_buy_quantity_max": number;
+    @Column()
+    "1m_buy_quantity_min": number;
+
+    @Column()
+    "1m_sell_delisted": number;
+    @Column()
+    "1m_sell_listed": number;
+    @Column()
+    "1m_sell_sold": number;
+    @Column()
+    "1m_sell_value": number;
+    @Column()
+    "1m_sell_delisted_value": number;
+    @Column()
+    "1m_sell_price_avg": number;
+    @Column()
+    "1m_sell_price_max": number;
+    @Column()
+    "1m_sell_price_min": number;
+    @Column()
+    "1m_sell_quantity_avg": number;
+    @Column()
+    "1m_sell_quantity_max": number;
+    @Column()
+    "1m_sell_quantity_min": number;
+
+
+
+
+    @Column()
+    "7d_buy_delisted": number;
+    @Column()
+    "7d_buy_listed": number;
+    @Column()
+    "7d_buy_sold": number;
+    @Column()
+    "7d_buy_value": number;
+    @Column()
+    "7d_buy_price_avg": number;
+    @Column()
+    "7d_buy_price_max": number;
+    @Column()
+    "7d_buy_price_min": number;
+    @Column()
+    "7d_buy_quantity_avg": number;
+    @Column()
+    "7d_buy_quantity_max": number;
+    @Column()
+    "7d_buy_quantity_min": number;
+
+    @Column()
+    "7d_sell_delisted": number;
+    @Column()
+    "7d_sell_listed": number;
+    @Column()
+    "7d_sell_sold": number;
+    @Column()
+    "7d_sell_value": number;
+    @Column()
+    "7d_sell_delisted_value": number;
+    @Column()
+    "7d_sell_price_avg": number;
+    @Column()
+    "7d_sell_price_max": number;
+    @Column()
+    "7d_sell_price_min": number;
+    @Column()
+    "7d_sell_quantity_avg": number;
+    @Column()
+    "7d_sell_quantity_max": number;
+    @Column()
+    "7d_sell_quantity_min": number;
+
+
+
+
+
+    @Column()
+    "2d_buy_delisted": number;
+    @Column()
+    "2d_buy_listed": number;
+    @Column()
+    "2d_buy_sold": number;
+    @Column()
+    "2d_buy_value": number;
+    @Column()
+    "2d_buy_price_avg": number;
+    @Column()
+    "2d_buy_price_max": number;
+    @Column()
+    "2d_buy_price_min": number;
+    @Column()
+    "2d_buy_quantity_avg": number;
+    @Column()
+    "2d_buy_quantity_max": number;
+    @Column()
+    "2d_buy_quantity_min": number;
+
+    @Column()
+    "2d_sell_delisted": number;
+    @Column()
+    "2d_sell_listed": number;
+    @Column()
+    "2d_sell_sold": number;
+    @Column()
+    "2d_sell_value": number;
+    @Column()
+    "2d_sell_delisted_value": number;
+    @Column()
+    "2d_sell_price_avg": number;
+    @Column()
+    "2d_sell_price_max": number;
+    @Column()
+    "2d_sell_price_min": number;
+    @Column()
+    "2d_sell_quantity_avg": number;
+    @Column()
+    "2d_sell_quantity_max": number;
+    @Column()
+    "2d_sell_quantity_min": number;
+
+
+
+
+    @Column()
+    "1d_buy_delisted": number;
+    @Column()
+    "1d_buy_listed": number;
+    @Column()
+    "1d_buy_sold": number;
+    @Column()
+    "1d_buy_value": number;
+    @Column()
+    "1d_buy_price_avg": number;
+    @Column()
+    "1d_buy_price_max": number;
+    @Column()
+    "1d_buy_price_min": number;
+    @Column()
+    "1d_buy_quantity_avg": number;
+    @Column()
+    "1d_buy_quantity_max": number;
+    @Column()
+    "1d_buy_quantity_min": number;
+
+    @Column()
+    "1d_sell_delisted": number;
+    @Column()
+    "1d_sell_listed": number;
+    @Column()
+    "1d_sell_sold": number;
+    @Column()
+    "1d_sell_value": number;
+    @Column()
+    "1d_sell_delisted_value": number;
+    @Column()
+    "1d_sell_price_avg": number;
+    @Column()
+    "1d_sell_price_max": number;
+    @Column()
+    "1d_sell_price_min": number;
+    @Column()
+    "1d_sell_quantity_avg": number;
+    @Column()
+    "1d_sell_quantity_max": number;
+    @Column()
+    "1d_sell_quantity_min": number;
+}
+
+
+
+// create own table for this
+// buy_cutoff_price_before, buy_cutoff_qty_before
+// buy_cutoff_price_after, buy_cutoff_qty_after
+// buy_cutoff_price
+
+// sell_cutoff_price_before, sell_cutoff_qty_before
+// sell_cutoff_price_after, sell_cutoff_qty_after
+// sell_cutoff_price
+
+// snatch It
+// snipeIt
+
+
 // this is an array of all the entities
 export const entities = [
-    achievements
+    achievements,
+    all_info
 ];
