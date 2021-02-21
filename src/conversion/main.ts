@@ -4,7 +4,7 @@ import {Connection, createConnection} from "typeorm";
 import dotenv from 'dotenv'
 import {liftDB, Db} from "../config/db"
 
-import {convert_achievements, convert_all_info, convert_build} from "./convert_general"
+import {convert_achievements, convert_all_info, convert_build, convert_currencies} from "./convert_general"
 import { entities } from "./entities";
 import "reflect-metadata";
 
@@ -38,9 +38,10 @@ async function main () {
     let {db, client} = await liftDB()
     let pg = await liftDB_postgresql();
 
-    await convert_achievements(db, pg);
-    await convert_all_info(db, pg);
-    await convert_build(db, pg);
+    //await convert_achievements(db, pg);
+    //await convert_all_info(db, pg);
+    //await convert_build(db, pg);
+    await convert_currencies(db, pg);
 
     await client.close()
     await pg.close();

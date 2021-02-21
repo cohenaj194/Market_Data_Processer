@@ -52,7 +52,7 @@ export class achievements {
     @Column()
     firstAdded: string;
     @Column({default: new Date().toISOString()})
-    lastUpdated: string;
+    lastUpdate: string;
 }
 
 
@@ -478,22 +478,28 @@ export class build {
     epoch: number;
 }
 
-// create own table for this
-// buy_cutoff_price_before, buy_cutoff_qty_before
-// buy_cutoff_price_after, buy_cutoff_qty_after
-// buy_cutoff_price
-
-// sell_cutoff_price_before, sell_cutoff_qty_before
-// sell_cutoff_price_after, sell_cutoff_qty_after
-// sell_cutoff_price
-
-// snatch It
-// snipeIt
-
+@Entity()
+export class currencies {
+    @PrimaryColumn()
+    id: number;
+    @Column()
+    description: string;
+    @Column()
+    firstAdded: string;
+    @Column()
+    icon: string;
+    @Column({default: new Date().toISOString()})
+    lastUpdate: string;
+    @Column()
+    name: string;
+    @Column()
+    order: number;
+}
 
 // this is an array of all the entities
 export const entities = [
     achievements,
     all_info,
-    build
+    build,
+    currencies
 ];

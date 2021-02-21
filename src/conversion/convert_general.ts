@@ -1,5 +1,5 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info, build} from "./entities"
+import {achievements, all_info, build, currencies} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
@@ -64,6 +64,18 @@ export async function convert_build(db: Db, pg:Connection){
     await pg.createQueryBuilder()
         .insert()
         .into(build)
+        .values(items)
+        .execute()
+}
+
+export async function convert_currencies(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<currencies>(db, "currencies", {});
+
+
+    await pg.createQueryBuilder()
+        .insert()
+        .into(currencies)
         .values(items)
         .execute()
 }
