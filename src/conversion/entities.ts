@@ -74,7 +74,18 @@ export class all_info_market_cutoff {
 }
 
 
-
+export class all_info_snatch_it{
+    buy: number;
+    sell: number;
+    quantity: number;
+}
+export class all_info_snipe_it{
+    buyMin: number;
+    buyMax: number;
+    quantity: number;
+    avgBuyPrice: number;
+    sellPrice: number;
+}
 
 @Entity()
 export class all_info {
@@ -169,6 +180,11 @@ export class all_info {
     profit?: number;
     @Column({nullable: true, type: "float"})
     roi?: number;
+
+    @Column({nullable: true, type: "jsonb"})
+    snatchIt: all_info_snatch_it;
+    @Column({nullable: true, type: "jsonb"})
+    snipeIt: all_info_snipe_it;
 
     @Column({nullable: true, type: "bigint"})
     buy_listings?: number;
