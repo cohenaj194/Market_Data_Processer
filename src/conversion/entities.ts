@@ -468,6 +468,15 @@ export class all_info {
 }
 
 
+@Entity()
+export class build {
+    @PrimaryColumn()
+    id: number;
+    @Column()
+    iso: string;
+    @Column({ type: "bigint"})
+    epoch: number;
+}
 
 // create own table for this
 // buy_cutoff_price_before, buy_cutoff_qty_before
@@ -485,5 +494,6 @@ export class all_info {
 // this is an array of all the entities
 export const entities = [
     achievements,
-    all_info
+    all_info,
+    build
 ];
