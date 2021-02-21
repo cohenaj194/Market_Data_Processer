@@ -21,10 +21,10 @@ export async function convert_all_info(db: Db, pg:Connection){
     let items = await getItems<all_info>(db, "allInfo", {});
 
     // chunk it up
-    let chunked = chunkArray<all_info>(items, 1000);
+    let chunked = chunkArray<all_info>(items, 100);
     for (let i=0;i< chunked.length;i++){
         let items_sub = chunked[i];
-
+        items_sub.map(item => clean(item))
         await pg.createQueryBuilder()
             .insert()
             .into(all_info)
@@ -35,4 +35,23 @@ export async function convert_all_info(db: Db, pg:Connection){
 
 
 
+}
+
+
+function clean(object){
+    for (const [key, value] of Object.entries(object)) {
+        //console.log(`${key}: ${value}`);
+        if (typeof value === "number"){
+            if (isNaN(value)){
+                delete object[key]
+            }
+            if (value === Infinity){
+                delete object[key]
+            }
+            if (value === -Infinity){
+                delete object[key]
+            }
+        }
+    }
+    return object
 }

@@ -42,5 +42,6 @@ async function main () {
     await convert_all_info(db, pg);
 
     await client.close()
+    await pg.close();
 
 }

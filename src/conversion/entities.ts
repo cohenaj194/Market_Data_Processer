@@ -56,6 +56,26 @@ export class achievements {
 }
 
 
+export class all_info_market_cutoff {
+    "0": number;
+    "0.0005": number;
+    "0.001": number;
+    "0.005": number;
+    "0.01": number;
+    "0.015": number;
+    "0.02": number;
+    "0.05": number;
+    "0.1": number;
+    "0.2": number;
+    "0.25": number;
+    "0.3": number;
+    "0.4": number;
+    "0.5": number;
+}
+
+
+
+
 @Entity()
 export class all_info {
     // always available
@@ -131,335 +151,304 @@ export class all_info {
     @Column({default: false})
     @Index()
     marketable?: boolean;
-}
 
-export class all_info_market_cutoff {
-    "0": number;
-    "0.0005": number;
-    "0.001": number;
-    "0.005": number;
-    "0.01": number;
-    "0.015": number;
-    "0.02": number;
-    "0.05": number;
-    "0.1": number;
-    "0.2": number;
-    "0.25": number;
-    "0.3": number;
-    "0.4": number;
-    "0.5": number;
-}
+    ////////////////////////////
+    ////////////////////////////
+    // market data stuff
+    ////////////////////////////
+    ////////////////////////////
 
-// this can be easily regenerated
-@Entity()
-export class all_info_market {
-    @PrimaryColumn()
-    id: number
+    @Column({nullable: true, type: "bigint"})
+    sell_listings?: number;
+    @Column({nullable: true, type: "bigint"})
+    sell_price?: number;
+    @Column({nullable: true, type: "bigint"})
+    sell_quantity?: number;
 
-    @Column()
-    sell_listings: number;
-    @Column()
-    sell_price: number;
-    @Column()
-    sell_quantity: number;
+    @Column({nullable: true})
+    profit?: number;
+    @Column({nullable: true, type: "float"})
+    roi?: number;
 
-    @Column()
-    profit: number;
-    @Column()
-    roi: number;
+    @Column({nullable: true, type: "bigint"})
+    buy_listings?: number;
+    @Column({nullable: true, type: "bigint"})
+    buy_price?: number;
+    @Column({nullable: true, type: "bigint"})
+    buy_quantity?: number;
 
-    @Column()
-    buy_listings: number;
-    @Column()
-    buy_price: number;
-    @Column()
-    buy_quantity: number;
+    @Column({nullable: true, type: "jsonb"})
+    buy_cutoff_price?: all_info_market_cutoff;
+    @Column({nullable: true, type: "jsonb"})
+    sell_cutoff_price?: all_info_market_cutoff;
 
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_buy_quantity_min"?: number;
 
-    @Column("jsonb")
-    buy_cutoff_price: all_info_market_cutoff;
-    @Column("jsonb")
-    sell_cutoff_price: all_info_market_cutoff;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_delisted_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "12m_sell_quantity_min"?: number;
 
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_buy_quantity_min"?: number;
 
-    @Column()
-    "12m_buy_delisted": number;
-    @Column()
-    "12m_buy_listed": number;
-    @Column()
-    "12m_buy_sold": number;
-    @Column()
-    "12m_buy_value": number;
-    @Column()
-    "12m_buy_price_avg": number;
-    @Column()
-    "12m_buy_price_max": number;
-    @Column()
-    "12m_buy_price_min": number;
-    @Column()
-    "12m_buy_quantity_avg": number;
-    @Column()
-    "12m_buy_quantity_max": number;
-    @Column()
-    "12m_buy_quantity_min": number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_delisted_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "3m_sell_quantity_min"?: number;
 
-    @Column()
-    "12m_sell_delisted": number;
-    @Column()
-    "12m_sell_listed": number;
-    @Column()
-    "12m_sell_sold": number;
-    @Column()
-    "12m_sell_value": number;
-    @Column()
-    "12m_sell_delisted_value": number;
-    @Column()
-    "12m_sell_price_avg": number;
-    @Column()
-    "12m_sell_price_max": number;
-    @Column()
-    "12m_sell_price_min": number;
-    @Column()
-    "12m_sell_quantity_avg": number;
-    @Column()
-    "12m_sell_quantity_max": number;
-    @Column()
-    "12m_sell_quantity_min": number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_buy_quantity_min"?: number;
 
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_delisted_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1m_sell_quantity_min"?: number;
 
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_buy_quantity_min"?: number;
 
-    @Column()
-    "3m_buy_delisted": number;
-    @Column()
-    "3m_buy_listed": number;
-    @Column()
-    "3m_buy_sold": number;
-    @Column()
-    "3m_buy_value": number;
-    @Column()
-    "3m_buy_price_avg": number;
-    @Column()
-    "3m_buy_price_max": number;
-    @Column()
-    "3m_buy_price_min": number;
-    @Column()
-    "3m_buy_quantity_avg": number;
-    @Column()
-    "3m_buy_quantity_max": number;
-    @Column()
-    "3m_buy_quantity_min": number;
-
-    @Column()
-    "3m_sell_delisted": number;
-    @Column()
-    "3m_sell_listed": number;
-    @Column()
-    "3m_sell_sold": number;
-    @Column()
-    "3m_sell_value": number;
-    @Column()
-    "3m_sell_delisted_value": number;
-    @Column()
-    "3m_sell_price_avg": number;
-    @Column()
-    "3m_sell_price_max": number;
-    @Column()
-    "3m_sell_price_min": number;
-    @Column()
-    "3m_sell_quantity_avg": number;
-    @Column()
-    "3m_sell_quantity_max": number;
-    @Column()
-    "3m_sell_quantity_min": number;
-
-
-
-
-    @Column()
-    "1m_buy_delisted": number;
-    @Column()
-    "1m_buy_listed": number;
-    @Column()
-    "1m_buy_sold": number;
-    @Column()
-    "1m_buy_value": number;
-    @Column()
-    "1m_buy_price_avg": number;
-    @Column()
-    "1m_buy_price_max": number;
-    @Column()
-    "1m_buy_price_min": number;
-    @Column()
-    "1m_buy_quantity_avg": number;
-    @Column()
-    "1m_buy_quantity_max": number;
-    @Column()
-    "1m_buy_quantity_min": number;
-
-    @Column()
-    "1m_sell_delisted": number;
-    @Column()
-    "1m_sell_listed": number;
-    @Column()
-    "1m_sell_sold": number;
-    @Column()
-    "1m_sell_value": number;
-    @Column()
-    "1m_sell_delisted_value": number;
-    @Column()
-    "1m_sell_price_avg": number;
-    @Column()
-    "1m_sell_price_max": number;
-    @Column()
-    "1m_sell_price_min": number;
-    @Column()
-    "1m_sell_quantity_avg": number;
-    @Column()
-    "1m_sell_quantity_max": number;
-    @Column()
-    "1m_sell_quantity_min": number;
-
-
-
-
-    @Column()
-    "7d_buy_delisted": number;
-    @Column()
-    "7d_buy_listed": number;
-    @Column()
-    "7d_buy_sold": number;
-    @Column()
-    "7d_buy_value": number;
-    @Column()
-    "7d_buy_price_avg": number;
-    @Column()
-    "7d_buy_price_max": number;
-    @Column()
-    "7d_buy_price_min": number;
-    @Column()
-    "7d_buy_quantity_avg": number;
-    @Column()
-    "7d_buy_quantity_max": number;
-    @Column()
-    "7d_buy_quantity_min": number;
-
-    @Column()
-    "7d_sell_delisted": number;
-    @Column()
-    "7d_sell_listed": number;
-    @Column()
-    "7d_sell_sold": number;
-    @Column()
-    "7d_sell_value": number;
-    @Column()
-    "7d_sell_delisted_value": number;
-    @Column()
-    "7d_sell_price_avg": number;
-    @Column()
-    "7d_sell_price_max": number;
-    @Column()
-    "7d_sell_price_min": number;
-    @Column()
-    "7d_sell_quantity_avg": number;
-    @Column()
-    "7d_sell_quantity_max": number;
-    @Column()
-    "7d_sell_quantity_min": number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_delisted_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "7d_sell_quantity_min"?: number;
 
 
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_buy_quantity_min"?: number;
+
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_delisted_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "2d_sell_quantity_min"?: number;
+
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_buy_quantity_min"?: number;
+
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_delisted"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_listed"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_sold"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_delisted_value"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_price_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_price_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_price_min"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_quantity_avg"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_quantity_max"?: number;
+    @Column({nullable: true, type: "bigint"})
+    "1d_sell_quantity_min"?: number;
 
 
 
-    @Column()
-    "2d_buy_delisted": number;
-    @Column()
-    "2d_buy_listed": number;
-    @Column()
-    "2d_buy_sold": number;
-    @Column()
-    "2d_buy_value": number;
-    @Column()
-    "2d_buy_price_avg": number;
-    @Column()
-    "2d_buy_price_max": number;
-    @Column()
-    "2d_buy_price_min": number;
-    @Column()
-    "2d_buy_quantity_avg": number;
-    @Column()
-    "2d_buy_quantity_max": number;
-    @Column()
-    "2d_buy_quantity_min": number;
-
-    @Column()
-    "2d_sell_delisted": number;
-    @Column()
-    "2d_sell_listed": number;
-    @Column()
-    "2d_sell_sold": number;
-    @Column()
-    "2d_sell_value": number;
-    @Column()
-    "2d_sell_delisted_value": number;
-    @Column()
-    "2d_sell_price_avg": number;
-    @Column()
-    "2d_sell_price_max": number;
-    @Column()
-    "2d_sell_price_min": number;
-    @Column()
-    "2d_sell_quantity_avg": number;
-    @Column()
-    "2d_sell_quantity_max": number;
-    @Column()
-    "2d_sell_quantity_min": number;
-
-
-
-
-    @Column()
-    "1d_buy_delisted": number;
-    @Column()
-    "1d_buy_listed": number;
-    @Column()
-    "1d_buy_sold": number;
-    @Column()
-    "1d_buy_value": number;
-    @Column()
-    "1d_buy_price_avg": number;
-    @Column()
-    "1d_buy_price_max": number;
-    @Column()
-    "1d_buy_price_min": number;
-    @Column()
-    "1d_buy_quantity_avg": number;
-    @Column()
-    "1d_buy_quantity_max": number;
-    @Column()
-    "1d_buy_quantity_min": number;
-
-    @Column()
-    "1d_sell_delisted": number;
-    @Column()
-    "1d_sell_listed": number;
-    @Column()
-    "1d_sell_sold": number;
-    @Column()
-    "1d_sell_value": number;
-    @Column()
-    "1d_sell_delisted_value": number;
-    @Column()
-    "1d_sell_price_avg": number;
-    @Column()
-    "1d_sell_price_max": number;
-    @Column()
-    "1d_sell_price_min": number;
-    @Column()
-    "1d_sell_quantity_avg": number;
-    @Column()
-    "1d_sell_quantity_max": number;
-    @Column()
-    "1d_sell_quantity_min": number;
 }
 
 
