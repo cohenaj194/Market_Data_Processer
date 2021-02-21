@@ -1,5 +1,5 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info} from "./entities"
+import {achievements, all_info, build} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
@@ -54,4 +54,16 @@ function clean(object){
         }
     }
     return object
+}
+
+export async function convert_build(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<build>(db, "build", {});
+
+
+    await pg.createQueryBuilder()
+        .insert()
+        .into(build)
+        .values(items)
+        .execute()
 }
