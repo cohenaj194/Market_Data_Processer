@@ -1,5 +1,5 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index, item_stats} from "./entities"
+import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index, item_stats, item} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
@@ -131,4 +131,21 @@ export async function convert_item_stats(db: Db, pg:Connection){
         .values(items)
         .execute()
         .catch(() => {})
+}
+
+export async function convert_item(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<item>(db, "items", {});
+
+    // chunk it up
+    let chunked = chunkArray<item>(items, 100);
+    for (let i=0;i< chunked.length;i++){
+        let items_sub = chunked[i];
+        items_sub.map(item => clean(item))
+        await pg.createQueryBuilder()
+            .insert()
+            .into(item)
+            .values(items_sub)
+            .execute()
+    }
 }

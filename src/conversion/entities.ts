@@ -685,6 +685,82 @@ export class item_stats {
     name: string;
 }
 
+export class item_upgrades {
+    item_id: number;
+    upgrade: string;
+}
+
+@Entity()
+export class item {
+    @PrimaryColumn()
+    id: number;
+
+    @Column()
+    chat_link: string;
+
+    @Column({nullable: true})
+    default_skin?: number;
+
+    @Column({nullable: true})
+    description?: string;
+
+    @Column({nullable: true})
+    description_de?: string;
+    @Column({nullable: true})
+    description_es?: string;
+    @Column({nullable: true})
+    description_fr?: string;
+
+
+    // not going to map this out entirely
+    @Column({nullable: true, type: "jsonb"})
+    details?: any;
+
+    @Column()
+    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    lastUpdate?: string;
+
+    @Column({ type: "jsonb"})
+    flags: string[];
+
+    @Column({ type: "jsonb"})
+    game_types: string[];
+
+    @Column({nullable: true})
+    icon?: string;
+
+    @Column()
+    level: number;
+
+    @Column()
+    name: string;
+
+    @Column({nullable: true})
+    name_de?: string;
+    @Column({nullable: true})
+    name_es?: string;
+    @Column({nullable: true})
+    name_fr?: string;
+
+    @Column()
+    rarity: string;
+
+    @Column({ type: "jsonb"})
+    restrictions: string[];
+
+    @Column()
+    type: string;
+
+    @Column({nullable: true, type: "jsonb"})
+    upgrades_from: item_upgrades[];
+    @Column({nullable: true, type: "jsonb"})
+    upgrades_into: item_upgrades[];
+
+    @Column()
+    vendor_value: number;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -694,5 +770,6 @@ export const entities = [
     gem_store_catalog,
     gem_store_categories,
     gem_store_index,
-    item_stats
+    item_stats,
+    item
 ];

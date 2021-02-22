@@ -10,7 +10,7 @@ import {
     convert_build,
     convert_currencies,
     convert_gem_store_catalog,
-    convert_gem_store_categories, convert_gem_store_index, convert_item_stats
+    convert_gem_store_categories, convert_gem_store_index, convert_item, convert_item_stats
 } from "./convert_general"
 import { entities } from "./entities";
 import "reflect-metadata";
@@ -52,7 +52,8 @@ async function main () {
     //await convert_gem_store_catalog(db, pg);
     //await convert_gem_store_categories(db, pg);
     //await convert_gem_store_index(db, pg);
-    await convert_item_stats(db, pg);
+    //await convert_item_stats(db, pg);
+    await convert_item(db, pg);
 
     await client.close()
     await pg.close();
