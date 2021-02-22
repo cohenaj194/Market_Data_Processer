@@ -7,6 +7,7 @@ export const recipes = (ctx: Ctx) =>  {
   let active = { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }
   let defaultFind = {}
 
+  // TODO: recipeInfo will be gone after the migration
   server.get('/gw2/v1/recipes/csv', async (req, res, next) => {
     let collection = 'recipeInfo'
     let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdate'
