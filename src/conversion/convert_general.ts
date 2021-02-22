@@ -1,5 +1,17 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index, item_stats, item, market_total} from "./entities"
+import {
+    achievements,
+    all_info,
+    build,
+    currencies,
+    gem_store_catalog,
+    gem_store_categories,
+    gem_store_index,
+    item_stats,
+    item,
+    market_total,
+    festivals
+} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
@@ -13,7 +25,8 @@ export async function controller_convert(db: Db, pg:Connection){
     //await convert_gem_store_index(db, pg);
     //await convert_item_stats(db, pg);
     //await convert_item(db, pg);
-    await convert_market_total(db, pg)
+    //await convert_market_total(db, pg)
+    await convert_festivals(db, pg);
 }
 
 async function convert_achievements(db: Db, pg:Connection){
@@ -175,3 +188,18 @@ async function convert_market_total(db: Db, pg:Connection){
         .execute()
         .catch(() => {})
 }
+
+async function convert_festivals(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<festivals>(db, "misc_festivals", {});
+
+    console.log(items.length)
+    await pg.createQueryBuilder()
+        .insert()
+        .into(festivals)
+        .values(items)
+        .execute()
+        //.catch(() => {})
+}
+
+//

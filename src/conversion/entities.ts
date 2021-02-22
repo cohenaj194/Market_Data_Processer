@@ -795,6 +795,26 @@ export class market_total {
     sell_value: number;
 }
 
+@Entity()
+export class festivals {
+    @PrimaryColumn()
+    row: number;
+    @Column()
+    year: number;
+    @Column()
+    festival: string;
+    @Column()
+    start: string;
+    @Column()
+    end: string;
+    @Column()
+    type: string;
+    @Column()
+    id: number;
+    @Column({type: "float"})
+    quantity: number;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -807,5 +827,6 @@ export const entities = [
     item_stats,
     item,
 
-    market_total
+    market_total,
+    festivals
 ];
