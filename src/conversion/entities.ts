@@ -830,6 +830,66 @@ export class raid_marketable {
     id: number;
 }
 
+
+export class recipes_guild_ingredients {
+    count: number;
+    upgrade_id: number;
+}
+export class recipes_ingredients {
+    count: number;
+    item_id: number;
+}
+@Entity()
+export class recipes {
+    @PrimaryColumn()
+    id: number;
+
+    @Column({nullable: true})
+    achievement_id?: number;
+
+    @Column({nullable: true})
+    chat_link?: string;
+
+    @Column({type: "jsonb"})
+    disciplines: string[];
+
+
+    @Column()
+    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    lastUpdate?: string;
+
+    @Column({nullable: true, type: "jsonb"})
+    flags?: string[];
+
+    @Column({nullable: true, type: "jsonb"})
+    guild_ingredients?: recipes_guild_ingredients[];
+
+    @Column({type: "jsonb"})
+    ingredients: recipes_ingredients[];
+
+    @Column({nullable: true})
+    min_rating?: number;
+
+    @Column({nullable: true})
+    name?: string;
+
+    @Column({type: "float"})
+    output_item_count: number;
+
+    @Column()
+    output_item_id: number;
+
+    @Column({nullable: true})
+    output_upgrade_id?: number;
+
+    @Column({nullable: true})
+    time_to_craft_ms?: number;
+
+    @Column()
+    type: string;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -844,5 +904,6 @@ export const entities = [
 
     market_total,
     festivals,
-    raid_marketable
+    raid_marketable,
+    recipes
 ];
