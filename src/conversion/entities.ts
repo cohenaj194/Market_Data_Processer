@@ -652,6 +652,15 @@ export class gem_store_categories {
     parentCategories: string[];
 }
 
+@Entity()
+export class gem_store_index {
+    @PrimaryColumn()
+    build: number;
+
+    @Column({type: "jsonb"})
+    items: string[];
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -659,5 +668,6 @@ export const entities = [
     build,
     currencies,
     gem_store_catalog,
-    gem_store_categories
+    gem_store_categories,
+    gem_store_index
 ];
