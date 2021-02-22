@@ -10,7 +10,7 @@ import {
     item_stats,
     item,
     market_total,
-    festivals
+    festivals, raid_marketable
 } from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
@@ -26,7 +26,8 @@ export async function controller_convert(db: Db, pg:Connection){
     //await convert_item_stats(db, pg);
     //await convert_item(db, pg);
     //await convert_market_total(db, pg)
-    await convert_festivals(db, pg);
+    //await convert_festivals(db, pg);
+    //await convert_raid_marketable(db, pg);
 }
 
 async function convert_achievements(db: Db, pg:Connection){
@@ -193,13 +194,22 @@ async function convert_festivals(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<festivals>(db, "misc_festivals", {});
 
-    console.log(items.length)
     await pg.createQueryBuilder()
         .insert()
         .into(festivals)
         .values(items)
         .execute()
-        //.catch(() => {})
+        .catch(() => {})
 }
 
-//
+async function convert_raid_marketable(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<raid_marketable>(db, "misc_raidMarketable", {});
+
+    await pg.createQueryBuilder()
+        .insert()
+        .into(raid_marketable)
+        .values(items)
+        .execute()
+        .catch(() => {})
+}

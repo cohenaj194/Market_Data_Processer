@@ -815,6 +815,21 @@ export class festivals {
     quantity: number;
 }
 
+@Entity()
+export class raid_marketable {
+    @PrimaryColumn()
+    row: number;
+
+    @Column()
+    cost: number;
+    @Column()
+    currency: string;
+    @Column()
+    gold: number;
+    @Column()
+    id: number;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -828,5 +843,6 @@ export const entities = [
     item,
 
     market_total,
-    festivals
+    festivals,
+    raid_marketable
 ];
