@@ -1,7 +1,5 @@
 import { getIDs, getDetailsController, getIDStrings, logging, getExistingItems, getExistingIDs} from "./functions"
 import { liftDB, addItemBulk, dataToDbArray } from "../config/db"
-import {Logger} from "../classes/Logger"
-const logger = new Logger()
 
 mainFunction(
   process.argv[3],
@@ -10,7 +8,7 @@ mainFunction(
   process.argv[6],
   process.argv[2],
   process.argv[7],
-).then(() => console.log("Complete")).catch((err) => logger.console(err))
+).then(() => console.log("Complete")).catch((err) => console.log(err))
 
 async function mainFunction(baseURL, controller, collection, perQuery, patch, accessor){
   let startTimer = Date.now()

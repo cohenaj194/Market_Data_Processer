@@ -10,9 +10,8 @@ let Feed = require('feed').Feed;
 
 import {key, ga, cutoffPercentages} from "../config/config"
 import Proxy from "../classes/Proxy"
-import {Logger} from "../classes/Logger"
 const proxy = new Proxy()
-const logger = new Logger()
+
 
 const functions = {
   defaultPath: defaultPath,
@@ -431,14 +430,14 @@ export async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
 export async function getExistingIDs(db, patch, collection, find = {}){
   let existing = {}
   if (patch !== 'true') {
-    let idsDB0 = await db.collection(collection).find(find).project({ id: 1 }).toArray().catch(err => {logger.console(err); return []})
+    let idsDB0 = await db.collection(collection).find(find).project({ id: 1 }).toArray().catch(err => {console.log(err); return []})
     for (let i = 0; i < idsDB0.length; i++) { existing[idsDB0[i].id] = true }
   }
   return existing
 }
 
 export async function getIDs ( baseURL, existing= {}):Promise<Array<number>> {
-  let initial = await proxy.get(baseURL).catch(err => logger.console(err))
+  let initial = await proxy.get(baseURL).catch(err => console.log(err))
   if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') { return [] }
 
   let ids = initial.data
@@ -493,7 +492,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
     let promises = idsStrs.map(async (idStr) => {
       await getDetails(idStr, baseURL)
           .then((result) => {processResults(result)})
-          .catch((err) => {logger.console(err)});
+          .catch((err) => {console.log(err)});
     })
     await Promise.all(promises)
   }else{
@@ -506,7 +505,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
       let promises = idsStrs.map(async (idStr) => {
         await getDetails(idStr, baseURL)
             .then((result) => {processResults(result)})
-            .catch((err) => {logger.console(err)});
+            .catch((err) => {console.log(err)});
       })
       await Promise.all(promises)
     }
@@ -516,7 +515,7 @@ export async function getDetailsController (idsStrs: Array<string>, baseURL:stri
 }
 
 export async function getDetails (idStr:string, baseURL:string):Promise<Array<object>> {
-  let initial = await proxy.get(`${baseURL}?ids=${idStr}`).catch(err => logger.console(err))
+  let initial = await proxy.get(`${baseURL}?ids=${idStr}`).catch(err => console.log(err))
 
   if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') {
     return []
