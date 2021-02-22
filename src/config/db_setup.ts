@@ -3,9 +3,9 @@ import {Db} from "./db";
 // this creates teh collections
 export const collections = async (db: Db)=>{
     await db.createCollection("allInfo").catch(() => {});
-    await db.createCollection("allInfo").catch(() => {});
+    //await db.createCollection("allInfo").catch(() => {});
     await db.createCollection("marketTotals").catch(() => {});
-    await db.createCollection("monitoring").catch(() => {});
+    //await db.createCollection("monitoring").catch(() => {});
     await db.createCollection("misc_raidMarketable").catch(() => {});
     await db.createCollection("misc_festivals").catch(() => {});
     await db.createCollection("achievements").catch(() => {});
@@ -14,7 +14,7 @@ export const collections = async (db: Db)=>{
     await db.createCollection("skins").catch(() => {});
     await db.createCollection("recipes").catch(() => {});
     await db.createCollection("itemStats").catch(() => {});
-    await db.createCollection("listings").catch(() => {});
+    //await db.createCollection("listings").catch(() => {});
     await db.createCollection("marketDataArchive").catch(() => {});
     await db.createCollection("marketDataArchiveTemp").catch(() => {});
     await db.createCollection("gemStoreCatalog").catch(() => {});
@@ -46,7 +46,7 @@ export const indexes = async (db: Db)=>{
     await db.collection('recipes').createIndex({ 'id': 1 }).catch(err => console.log(err));
     await db.collection('itemStats').createIndex({ 'id': 1 }).catch(err => console.log(err));
 
-
+/*
     await db.collection('listings').createIndex({ 'id': 1 }).catch(err => console.log(err));
     await db.collection('listings').createIndex({ 'lastUpdate': 1 }).catch(err => console.log(err));
     await db.collection('listings').createIndex({ 'iso': 1 }).catch(err => console.log(err));
@@ -54,6 +54,7 @@ export const indexes = async (db: Db)=>{
     await db.collection('listings').createIndex({ 'itemID': 1 }).catch(err => console.log(err));
     await db.collection('listings').createIndex({ 'itemID': 1, 'iso': 1 }).catch(err => console.log(err));
     await db.collection('listings').createIndex({ 'itemID': 1, 'deleteDate': 1 }).catch(err => console.log(err));
+ */
 
     await db.collection('marketDataArchive').createIndex({ 'itemID': 1 }).catch(err => console.log(err));
     await db.collection('marketDataArchive').createIndex({ 'id': 1 }).catch(err => console.log(err));
