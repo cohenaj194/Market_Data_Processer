@@ -1,10 +1,22 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index, item_stats, item} from "./entities"
+import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index, item_stats, item, market_total} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
+export async function controller_convert(db: Db, pg:Connection){
+    //await convert_achievements(db, pg);
+    //await convert_all_info(db, pg);
+    //await convert_build(db, pg);
+    //await convert_currencies(db, pg);
+    //await convert_gem_store_catalog(db, pg);
+    //await convert_gem_store_categories(db, pg);
+    //await convert_gem_store_index(db, pg);
+    //await convert_item_stats(db, pg);
+    //await convert_item(db, pg);
+    await convert_market_total(db, pg)
+}
 
-export async function convert_achievements(db: Db, pg:Connection){
+async function convert_achievements(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<achievements>(db, "achievements", {});
 
@@ -16,7 +28,7 @@ export async function convert_achievements(db: Db, pg:Connection){
         .execute()
 }
 
-export async function convert_all_info(db: Db, pg:Connection){
+async function convert_all_info(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<all_info>(db, "allInfo", {});
 
@@ -56,7 +68,7 @@ function clean(object){
     return object
 }
 
-export async function convert_build(db: Db, pg:Connection){
+async function convert_build(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<build>(db, "build", {});
 
@@ -68,7 +80,7 @@ export async function convert_build(db: Db, pg:Connection){
         .execute()
 }
 
-export async function convert_currencies(db: Db, pg:Connection){
+async function convert_currencies(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<currencies>(db, "currencies", {});
 
@@ -81,7 +93,7 @@ export async function convert_currencies(db: Db, pg:Connection){
 }
 
 
-export async function convert_gem_store_catalog(db: Db, pg:Connection){
+async function convert_gem_store_catalog(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<gem_store_catalog>(db, "gemStoreCatalog", {});
 
@@ -94,7 +106,7 @@ export async function convert_gem_store_catalog(db: Db, pg:Connection){
         .catch(() => {})
 }
 
-export async function convert_gem_store_categories(db: Db, pg:Connection){
+async function convert_gem_store_categories(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<gem_store_categories>(db, "gemStoreCategories", {});
 
@@ -107,7 +119,7 @@ export async function convert_gem_store_categories(db: Db, pg:Connection){
         .catch(() => {})
 }
 
-export async function convert_gem_store_index(db: Db, pg:Connection){
+async function convert_gem_store_index(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<gem_store_index>(db, "gemStoreIndex", {});
 
@@ -120,7 +132,7 @@ export async function convert_gem_store_index(db: Db, pg:Connection){
         .catch(() => {})
 }
 
-export async function convert_item_stats(db: Db, pg:Connection){
+async function convert_item_stats(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<item_stats>(db, "itemStats", {});
 
@@ -133,7 +145,7 @@ export async function convert_item_stats(db: Db, pg:Connection){
         .catch(() => {})
 }
 
-export async function convert_item(db: Db, pg:Connection){
+async function convert_item(db: Db, pg:Connection){
     // should be able to bulk get and dump
     let items = await getItems<item>(db, "items", {});
 
@@ -148,4 +160,18 @@ export async function convert_item(db: Db, pg:Connection){
             .values(items_sub)
             .execute()
     }
+}
+
+
+async function convert_market_total(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<market_total>(db, "marketTotals", {});
+
+
+    await pg.createQueryBuilder()
+        .insert()
+        .into(market_total)
+        .values(items)
+        .execute()
+        .catch(() => {})
 }

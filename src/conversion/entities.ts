@@ -761,6 +761,40 @@ export class item {
     vendor_value: number;
 }
 
+// leave marketdata stuff till the end
+
+// marketDataArchive
+// marketDataArchiveTemp
+
+// this is the totals for the entire market
+@Entity()
+export class market_total {
+    @PrimaryColumn()
+    date: string;
+    @Column()
+    count: number;
+
+    @Column()
+    buy_delisted: number;
+    @Column()
+    buy_listed: number;
+    @Column()
+    buy_sold: number;
+    @Column({type: "bigint"})
+    buy_value: number;
+
+    @Column()
+    sell_delisted: number;
+    @Column({type: "bigint"})
+    sell_delisted_value: number;
+    @Column()
+    sell_listed: number;
+    @Column()
+    sell_sold: number;
+    @Column({type: "bigint"})
+    sell_value: number;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -771,5 +805,7 @@ export const entities = [
     gem_store_categories,
     gem_store_index,
     item_stats,
-    item
+    item,
+
+    market_total
 ];
