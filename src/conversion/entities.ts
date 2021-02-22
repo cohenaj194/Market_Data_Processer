@@ -603,11 +603,61 @@ export class gem_store_catalog {
     type: string;
 }
 
+export class gem_store_categories_childLifespans_element{
+    start: string;
+    end: string;
+}
+export class gem_store_categories_childLifespans {
+    [propName: string]: gem_store_categories_childLifespans_element[] | undefined;
+}
+
+export class gem_store_categories_featuredItemLifespan {
+    [propName: string]: gem_store_categories_childLifespans_element[] | undefined;
+}
+
+@Entity()
+export class gem_store_categories {
+    @PrimaryColumn()
+    uuid: string;
+
+    @Column()
+    addendum: string;
+
+    @Column({type: "jsonb"})
+    childCategories: string[];
+
+    @Column({nullable: true, type: "jsonb"})
+    childLifespans?: gem_store_categories_childLifespans
+
+    @Column()
+    description: string;
+
+    @Column()
+    displayname: string;
+
+
+    @Column({nullable: true, type: "jsonb"})
+    featuredItemLifespan?: gem_store_categories_featuredItemLifespan
+
+    @Column({type: "jsonb"})
+    featuredItems: string[];
+
+    @Column()
+    firstAdded: string;
+
+    @Column()
+    name: string;
+
+    @Column({type: "jsonb"})
+    parentCategories: string[];
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
     all_info,
     build,
     currencies,
-    gem_store_catalog
+    gem_store_catalog,
+    gem_store_categories
 ];
