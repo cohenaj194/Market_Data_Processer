@@ -661,6 +661,30 @@ export class gem_store_index {
     items: string[];
 }
 
+export class item_stats_attributes {
+    attribute: string;
+    multiplier: number;
+    value: number;
+}
+
+@Entity()
+export class item_stats {
+    @PrimaryColumn()
+    id: number;
+
+    @Column({type: "jsonb"})
+    attributes: item_stats_attributes[];
+
+    @Column()
+    firstAdded: string;
+
+    @Column({default: new Date().toISOString()})
+    lastUpdate: string;
+
+    @Column()
+    name: string;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -669,5 +693,6 @@ export const entities = [
     currencies,
     gem_store_catalog,
     gem_store_categories,
-    gem_store_index
+    gem_store_index,
+    item_stats
 ];

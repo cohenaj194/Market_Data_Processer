@@ -1,5 +1,5 @@
 import {Connection, Db} from "./main";
-import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index} from "./entities"
+import {achievements, all_info, build, currencies, gem_store_catalog, gem_store_categories, gem_store_index, item_stats} from "./entities"
 import {getItems} from "../config/db"
 import {chunkArray} from "../JS/functions"
 
@@ -115,6 +115,19 @@ export async function convert_gem_store_index(db: Db, pg:Connection){
     await pg.createQueryBuilder()
         .insert()
         .into(gem_store_index)
+        .values(items)
+        .execute()
+        .catch(() => {})
+}
+
+export async function convert_item_stats(db: Db, pg:Connection){
+    // should be able to bulk get and dump
+    let items = await getItems<item_stats>(db, "itemStats", {});
+
+
+    await pg.createQueryBuilder()
+        .insert()
+        .into(item_stats)
         .values(items)
         .execute()
         .catch(() => {})
