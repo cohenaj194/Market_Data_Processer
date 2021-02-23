@@ -890,6 +890,69 @@ export class recipes {
     type: string;
 }
 
+// rust style
+class skins_details_dye_slots_default {
+    color_id: number;
+    material: string;
+}
+class skins_details_dye_slots_overrides {
+    [propName: string]:skins_details_dye_slots_default[]
+}
+class skins_details_dye_slots {
+    default: skins_details_dye_slots_default[];
+    overrides: skins_details_dye_slots_overrides;
+}
+class skins_details {
+    damage_type?: string;
+    dye_slots?: skins_details_dye_slots;
+}
+
+// TS style
+class skins_details2 {
+    damage_type?: string;
+    dye_slots?: {
+        default: skins_details_dye_slots_default[];
+        overrides: {
+            [propName: string]:skins_details_dye_slots_default[]
+        };
+    };
+}
+
+@Entity()
+export class skins {
+    @PrimaryColumn()
+    id: number;
+
+    @Column({nullable: true})
+    description?: string;
+
+    @Column({nullable: true, type: "jsonb"})
+    details?: skins_details;
+
+    @Column({type: "jsonb"})
+    flags: string[];
+
+    @Column()
+    icon: string;
+
+    @Column()
+    name: string;
+
+    @Column()
+    rarity: string;
+
+    @Column({type: "jsonb"})
+    restrictions: string[];
+
+    @Column()
+    type: string;
+
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
+    @Column({default: new Date().toISOString()})
+    lastUpdate?: string;
+}
+
 // this is an array of all the entities
 export const entities = [
     achievements,
@@ -905,5 +968,6 @@ export const entities = [
     market_total,
     festivals,
     raid_marketable,
-    recipes
+    recipes,
+    skins
 ];
