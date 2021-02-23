@@ -49,8 +49,8 @@ export class achievements {
     @Column({nullable: true})
     point_cap?: number;
 
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
     @Column({default: new Date().toISOString()})
     lastUpdate: string;
 }
@@ -484,8 +484,8 @@ export class currencies {
     id: number;
     @Column()
     description: string;
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
     @Column()
     icon: string;
     @Column({default: new Date().toISOString()})
@@ -552,8 +552,8 @@ export class gem_store_catalog {
     @Column({type: "jsonb"})
     excludedFeatures: number[];
 
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
 
     @Column({nullable: true})
     gemPrice?: number;
@@ -642,8 +642,8 @@ export class gem_store_categories {
     @Column({type: "jsonb"})
     featuredItems: string[];
 
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
 
     @Column()
     name: string;
@@ -675,8 +675,8 @@ export class item_stats {
     @Column({type: "jsonb"})
     attributes: item_stats_attributes[];
 
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
 
     @Column({default: new Date().toISOString()})
     lastUpdate: string;
@@ -716,8 +716,8 @@ export class item {
     @Column({nullable: true, type: "jsonb"})
     details?: any;
 
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
     @Column({default: new Date().toISOString()})
     lastUpdate?: string;
 
@@ -854,8 +854,8 @@ export class recipes {
     disciplines: string[];
 
 
-    @Column()
-    firstAdded: string;
+    @Column({default: new Date().toISOString()})
+    firstAdded?: string;
     @Column({default: new Date().toISOString()})
     lastUpdate?: string;
 
