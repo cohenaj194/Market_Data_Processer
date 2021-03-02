@@ -56,7 +56,7 @@ export class achievements {
 }
 
 
-export class all_info_market_cutoff {
+export class Cutoff {
     "0": number;
     "0.0005": number;
     "0.001": number;
@@ -194,9 +194,9 @@ export class all_info {
     buy_quantity?: number;
 
     @Column({nullable: true, type: "jsonb"})
-    buy_cutoff_price?: all_info_market_cutoff;
+    buy_cutoff_price?: Cutoff;
     @Column({nullable: true, type: "jsonb"})
-    sell_cutoff_price?: all_info_market_cutoff;
+    sell_cutoff_price?: Cutoff;
 
     @Column({nullable: true, type: "bigint"})
     "12m_buy_delisted"?: number;
@@ -764,6 +764,66 @@ export class item {
 // leave marketdata stuff till the end
 
 // marketDataArchive
+
+
+// this is what it looks like just after obtaining the data
+@Entity()
+export class market_minute {
+    // this is a combination of date and id
+    @PrimaryColumn()
+    id: string;
+    @Column()
+    date: string;
+
+    @Column({ type: "bigint" })
+    deleteDate: number;
+    @Column()
+    iso: string;
+    @Column()
+    itemID: number;
+    @Column()
+    lastUpdate: string;
+    @Column()
+    type: string;
+
+    @Column({nullable: true})
+    buy_listings: number;
+    @Column({nullable: true})
+    buy_price: number;
+    @Column({nullable: true})
+    buy_quantity: number;
+
+    @Column("jsonb")
+    buy_cutoff_price_before: Cutoff;
+    @Column("jsonb")
+    buy_cutoff_price_after: Cutoff;
+    @Column("jsonb")
+    buy_cutoff_qty_before: Cutoff;
+    @Column("jsonb")
+    buy_cutoff_qty_after: Cutoff;
+
+
+
+
+    @Column({nullable: true})
+    sell_listings: number;
+    @Column({nullable: true})
+    sell_price: number;
+    @Column({nullable: true})
+    sell_quantity: number;
+
+    @Column("jsonb")
+    sell_cutoff_price_before: Cutoff;
+    @Column("jsonb")
+    sell_cutoff_price_after: Cutoff;
+    @Column("jsonb")
+    sell_cutoff_qty_before: Cutoff;
+    @Column("jsonb")
+    sell_cutoff_qty_after: Cutoff;
+
+}
+
+
 // marketDataArchiveTemp
 
 // this is the totals for the entire market
@@ -907,17 +967,6 @@ class skins_details {
     dye_slots?: skins_details_dye_slots;
 }
 
-// TS style
-class skins_details2 {
-    damage_type?: string;
-    dye_slots?: {
-        default: skins_details_dye_slots_default[];
-        overrides: {
-            [propName: string]:skins_details_dye_slots_default[]
-        };
-    };
-}
-
 @Entity()
 export class skins {
     @PrimaryColumn()
@@ -969,5 +1018,8 @@ export const entities = [
     festivals,
     raid_marketable,
     recipes,
-    skins
+    skins,
+
+
+    market_minute
 ];
