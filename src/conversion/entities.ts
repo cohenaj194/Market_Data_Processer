@@ -773,18 +773,23 @@ export class market_minute {
     @PrimaryColumn()
     id: string;
     @Column()
+    @Index()
     date: string;
 
     @Column({ type: "bigint" })
+    @Index()
     deleteDate: number;
     @Column()
     iso: string;
     @Column()
+    @Index()
     itemID: number;
     @Column()
     lastUpdate: string;
-    @Column()
-    type: string;
+
+    // all ones here are the same type
+    //@Column()
+    //type: string;
 
     @Column({nullable: true})
     buy_listings: number;
@@ -821,6 +826,86 @@ export class market_minute {
     @Column("jsonb")
     sell_cutoff_qty_after: Cutoff;
 
+}
+
+// almost final step, fairly simple one in comparion to the enxt one
+@Entity()
+export class market_hour {
+    // this is a combination of date and id, same asa the minute above
+    @PrimaryColumn()
+    id: string;
+    @Column()
+    @Index()
+    date: string;
+
+    @Column({ type: "bigint" })
+    @Index()
+    deleteDate: number;
+    @Column()
+    @Index()
+    itemID: number;
+    // all ones here are the same type
+    //@Column()
+    //type: string;
+
+
+    @Column()
+    buy_count: number;
+    @Column()
+    buy_delisted: number;
+    @Column()
+    buy_listed: number;
+    @Column()
+    buy_price_avg: number;
+    @Column()
+    buy_price_max: number;
+    @Column()
+    buy_price_min: number;
+    @Column({type: "float"})
+    buy_price_stdev: number;
+    @Column()
+    buy_quantity_avg: number;
+    @Column()
+    buy_quantity_max: number;
+    @Column()
+    buy_quantity_min: number;
+    @Column({type: "float"})
+    buy_quantity_stdev: number;
+    @Column()
+    buy_sold: number;
+    @Column()
+    buy_value: number;
+
+
+
+    @Column()
+    sell_count: number;
+    @Column()
+    sell_delisted: number;
+    @Column()
+    sell_delisted_value: number;
+    @Column()
+    sell_listed: number;
+    @Column()
+    sell_price_avg: number;
+    @Column()
+    sell_price_max: number;
+    @Column()
+    sell_price_min: number;
+    @Column({type: "float"})
+    sell_price_stdev: number;
+    @Column()
+    sell_quantity_avg: number;
+    @Column()
+    sell_quantity_max: number;
+    @Column()
+    sell_quantity_min: number;
+    @Column({type: "float"})
+    sell_quantity_stdev: number;
+    @Column()
+    sell_sold: number;
+    @Column()
+    sell_value: number;
 }
 
 
@@ -1021,5 +1106,6 @@ export const entities = [
     skins,
 
 
-    market_minute
+    market_minute,
+    market_hour
 ];
