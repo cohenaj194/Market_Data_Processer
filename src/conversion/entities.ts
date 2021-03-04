@@ -829,8 +829,7 @@ export class market_minute {
 }
 
 // almost final step, fairly simple one in comparion to the enxt one
-@Entity()
-export class market_hour {
+export abstract class market_base {
     // this is a combination of date and id, same asa the minute above
     @PrimaryColumn()
     id: string;
@@ -907,6 +906,10 @@ export class market_hour {
     @Column()
     sell_value: number;
 }
+
+// this is exactly the same as the abvse
+@Entity()
+export class market_hour extends market_base {}
 
 
 // marketDataArchiveTemp
