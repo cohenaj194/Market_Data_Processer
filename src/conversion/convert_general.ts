@@ -201,7 +201,7 @@ async function convert_bulk_steam_market(db: Db, pg:Connection, collection: stri
     let complete = 0;
     for await (const doc of cursor) {
        // console.log(doc)
-        let doc_new;
+        let doc_new: market_day;
 
         // check if it is in the correct format
         if (typeof doc.buy_velocity !== "undefined"){
@@ -226,7 +226,9 @@ async function convert_bulk_steam_market(db: Db, pg:Connection, collection: stri
         }
         //console.log(doc_new)
         // going to clean it regardless
-        chunked_array.push(clean_up(doc_new))
+        if (typeof doc_new.itemID !== "undefined"){
+            chunked_array.push(clean_up(doc_new))
+        }
 
 
         complete += 1;
