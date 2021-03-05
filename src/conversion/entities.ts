@@ -837,9 +837,9 @@ export abstract class market_base {
     @Index()
     date: string;
 
-    @Column({ type: "bigint" })
-    @Index()
-    deleteDate: number;
+    //@Column({ type: "bigint" })
+    //@Index()
+    //deleteDate: number;
     @Column()
     @Index()
     itemID: number;
@@ -872,7 +872,7 @@ export abstract class market_base {
     buy_quantity_stdev: number;
     @Column()
     buy_sold: number;
-    @Column()
+    @Column({ type: "bigint" })
     buy_value: number;
 
 
@@ -881,7 +881,7 @@ export abstract class market_base {
     sell_count: number;
     @Column()
     sell_delisted: number;
-    @Column()
+    @Column({ type: "bigint" })
     sell_delisted_value: number;
     @Column()
     sell_listed: number;
@@ -903,15 +903,22 @@ export abstract class market_base {
     sell_quantity_stdev: number;
     @Column()
     sell_sold: number;
-    @Column()
+    @Column({ type: "bigint" })
     sell_value: number;
 }
 
 // this is exactly the same as the abvse
 @Entity()
-export class market_hour extends market_base {}
+export class market_hour extends market_base {
+    // this is only on the hour one
+    @Column({ type: "bigint" })
+    @Index()
+    deleteDate: number;
+}
 
-
+@Entity()
+@Index(["itemID", "date"])
+export class market_day extends market_base {}
 // marketDataArchiveTemp
 
 // this is the totals for the entire market
@@ -1110,5 +1117,6 @@ export const entities = [
 
 
     market_minute,
-    market_hour
+    market_hour,
+    market_day
 ];
