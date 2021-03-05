@@ -1076,8 +1076,8 @@ export class skins {
     @Column({type: "jsonb"})
     flags: string[];
 
-    @Column()
-    icon: string;
+    @Column({nullable: true})
+    icon?: string;
 
     @Column()
     name: string;
