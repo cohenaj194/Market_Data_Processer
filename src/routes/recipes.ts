@@ -1,4 +1,4 @@
-import {Ctx} from "../config/db_entities";
+import {Ctx} from "../config/routeController";
 import {defaultPath} from '../JS/functions';
 
 export const recipes = (ctx: Ctx) =>  {

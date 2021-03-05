@@ -1,6 +1,12 @@
-import {Ctx} from "./db_entities";
+import {Db} from "./db";
+import restify from "restify";
 import {recipes} from "../routes/recipes"
 
+export interface Ctx {
+  db: Db
+  server:  restify.Server
+  ga: string
+}
 
 export const routes = (ctx: Ctx) => {
   require('../routes/items.js')(ctx)
