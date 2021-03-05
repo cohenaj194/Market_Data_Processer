@@ -2,7 +2,7 @@ import {MongoClient, Db} from "mongodb"
 import config from "./config";
 import {indexes, collections} from "./db_setup";
 
-import {Connection, createConnection, EntityTarget} from "typeorm";
+import {Connection, createConnection, DeepPartial, EntityTarget} from "typeorm";
 import dotenv from 'dotenv'
 import { db_entities } from "./db_entities";
 import "reflect-metadata";
@@ -148,10 +148,10 @@ export class PG_Manager{
         await this.connection.close();
     }
 
-    public async update_bulk<T>(repo: EntityTarget<T>, items: T[], limit: number = 100000){
+    public async update_bulk<T>(repo: EntityTarget<T>, items: DeepPartial<T>[], limit: number = 100000){
         let repository = this.connection.getRepository(repo);
 
-        let saving: T[] = [];
+        let saving: DeepPartial<T>[] = [];
         for(let i=0;i< items.length;i++){
             saving.push(items[i])
 
@@ -169,5 +169,8 @@ export class PG_Manager{
             .catch(err=> console.log(err));
     }
 
-
+    public async get_items<T>(repo: EntityTarget<T>, query: DeepPartial<T>):Promise<T[]>{
+        let repository = this.connection.getRepository(repo);
+        return  await repository.find(query).catch(err=> {console.log(err); return []})
+    }
 }

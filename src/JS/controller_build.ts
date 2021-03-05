@@ -1,51 +1,42 @@
-import {runScript, logging} from "./functions"
-import { liftDB } from "../config/db"
+import { runScript } from "./functions"
 import Proxy from "../classes/Proxy"
+import { PG_Manager } from "../config/db"
+import { build } from "../config/db_entities"
 
 const proxy = new Proxy()
 
-let startTimer = Date.now()
-let timer = {}
-let requests = { requests: { count: 0, times: {} } }
-
 controller().then(() => console.log("Complete")).catch((err) => console.log(err))
 async function controller () {
-  let {db, client} = await liftDB()
-  timer["connection"] = (Date.now() - startTimer) / 1000
+  let build_result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {console.log(err);return {status:500}})
+  if (typeof build_result === 'undefined' || build_result.status !== 200 || typeof build_result.data === 'undefined' || typeof build_result.data.text !== 'undefined') {  return  }
+  let build_server:build = build_result.data
 
-  let result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {console.log(err);return {status:500}})
-  if (typeof result === 'undefined' || result.status !== 200 || typeof result.data === 'undefined' || typeof result.data.text !== 'undefined') { await client.close(); return  }
-  let serverBuild = result.data
+  let pg =  new PG_Manager();
+  await pg.lift()
 
-  const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch(err => {console.log(err); return []})
-  timer["getBuild"] = (Date.now() - startTimer) / 1000
+  let build_own = await pg.get_items<build>(build, {id:build_server.id})
 
-  let iso = new Date().toISOString()
   let runScripts = false
-  let newBuild = false
-
-  if (build.length === 0) {
-    let tmp = { id:serverBuild.id, iso: iso, epoch: Date.parse(iso) }
-    await db.collection('build').insertOne(tmp).catch(err => {console.log(err); return []})
+  let newBuild = false;
+  if (build_own.length === 0) {
+    await pg.update_bulk<build>(build, [{id: build_server.id}])
 
     // run teh gemstore script on a new build
-    await runScript('./build/src/JS/controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
+    await runScript('./build/src/JS/controller_gemstore.js', "Finished Gemstore", [build_server.id])
 
     runScripts = true
-    //newBuild = true
+    newBuild = true
   }
 
-  if (build.length === 1) {
-    runScripts = calculateRunScript (iso, build)
+  if (build_own.length === 1) {
+    runScripts = calculateRunScript (build)
   }
 
   if(runScripts){
     await scriptController(newBuild)
   }
-  timer["finish"] = (Date.now() - startTimer) / 1000
 
-  await logging(db, "controller_build", timer, requests);
-  await client.close()
+  await pg.down();
 }
 
 async function scriptController (newBuild) {
@@ -111,8 +102,8 @@ async function scriptController (newBuild) {
   await Promise.all(running).then(()=>{console.log("here")})
 }
 
-function calculateRunScript (iso, build){
-  let timeGapMin = Math.floor(((Date.parse(iso) - build[0].epoch) / 1000) / 60)
+function calculateRunScript (build){
+  let timeGapMin = Math.floor(((Date.now() - build[0].epoch) / 1000) / 60)
   let run = 0
 
   if (

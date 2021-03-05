@@ -472,9 +472,9 @@ export class all_info {
 export class build {
     @PrimaryColumn()
     id: number;
-    @Column()
+    @Column({default: new Date().toISOString()})
     iso: string;
-    @Column({ type: "bigint"})
+    @Column({ type: "bigint", default: Date.now()})
     epoch: number;
 }
 
