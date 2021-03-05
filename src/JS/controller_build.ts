@@ -29,7 +29,7 @@ async function controller () {
   }
 
   if (build_own.length === 1) {
-    runScripts = calculateRunScript (build)
+    runScripts = calculateRunScript (build_own[0])
   }
 
   if(runScripts){
@@ -102,8 +102,8 @@ async function scriptController (newBuild) {
   await Promise.all(running).then(()=>{console.log("here")})
 }
 
-function calculateRunScript (build){
-  let timeGapMin = Math.floor(((Date.now() - build[0].epoch) / 1000) / 60)
+function calculateRunScript (current_build: build): boolean{
+  let timeGapMin = Math.floor(((Date.now() - current_build[0].epoch) / 1000) / 60)
   let run = 0
 
   if (
