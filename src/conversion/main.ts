@@ -5,7 +5,7 @@ import dotenv from 'dotenv'
 import {liftDB, Db} from "../config/db"
 
 import { controller_convert } from "./convert_general"
-import { entities } from "./entities";
+import { db_entities } from "../config/db_entities";
 import "reflect-metadata";
 
 export {Connection, Db};
@@ -21,7 +21,7 @@ export async function liftDB_postgresql(): Promise<Connection>{
         username: process.env.POSTGRES_USER,
         password: process.env.POSTGRES_PASSWORD,
         database: process.env.POSTGRES_DB,
-        entities: entities,
+        entities: db_entities,
         synchronize: true,
         logging: false
     }).catch(error => {

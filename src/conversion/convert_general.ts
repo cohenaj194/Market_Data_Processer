@@ -11,7 +11,7 @@ import {
     item,
     market_total,
     festivals, raid_marketable, recipes, skins, market_minute, market_hour, market_day
-} from "./entities"
+} from "../config/db_entities"
 
 // logging the messages for teh end
 let end_messages = [];
