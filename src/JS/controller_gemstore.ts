@@ -4,6 +4,8 @@ import { itemGems } from "gw2e-item-value";
 import { liftDB, addItemBulk, dataToDbArray, addItem, getItems, Db } from "../config/db"
 import Proxy from "../classes/Proxy"
 const proxy = new Proxy()
+import { PG_Manager } from "../config/db"
+import {gem_store_categories, gem_store_catalog, gem_store_index} from "../config/db_entities"
 /*
 Thanks to queicherius for the itemGems data, as well as anyone who updates that repo.
 
@@ -16,7 +18,7 @@ Where I found the link bellow which is the basis of this entire script
 
 main(process.argv[2]).then(() => console.log("Complete")).catch((err) => console.log(err));
 
-async function main(build){
+async function main(build: string){
 
  // build = "111532";
   // first grab the page
@@ -31,22 +33,28 @@ async function main(build){
   let [categoriesUrl, catalogUrl, searchIndexUrl] = getDataUrls(build_page.data)
 
   // tehn start up teh db
-  let {db, client} = await liftDB()
+  //let {db, client} = await liftDB()
 
-  await processCatalog(db,catalogUrl)
+  let pg =  new PG_Manager();
+  await pg.lift()
 
-  await processCategories(db,categoriesUrl)
+  await processCatalog(pg,catalogUrl)
 
-  await processSearchIndex(db,searchIndexUrl, build)
+  //await processCategories(db,categoriesUrl)
 
-  await client.close();
+  //await processSearchIndex(db,searchIndexUrl, build)
+
+  await pg.down();
 }
 
-async function processCatalog(db: Db,url: string){
-  let collection = "gemStoreCatalog"
-  let keyField = "uuid"
+interface Catalog_Result {
+  [propName: string]:Partial<gem_store_catalog>
+}
 
-  let items = []
+async function processCatalog(pg: PG_Manager,url: string){
+  // gem_store_catalog
+
+  let items: Partial<gem_store_catalog>[] = []
 
   let catalog = await proxy.get(url).catch((err) => console.log(err));
 
@@ -54,19 +62,19 @@ async function processCatalog(db: Db,url: string){
     return null
   }
 
-  let existingCatalog = await getItems(db, collection)
-      .then((results) => {let tmp = {};results.forEach(result => tmp[result["id"]] = result);return tmp;})
+  let existing_catalog: Catalog_Result = await pg.get_items<gem_store_catalog>(gem_store_catalog, {})
+      .then((results) => array_to_keyed_object(results, "uuid"))
       .catch(err => {console.log(err); return {}})
 
 
-  let itemsRaw = scriptToJson(catalog.data)
+  let itemsRaw: Catalog_Result = scriptToJson(catalog.data)
   let serials =  Object.keys(itemsRaw)
 
   for(let i=0;i<serials.length;i++){
     let uuid = serials[i]
 
     let item = itemsRaw[uuid]
-    let existingItem = existingCatalog[uuid] || {}
+    let existingItem = existing_catalog[uuid] || {}
 
     // lifespans
     if(typeof existingItem.categoryLifespansOld === "undefined"){existingItem.categoryLifespansOld = []}
@@ -144,18 +152,14 @@ async function processCatalog(db: Db,url: string){
     }
 
     if(gemValue >0){
-      if(typeof items[i].gemPrice === "undefined"){
-        items[i].gemPrice = gemValue
-      }else{
-        items[i].gemValue = gemValue
-      }
+      items[i].gemPrice = gemValue
     }
   }
 
-  let dbArray = dataToDbArray(items,25000, keyField, { firstAdded: new Date().toISOString() });
-  await addItemBulk (db, collection,  dbArray);
+  await pg.update_bulk<gem_store_catalog>(gem_store_catalog, items);
 }
 
+/*
 async function processCategories(db: Db,url: string){
   let collection = "gemStoreCategories"
   let keyField = "uuid"
@@ -200,6 +204,8 @@ async function processSearchIndex(db: Db,url: string, build: string){
   await addItem(db, collection, data, "build");
 }
 
+
+ */
 function getDataUrls(body): string[]{
   let categories, catalog, searchIndex;
   let $ = cheerio.load(body);
@@ -221,6 +227,11 @@ function getDataUrls(body): string[]{
   }
 
   return [categories, catalog, searchIndex]
+}
+
+
+function array_to_keyed_object<T>(array:T[],key: string ): {[propName: string]: T}{
+  return array.reduce((obj, item) => {return {...obj, [item[key]]: item,}}, {})
 }
 
 // cleans up the indivual script
