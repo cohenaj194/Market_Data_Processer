@@ -2,6 +2,17 @@ import {MongoClient, Db} from "mongodb"
 import config from "./config";
 import {indexes, collections} from "./db_setup";
 
+import {Connection, createConnection} from "typeorm";
+import dotenv from 'dotenv'
+import { db_entities } from "./db_entities";
+import "reflect-metadata";
+// load the config
+dotenv.config();
+
+export {Connection};
+
+
+// mongodb stuff start here
 export {MongoClient, Db}
 
 // interfaces
@@ -105,4 +116,23 @@ export async function deleteItems (db: Db, collection:string, deletionQuery:obje
 export async function getItems<T>(db: Db, collection:string,find:object = {}, project:object = {_id:0}, skip:number=0, limit:number =0,sort:object = {}):Promise<Array<T>>{
     if(!collection){return []}
     return db.collection(collection).find(find).project(project).skip(skip).limit(limit).sort(sort).toArray().catch((err) => {console.log(err);return []})
+}
+
+// new postgres functions start here
+export async function liftDB_postgresql(): Promise<Connection>{
+    return await createConnection({
+        name: new Date().toISOString(),
+        type: "postgres",
+        host: process.env.db_host,
+        port: parseInt(process.env.db_port) || 5432,
+        username: process.env.POSTGRES_USER,
+        password: process.env.POSTGRES_PASSWORD,
+        database: process.env.POSTGRES_DB,
+        entities: db_entities,
+        synchronize: true,
+        logging: false
+    }).catch(error => {
+        console.log(error);
+        process.exit(1)
+    })
 }
