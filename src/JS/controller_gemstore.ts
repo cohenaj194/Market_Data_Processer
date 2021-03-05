@@ -20,7 +20,7 @@ main(process.argv[2]).then(() => console.log("Complete")).catch((err) => console
 
 async function main(build: string){
 
- // build = "111532";
+  build = "9999999999";
   // first grab the page
 
   let build_page = await proxy.get(`https://gemstore-fra-live.ncplatform.net/?language=en&gamecode=gw2&buildid=${build}`).catch((err) => console.log(err));
@@ -40,15 +40,18 @@ async function main(build: string){
 
   await processCatalog(pg,catalogUrl)
 
-  //await processCategories(db,categoriesUrl)
+  await processCategories(pg,categoriesUrl)
 
   //await processSearchIndex(db,searchIndexUrl, build)
 
   await pg.down();
 }
 
-interface Catalog_Result {
-  [propName: string]:Partial<gem_store_catalog>
+interface Cleaned_Result<T> {
+  [propName: string]:Partial<T>
+}
+interface Keyed_Result<T> {
+  [propName: string]:T
 }
 
 async function processCatalog(pg: PG_Manager,url: string){
@@ -62,19 +65,19 @@ async function processCatalog(pg: PG_Manager,url: string){
     return null
   }
 
-  let existing_catalog: Catalog_Result = await pg.get_items<gem_store_catalog>(gem_store_catalog, {})
+  let existing_catalog: Keyed_Result<gem_store_catalog> = await pg.get_items<gem_store_catalog>(gem_store_catalog, {})
       .then((results) => array_to_keyed_object(results, "uuid"))
       .catch(err => {console.log(err); return {}})
 
 
-  let itemsRaw: Catalog_Result = scriptToJson(catalog.data)
+  let itemsRaw : Cleaned_Result<gem_store_catalog> = scriptToJson(catalog.data)
   let serials =  Object.keys(itemsRaw)
 
   for(let i=0;i<serials.length;i++){
     let uuid = serials[i]
 
     let item = itemsRaw[uuid]
-    let existingItem = existing_catalog[uuid] || {}
+    let existingItem = existing_catalog[uuid] || {} as gem_store_catalog;
 
     // lifespans
     if(typeof existingItem.categoryLifespansOld === "undefined"){existingItem.categoryLifespansOld = []}
@@ -159,21 +162,17 @@ async function processCatalog(pg: PG_Manager,url: string){
   await pg.update_bulk<gem_store_catalog>(gem_store_catalog, items);
 }
 
-/*
-async function processCategories(db: Db,url: string){
-  let collection = "gemStoreCategories"
-  let keyField = "uuid"
-
+async function processCategories(pg: PG_Manager,url: string){
   let categories = await proxy.get(url).catch((err) => console.log(err));
 
   if (typeof categories === 'undefined' || categories.status !== 200 || typeof categories.data === 'undefined') {
     return null
   }
 
-  let categoriesRaw = scriptToJson(categories.data)
+  let categoriesRaw: Cleaned_Result<gem_store_categories> = scriptToJson(categories.data)
   let serials =  Object.keys(categoriesRaw)
 
-  let items = []
+  let items: Partial<gem_store_categories>[] = []
   for(let i=0;i<serials.length;i++){
     let uuid = serials[i]
     let item = categoriesRaw[uuid]
@@ -181,10 +180,9 @@ async function processCategories(db: Db,url: string){
     items.push(item)
   }
 
-  let dbArray = dataToDbArray(items,25000, keyField, { firstAdded: new Date().toISOString() });
-  await addItemBulk (db, collection,  dbArray);
+  await pg.update_bulk<gem_store_categories>(gem_store_categories, items);
 }
-
+/*
 async function processSearchIndex(db: Db,url: string, build: string){
   let collection = "gemStoreIndex"
 
