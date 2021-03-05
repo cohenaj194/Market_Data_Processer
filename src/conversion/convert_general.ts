@@ -12,8 +12,6 @@ import {
     market_total,
     festivals, raid_marketable, recipes, skins, market_minute, market_hour, market_day
 } from "./entities"
-import {getItems} from "../config/db"
-import {chunkArray} from "../JS/functions"
 
 // logging the messages for teh end
 let end_messages = [];
@@ -22,7 +20,7 @@ export async function controller_convert(db: Db, pg:Connection){
     let timer = Date.now();
 
     let migrations = [
-        /* // these are working
+        ///* // these are working
 
         await convert_bulk_steam<all_info>(db, pg, "allInfo", all_info,"all_info", {id: {$ne: null}}, undefined, true),
         await convert_bulk_steam<item>(db, pg,  "items",item, "item", {id: {$ne: null}}, undefined, true),
@@ -42,7 +40,7 @@ export async function controller_convert(db: Db, pg:Connection){
 
         await convert_bulk_steam<market_minute>(db, pg, "marketDataArchiveTemp", market_minute,"market_minute",  {type: "minute"}, 400),
         await convert_bulk_steam<market_hour>(db, pg, "marketDataArchiveTemp", market_hour,"market_hour",  {type: "hour"}, 2000, true),
-         */
+        // */
 
         await convert_bulk_steam_market(db, pg, "marketDataArchive", market_day,"market_day",  {}, 2000),
     ];
