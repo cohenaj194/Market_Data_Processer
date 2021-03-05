@@ -1,25 +1,23 @@
 import {runScript, logging} from "./functions"
 import { liftDB } from "../config/db"
 import Proxy from "../classes/Proxy"
-import {Logger} from "../classes/Logger"
 
 const proxy = new Proxy()
-const logger = new Logger()
 
 let startTimer = Date.now()
 let timer = {}
 let requests = { requests: { count: 0, times: {} } }
 
-controller().then(() => console.log("Complete")).catch((err) => logger.console(err))
+controller().then(() => console.log("Complete")).catch((err) => console.log(err))
 async function controller () {
   let {db, client} = await liftDB()
   timer["connection"] = (Date.now() - startTimer) / 1000
 
-  let result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {logger.console(err);return {status:500}})
+  let result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {console.log(err);return {status:500}})
   if (typeof result === 'undefined' || result.status !== 200 || typeof result.data === 'undefined' || typeof result.data.text !== 'undefined') { await client.close(); return  }
   let serverBuild = result.data
 
-  const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch(err => {logger.console(err); return []})
+  const build = await db.collection('build').find({ id: { $eq: serverBuild.id } }).project({ _id: 0 }).toArray().catch(err => {console.log(err); return []})
   timer["getBuild"] = (Date.now() - startTimer) / 1000
 
   let iso = new Date().toISOString()
@@ -28,7 +26,7 @@ async function controller () {
 
   if (build.length === 0) {
     let tmp = { id:serverBuild.id, iso: iso, epoch: Date.parse(iso) }
-    await db.collection('build').insertOne(tmp).catch(err => {logger.console(err); return []})
+    await db.collection('build').insertOne(tmp).catch(err => {console.log(err); return []})
 
     // run teh gemstore script on a new build
     await runScript('./build/src/JS/controller_gemstore.js', "Finished Gemstore", [serverBuild.id])
