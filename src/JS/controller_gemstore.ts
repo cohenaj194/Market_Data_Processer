@@ -1,11 +1,9 @@
 let cheerio = require('cheerio');
-//let {itemGems}  = require('gw2e-item-value')
 import { itemGems } from "gw2e-item-value";
-import { liftDB, addItemBulk, dataToDbArray, addItem, getItems, Db } from "../config/db"
 import Proxy from "../classes/Proxy"
 const proxy = new Proxy()
 import { PG_Manager } from "../config/db"
-import {gem_store_categories, gem_store_catalog, gem_store_index} from "../config/db_entities"
+import { gem_store_categories, gem_store_catalog, gem_store_index } from "../config/db_entities"
 /*
 Thanks to queicherius for the itemGems data, as well as anyone who updates that repo.
 
@@ -20,7 +18,7 @@ main(process.argv[2]).then(() => console.log("Complete")).catch((err) => console
 
 async function main(build: string){
 
-  build = "9999999999";
+  //build = "9999999";
   // first grab the page
 
   let build_page = await proxy.get(`https://gemstore-fra-live.ncplatform.net/?language=en&gamecode=gw2&buildid=${build}`).catch((err) => console.log(err));
@@ -42,7 +40,7 @@ async function main(build: string){
 
   await processCategories(pg,categoriesUrl)
 
-  //await processSearchIndex(db,searchIndexUrl, build)
+  await processSearchIndex(pg, searchIndexUrl, build)
 
   await pg.down();
 }
@@ -182,28 +180,24 @@ async function processCategories(pg: PG_Manager,url: string){
 
   await pg.update_bulk<gem_store_categories>(gem_store_categories, items);
 }
-/*
-async function processSearchIndex(db: Db,url: string, build: string){
-  let collection = "gemStoreIndex"
 
+async function processSearchIndex(pg: PG_Manager,url: string, build: string){
   let categories = await proxy.get(url).catch((err) => console.log(err));
 
   if (typeof categories === 'undefined' || categories.status !== 200 || typeof categories.data === 'undefined') {
     return null
   }
 
-  let itemsRaw = scriptToJson(categories.data)
+  let itemsRaw: {guids: string[]} = scriptToJson(categories.data)
 
-  let data = {
+  let data: gem_store_index = {
     build: parseInt(build, 10),
     items: itemsRaw.guids
   }
 
-  await addItem(db, collection, data, "build");
+  await pg.update_bulk<gem_store_index>(gem_store_index, [data]);
 }
 
-
- */
 function getDataUrls(body): string[]{
   let categories, catalog, searchIndex;
   let $ = cheerio.load(body);
@@ -226,7 +220,6 @@ function getDataUrls(body): string[]{
 
   return [categories, catalog, searchIndex]
 }
-
 
 function array_to_keyed_object<T>(array:T[],key: string ): {[propName: string]: T}{
   return array.reduce((obj, item) => {return {...obj, [item[key]]: item,}}, {})
