@@ -119,25 +119,6 @@ export async function getItems<T>(db: Db, collection:string,find:object = {}, pr
 }
 
 // new postgres functions start here
-export async function liftDB_postgresql(): Promise<Connection>{
-    return await createConnection({
-        name: new Date().toISOString(),
-        type: "postgres",
-        host: process.env.db_host,
-        port: parseInt(process.env.db_port) || 5432,
-        username: process.env.POSTGRES_USER,
-        password: process.env.POSTGRES_PASSWORD,
-        database: process.env.POSTGRES_DB,
-        entities: db_entities,
-        synchronize: true,
-        logging: false
-    }).catch(error => {
-        console.log(error);
-        process.exit(1)
-    })
-}
-
-
 export class PG_Manager{
     private connection: Connection;
 
