@@ -2,7 +2,7 @@ import {MongoClient, Db} from "mongodb"
 import config from "./config";
 import {indexes, collections} from "./db_setup";
 
-import {Connection, createConnection} from "typeorm";
+import {Connection, createConnection, EntityTarget} from "typeorm";
 import dotenv from 'dotenv'
 import { db_entities } from "./db_entities";
 import "reflect-metadata";
@@ -135,4 +135,58 @@ export async function liftDB_postgresql(): Promise<Connection>{
         console.log(error);
         process.exit(1)
     })
+}
+
+
+export class PG_Manager{
+    private connection: Connection;
+
+    constructor(){}
+
+    public async lift(){
+        console.time("Connecting to Database");
+        this.connection = await createConnection({
+            name: new Date().toISOString(),
+            type: "postgres",
+            host: process.env.db_host,
+            port: parseInt(process.env.db_port) || 5432,
+            username: process.env.POSTGRES_USER,
+            password: process.env.POSTGRES_PASSWORD,
+            database: process.env.POSTGRES_DB,
+            entities: db_entities,
+            synchronize: true,
+            logging: false
+        }).catch(error => {
+            console.log(error);
+            process.exit(1)
+        })
+        console.timeEnd("Connecting to Database");
+    }
+
+    public async down(){
+        await this.connection.close();
+    }
+
+    public async update_bulk<T>(repo: EntityTarget<T>, items: T[], limit: number = 100000){
+        let repository = this.connection.getRepository(repo);
+
+        let saving: T[] = [];
+        for(let i=0;i< items.length;i++){
+            saving.push(items[i])
+
+            if(saving.length === limit){
+                // save those items
+                await repository.save(items)
+                    .catch(err=> console.log(err));
+
+                // reset the bulker
+                saving = [];
+            }
+        }
+        // catch any that werent caught on teh alst loop
+        await repository.save(items)
+            .catch(err=> console.log(err));
+    }
+
+
 }
