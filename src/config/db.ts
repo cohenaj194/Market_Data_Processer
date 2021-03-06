@@ -2,7 +2,7 @@ import {MongoClient, Db} from "mongodb"
 import config from "./config";
 import {indexes, collections} from "./db_setup";
 
-import {Connection, createConnection, DeepPartial, EntityTarget} from "typeorm";
+import {Connection, createConnection, DeepPartial, EntityTarget  } from "typeorm";
 import dotenv from 'dotenv'
 import { db_entities } from "./db_entities";
 import "reflect-metadata";
@@ -136,7 +136,10 @@ export class PG_Manager{
             database: process.env.POSTGRES_DB,
             entities: db_entities,
             synchronize: true,
-            logging: false
+            logging: false,
+            extra: {
+                max: 50
+            }
         }).catch(error => {
             console.log(error);
             process.exit(1)
@@ -169,8 +172,14 @@ export class PG_Manager{
             .catch(err=> console.log(err));
     }
 
-    public async get_items<T>(repo: EntityTarget<T>, query: DeepPartial<T>):Promise<T[]>{
+    public async get_items<T>(repo: EntityTarget<T>, query: DeepPartial<T>, project?: string[]):Promise<T[]>{
         let repository = this.connection.getRepository(repo);
-        return  await repository.find(query).catch(err=> {console.log(err); return []})
+
+        let find_options = {where: query}
+        if (project){
+            find_options["select"] = project
+        }
+
+        return await repository.find(find_options).catch(err=> {console.log(err); return []})
     }
 }
