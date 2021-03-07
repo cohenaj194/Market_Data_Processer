@@ -1,106 +1,142 @@
-let startTimer = Date.now()
+/*
+  This handles gets data from external repos and spreadsheets
+*/
 
 import axios from "axios"
+import { googleSheets } from "../config/config"
 
-import { liftDB, dataToDbArray , addItemBulk} from "../config/db"
-import { logDB, googleSheets } from "../config/config"
-import { logToDB } from "./functions";
-import {Logger} from "../classes/Logger"
-const logger = new Logger()
+import { PG_Manager } from "../config/db"
+import {festivals, raid_marketable} from "../config/db_entities"
 
-let miscSpreadsheet = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
-let timer = {}
+let misc_spreadsheet_id = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 
-controller().then(() => console.log("Complete")).catch((err) => logger.console(err));
+controller().then(() => console.log("Complete")).catch((err) => console.log(err));
 async function controller () {
-  let {db, client} = await liftDB ();
-  timer["connection"] = (Date.now() - startTimer) / 1000
+  let pg = new PG_Manager();
+  await pg.lift()
 
   // run all of these in paralell
-  await Promise.all(
-      [
-          getRaid(db),
-          fourWinds(db)
-      ]
-  ).catch(err => console.log(err))
+  await Promise.all([get_raid(pg), get_festival_four_winds(pg)])
+      .catch(err => console.log(err))
 
-  timer["finish"] = (Date.now() - startTimer) / 1000
-  await logToDB(db, logDB, 'info', 'controller_misc', 'success', timer, true)
-  await client.close()
+  await pg.down();
 }
 
-async function getRaid (db) {
-  let page = "Raids"
-  let collection = 'misc_raidMarketable'
-  let url = `https://sheets.googleapis.com/v4/spreadsheets/${miscSpreadsheet}/values/${page}?key=${googleSheets}`
+interface Spreadsheet_Response {
+  values: string[][]
+}
 
-  let dataArray = []
-  let response = await axios.get(encodeURI(url)).then(response => response).catch((err)=> {console.log(err);return {status:400,data:{values:[]}}})
-  if (response.status !== 200 ) { return null }
+async function get_raid (pg: PG_Manager) {
+  let url = `https://sheets.googleapis.com/v4/spreadsheets/${misc_spreadsheet_id}/values/Raids?key=${googleSheets}`
+  // does not matter if it errors, still can be "processed"
+  let response: {data: Spreadsheet_Response} = await axios.get(encodeURI(url)).catch((err)=> {console.log(err);return {data:{values:[]}}})
 
-  let formatted = response.data
-  let headers = formatted.values[0]
-  for (let i = 1; i < formatted.values.length; i++) {
-    let tmp = { row: i }
-    let row = formatted.values[i]
+  let dataArray: raid_marketable[] = []
+  let result = response.data
+  let headers = result.values[0]
+  for (let i = 1; i < result.values.length; i++) {
+    let tmp: raid_marketable = {
+      row: i,
+      id: 0,
+      cost: 0,
+      gold: 0,
+      currency: "",
+    }
+    let row = result.values[i]
     for (let j = 0; j < headers.length; j++) {
-      let header = headers[j]
       let value = row[j]
-      if (typeof value === 'undefined') { continue }
-      // no need for the name, can pull it from ID
-      if (header === 'Name') { continue }
-      if (header === 'ID') { value = value - 0 }
-      if (header === 'Cost') { value = value - 0 }
-      if (header === 'Gold') { value = value - 0; value = value * 10000 }
-      header = header.toLowerCase()
-      tmp[header] = value
+      switch(headers[j]){
+        case "ID" :{
+          tmp.id = parseInt(value, 10);
+          break;
+        }
+        case "Cost" :{
+          tmp.cost = parseInt(value, 10);
+          break;
+        }
+        case "Gold" :{
+          tmp.gold = parseInt(value, 10) * 10000;
+          break;
+        }
+        case "Currency" :{
+          tmp.currency = value;
+          break;
+        }
+        default: {
+          // Name will fall into here
+          break;
+        }
+      }
     }
     dataArray.push(tmp)
   }
 
   if (dataArray.length > 0) {
-    let updateArrayItems = dataToDbArray(dataArray, 25000, 'row')
-    await addItemBulk(db, collection, updateArrayItems)
-    timer[collection] = (Date.now() - startTimer) / 1000
+    await pg.update_bulk(raid_marketable, dataArray);
   }
 }
 
-async function fourWinds (db){
-  let page = "Four_Winds_Box"
-  let collection = 'misc_festivals'
-  let url = `https://sheets.googleapis.com/v4/spreadsheets/${miscSpreadsheet}/values/${page}?key=${googleSheets}`
+async function get_festival_four_winds (pg: PG_Manager) {
+  let url = `https://sheets.googleapis.com/v4/spreadsheets/${misc_spreadsheet_id}/values/Four_Winds_Box?key=${googleSheets}`
+  // does not matter if it errors, still can be "processed"
+  let response: {data: Spreadsheet_Response} = await axios.get(encodeURI(url)).catch((err)=> {console.log(err);return {data:{values:[]}}})
 
-  let dataArray = []
-  let response = await axios.get(encodeURI(url)).then(response => response).catch((err)=> {console.log(err);return {status:400,data:{values:[]}}})
-  if (response.status !== 200 ) { return null }
-
-  let formatted = response.data
-  let headers = formatted.values[0]
-  for (let i = 1; i < formatted.values.length; i++) {
-    let tmp = { row: i }
-    let row = formatted.values[i]
+  let dataArray: festivals[] = []
+  let result = response.data
+  let headers = result.values[0]
+  for (let i = 1; i < result.values.length; i++) {
+    let tmp: festivals = {
+      row: i,
+      festival: "",
+      type: "",
+      year: 0,
+      start: "",
+      end: "",
+      id: 0,
+      quantity: 0,
+    }
+    let row = result.values[i]
     for (let j = 0; j < headers.length; j++) {
-      let header = headers[j].toLowerCase()
-      let cell = row[j]
-      if (typeof cell === 'undefined') {continue}
-      // no need for the name, can pull it from ID
-      if (header === 'item') {continue}
-
-      if (header === 'id') {cell = cell - 0}
-      if (header === 'year') {cell = cell - 0}
-      if (header === 'quantity') {cell = cell - 0}
-
-      if (header === 'start' || header === 'end') {cell = cell + "T12:00:00Z"}
-
-      tmp[header] = cell
+      let value = row[j]
+      switch(headers[j]){
+        case "Festival" :{
+          tmp.festival = value;
+          break;
+        }
+        case "Type" :{
+          tmp.type = value;
+          break;
+        }
+        case "Year" :{
+          tmp.year = parseInt(value, 10);
+          break;
+        }
+        case "Start" :{
+          tmp.start = value;
+          break;
+        }
+        case "End" :{
+          tmp.end = value;
+          break;
+        }
+        case "ID" :{
+          tmp.id = parseInt(value, 10);
+          break;
+        }
+        case "Quantity" :{
+          tmp.quantity = parseInt(value, 10);
+          break;
+        }
+        default: {
+          // item will fall into here
+          break;
+        }
+      }
     }
     dataArray.push(tmp)
   }
 
   if (dataArray.length > 0) {
-    let updateArrayItems = dataToDbArray(dataArray, 25000, 'row')
-    await addItemBulk(db, collection, updateArrayItems)
-    timer[collection] = (Date.now() - startTimer) / 1000
+    await pg.update_bulk(festivals, dataArray);
   }
-
 }
