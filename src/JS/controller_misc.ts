@@ -6,20 +6,32 @@ import axios from "axios"
 import { googleSheets } from "../config/config"
 
 import { PG_Manager } from "../config/db"
-import {festivals, raid_marketable} from "../config/db_entities"
+import { festivals, raid_marketable, recipes } from "../config/db_entities"
 
 let misc_spreadsheet_id = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 
+// logging the messages for teh end
+let end_messages = [];
+
 controller().then(() => console.log("Complete")).catch((err) => console.log(err));
 async function controller () {
+  let timer = Date.now();
+
   let pg = new PG_Manager();
   await pg.lift()
 
-  // run all of these in paralell
-  await Promise.all([get_raid(pg), get_festival_four_winds(pg)])
-      .catch(err => console.log(err))
+  // run all of these in parallel
+  await Promise.all([
+    get_raid(pg),
+    get_festival_four_winds(pg),
+    get_recipes_mystic_forge(pg)
+  ]).catch(err => console.log(err))
 
   await pg.down();
+
+  let total_time =  (Date.now() - timer) / 1000;
+  end_messages.push({migration: "Total", items: 0, time: total_time})
+  console.table(end_messages)
 }
 
 interface Spreadsheet_Response {
@@ -27,6 +39,8 @@ interface Spreadsheet_Response {
 }
 
 async function get_raid (pg: PG_Manager) {
+  let timer = Date.now();
+
   let url = `https://sheets.googleapis.com/v4/spreadsheets/${misc_spreadsheet_id}/values/Raids?key=${googleSheets}`
   // does not matter if it errors, still can be "processed"
   let response: {data: Spreadsheet_Response} = await axios.get(encodeURI(url)).catch((err)=> {console.log(err);return {data:{values:[]}}})
@@ -74,9 +88,14 @@ async function get_raid (pg: PG_Manager) {
   if (dataArray.length > 0) {
     await pg.update_bulk(raid_marketable, dataArray);
   }
+
+  let total_time =  (Date.now() - timer) / 1000;
+  console.log(`get_raid: ${dataArray.length} items in ${total_time}s`)
+  end_messages.push({migration: "get_raid", items: dataArray.length, time: total_time})
 }
 
 async function get_festival_four_winds (pg: PG_Manager) {
+  let timer = Date.now();
   let url = `https://sheets.googleapis.com/v4/spreadsheets/${misc_spreadsheet_id}/values/Four_Winds_Box?key=${googleSheets}`
   // does not matter if it errors, still can be "processed"
   let response: {data: Spreadsheet_Response} = await axios.get(encodeURI(url)).catch((err)=> {console.log(err);return {data:{values:[]}}})
@@ -139,4 +158,33 @@ async function get_festival_four_winds (pg: PG_Manager) {
   if (dataArray.length > 0) {
     await pg.update_bulk(festivals, dataArray);
   }
+
+
+  let total_time =  (Date.now() - timer) / 1000;
+  console.log(`get_festival_four_winds: ${dataArray.length} items in ${total_time}s`)
+  end_messages.push({migration: "get_festival_four_winds", items: dataArray.length, time: total_time})
+}
+
+async function get_recipes_mystic_forge (pg: PG_Manager){
+  let timer = Date.now();
+  let url = "https://raw.githubusercontent.com/gw2efficiency/custom-recipes/master/recipes.json"
+  // does not matter if it errors, still can be "processed"
+  let forge_result = await axios.get(encodeURI(url)).catch(err => {console.log(err);return err});
+  if (typeof forge_result === 'undefined'  || typeof forge_result.data === 'undefined') { return }
+
+
+  let forge_data: recipes[] = forge_result.data
+  // do a small bit of tidy up
+  for(let i=0;i<forge_data.length;i++){
+    // give ID as an inverse of its position
+    forge_data[i].id = (i+1) * -1
+    // set type
+    forge_data[i].type = "MysticForge"
+  }
+  await pg.update_bulk(recipes, forge_data);
+
+
+  let total_time =  (Date.now() - timer) / 1000;
+  console.log(`get_recipes_mystic_forge: ${forge_data.length} items in ${total_time}s`)
+  end_messages.push({migration: "get_recipes_mystic_forge", items: forge_data.length, time: total_time})
 }
