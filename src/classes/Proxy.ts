@@ -34,7 +34,7 @@ export default class Proxy{
   }
 
   private static getData(config: AxiosRequestConfig){
-    return axios(config).catch((err)=> {return err.response})
+    return axios(config)
   }
 
   private generateConfig(input: string | AxiosRequestConfig): AxiosRequestConfig{
