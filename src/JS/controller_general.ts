@@ -1,11 +1,11 @@
 /*
-  This handles everything that needs to be updated, independant of build
+  This handles everything that needs to be updated, independent of build
 */
 
 import {array_to_keyed_object, chunkArray} from "./functions"
 import Proxy from "../classes/Proxy"
 import {PG_Manager} from "../config/db"
-import { achievements, currencies, item, skins, recipes, item_stats } from "../config/db_entities"
+import { achievements, currencies, item, skins, recipes, item_stats, all_info } from "../config/db_entities"
 import {EntityTarget} from "typeorm";
 
 const proxy = new Proxy()
@@ -19,17 +19,17 @@ async function controller (full_refresh?:boolean) {
 
   let pg = new PG_Manager();
   await pg.lift()
-
+  full_refresh = true;
   if (!full_refresh){
-    // run in paralell
+    // run in parallel
     let running = [
-      controller_general<achievements>(pg, "https://api.guildwars2.com/v2/achievements", "achievements", achievements, 170, full_refresh),
-      controller_general<currencies>(pg, "https://api.guildwars2.com/v2/currencies", "currencies", currencies, 170, full_refresh),
-      controller_general<item>(pg, "https://api.guildwars2.com/v2/items", "items", item, 170, full_refresh),
-      controller_general<skins>(pg, "https://api.guildwars2.com/v2/skins", "skins", skins, 170, full_refresh),
+      controller_general<achievements>(pg, "https://api.guildwars2.com/v2/achievements", "achievements", achievements, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<currencies>(pg, "https://api.guildwars2.com/v2/currencies", "currencies", currencies, 170, full_refresh).catch(err => console.log(err)),
+      controller_items<item>(pg, "https://api.guildwars2.com/v2/items", "items", item, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<skins>(pg, "https://api.guildwars2.com/v2/skins", "skins", skins, 170, full_refresh).catch(err => console.log(err)),
 
-      controller_general<recipes>(pg, "https://api.guildwars2.com/v2/recipes", "recipes", recipes, 170, full_refresh),
-      controller_general<item_stats>(pg, "https://api.guildwars2.com/v2/itemstats", "item_stats", item_stats, 170, full_refresh),
+      controller_general<recipes>(pg, "https://api.guildwars2.com/v2/recipes", "recipes", recipes, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<item_stats>(pg, "https://api.guildwars2.com/v2/itemstats", "item_stats", item_stats, 170, full_refresh).catch(err => console.log(err)),
     ]
 
     await Promise.all(running).then(()=>{console.log("Incremental Complete")})
@@ -37,7 +37,7 @@ async function controller (full_refresh?:boolean) {
     // in series
     await controller_general<achievements>(pg, "https://api.guildwars2.com/v2/achievements", "achievements", achievements, 170, full_refresh)
     await controller_general<currencies>(pg, "https://api.guildwars2.com/v2/currencies", "currencies", currencies, 170, full_refresh)
-    await controller_general<item>(pg, "https://api.guildwars2.com/v2/items", "items", item, 170, full_refresh)
+    await controller_items<item>(pg, "https://api.guildwars2.com/v2/items", "items", item, 170, full_refresh)
     await controller_general<skins>(pg, "https://api.guildwars2.com/v2/skins", "skins", skins, 170, full_refresh)
 
     await controller_general<recipes>(pg, "https://api.guildwars2.com/v2/recipes", "recipes", recipes, 170, full_refresh)
@@ -64,10 +64,43 @@ export async function controller_general<T>(pg:PG_Manager, baseURL: string, cont
 
   let total_time =  (Date.now() - timer) / 1000;
 
-  // to be outputed when the indivual migration is finished
+  // to be outputted when the individual migration is finished
   console.log(`${controller}: ${results.length} items in ${total_time}s`)
 
   // to be displayed at the end as a table
+  end_messages.push({migration: controller, items: results.length, time: total_time})
+}
+
+export async function controller_items<T>(pg:PG_Manager, baseURL: string, controller: string, table: EntityTarget<T>, perQuery: number, full_refresh?:boolean){
+  // virtually the same as the other one but just for items, to also get localisation data
+
+  let timer = Date.now();
+
+  // this gets both the previous ID's and the latest from teh api
+  let idStr = await get_id_strings<T>(pg, table, baseURL, perQuery, full_refresh);
+
+  // general item info
+  let results = await get_endpoint_data<T> (idStr, baseURL);
+
+  await pg.update_bulk<T>(table, results);
+
+  let main_time =  (Date.now() - timer) / 1000;
+  console.log(`${controller}_main: ${results.length} items in ${main_time}s`)
+  end_messages.push({migration: `${controller}_main`, items: results.length, time: main_time})
+
+
+  // locale now
+  let timer_locale = Date.now();
+  let results_locale = await get_endpoint_data_locale(idStr, baseURL);
+
+  // add to all_info
+  await pg.update_bulk<all_info>(all_info, results_locale);
+  let locale_time =  (Date.now() - timer_locale) / 1000;
+  console.log(`${controller}_locale: ${results_locale.length} items in ${locale_time}s`)
+  end_messages.push({migration: `${controller}_locale`, items: results_locale.length, time: locale_time})
+
+
+  let total_time =  (Date.now() - timer) / 1000;
   end_messages.push({migration: controller, items: results.length, time: total_time})
 }
 
@@ -119,16 +152,14 @@ export async function get_id_strings<T>(pg: PG_Manager, table: EntityTarget<T>, 
   return idsStr;
 }
 
-export async function get_endpoint_data<T>(idsStrs: string[], baseURL:string):Promise<T[]> {
+export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string):Promise<T[]> {
   let details:T[] = []
 
-  // if not then batch it inhouse
-  let chunked = chunkArray (idsStrs, 50)
+  let chunked = chunkArray (ids_strings, 50)
   for(let i=0;i<chunked.length;i++){
-    let promises = idsStrs.map(async (idStr) => {
-      await get_endpoint_data_sub<T>(idStr, baseURL)
-          .then((result) => {details.push(...result)})
-          .catch((err) => {console.log(err)});
+    let promises = ids_strings.map(async (idStr) => {
+      let result:T[] = await proxy.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
+      details.push(...result)
     })
     await Promise.all(promises)
   }
@@ -136,12 +167,31 @@ export async function get_endpoint_data<T>(idsStrs: string[], baseURL:string):Pr
   return details
 }
 
-export async function get_endpoint_data_sub<T>(idStr:string, baseURL:string):Promise<T[]> {
-  let initial = await proxy.get(`${baseURL}?ids=${idStr}`).catch(err => {console.log("err"); return err})
+export async function get_endpoint_data_locale(ids_strings: string[], baseURL:string):Promise<Partial<all_info>[]> {
+  let locales = ["es", "de", "fr"]
+  let details:Partial<all_info>[] = []
 
-  if (typeof initial === 'undefined' || initial.status >= 400  || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') {
-    return []
+  let chunked = chunkArray (ids_strings, 50)
+
+  for (let j=0;j<locales.length; j++) {
+    let lang = locales[j];
+    for (let i = 0; i < chunked.length; i++) {
+      let promises = ids_strings.map(async (idStr) => {
+        let result: item[] = await proxy.get(`${baseURL}?ids=${idStr}&lang=${lang}`).then(result => result.data).catch(err => {console.log(err);return []})
+        for (let k = 0; k < result.length; k++) {
+          let {id, name, description} = result[k];
+
+          let tmp: Partial<all_info> = {id: id}
+          tmp[`name_${lang}`] = name
+          tmp[`description_${lang}`] = description
+
+          details.push(tmp)
+        }
+      })
+
+      await Promise.all(promises)
+    }
   }
 
-  return initial.data
+  return details
 }
