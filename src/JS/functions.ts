@@ -51,6 +51,15 @@ export function getDarthsCDN (url) {
   }
 }
 
+export function array_to_keyed_object<T>(array:T[],key: string ): {[propName: string]: T}{
+  let tmp = {};
+  for(let i=0;i<array.length;i++){
+    tmp[array[i][key]] = array[i]
+  }
+  return tmp
+  }
+
+
 export function chunkArray<T> (array:Array<T>, perChunk): Array<Array<T>>{
   if(typeof perChunk !== "number"){return [array]}
   let output = []
