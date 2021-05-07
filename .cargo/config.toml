@@ -1,3 +1,0 @@
-[build]
-# overwrite default
-target-dir = "rust/target"
