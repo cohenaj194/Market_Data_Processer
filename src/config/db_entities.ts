@@ -114,6 +114,9 @@ export class All_Info {
     @Column({default: false})
     NoUnderwater?: boolean;
 
+    charm?: string;
+    upgrade1?: number;
+    upgrade2?: number;
 
     // generated from teh above
     @Column({default: "None"})
