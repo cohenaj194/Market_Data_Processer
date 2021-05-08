@@ -2,24 +2,24 @@ import {Column, Entity, Index, PrimaryColumn} from "typeorm";
 import "reflect-metadata";
 
 
-interface achievements_mongo_tiers {
+interface Achievements_Mongo_Tiers {
     count: number;
     points: number;
 }
-interface achievements_mongo_rewards {
+interface Achievements_Mongo_Rewards {
     type: number;
     id?: number;
     count?: number;
     region?: string;
 }
-interface achievements_mongo_bits {
+interface Achievements_Mongo_Bits {
     type: string;
     id?: number;
     text?: string;
 }
 
 @Entity()
-export class achievements {
+export class Achievements {
     @PrimaryColumn()
     @Index()
     id: number;
@@ -39,13 +39,13 @@ export class achievements {
     @Column({ type: "jsonb"})
     flags: string[];
     @Column({ type: "jsonb"})
-    tiers: achievements_mongo_tiers[];
+    tiers: Achievements_Mongo_Tiers[];
     @Column({nullable: true, type: "jsonb"})
     prerequisites?: number[];
     @Column({nullable: true, type: "jsonb"})
-    rewards?: achievements_mongo_rewards[];
+    rewards?: Achievements_Mongo_Rewards[];
     @Column({nullable: true, type: "jsonb"})
-    bits?: achievements_mongo_bits[];
+    bits?: Achievements_Mongo_Bits[];
     @Column({nullable: true})
     point_cap?: number;
 
@@ -74,12 +74,12 @@ export class Cutoff {
 }
 
 
-export class all_info_snatch_it{
+export class All_Info_Snatch_It {
     buy: number;
     sell: number;
     quantity: number;
 }
-export class all_info_snipe_it{
+export class All_Info_Snipe_It {
     buyMin: number;
     buyMax: number;
     quantity: number;
@@ -88,7 +88,7 @@ export class all_info_snipe_it{
 }
 
 @Entity()
-export class all_info {
+export class All_Info {
     // always available
     @PrimaryColumn()
     id: number;
@@ -151,7 +151,7 @@ export class all_info {
     @Column({nullable: true})
     weight?: string;
 
-    // these two are for recording when the item was first/last seen
+    // these two are for recording when the Item was first/last seen
     @Column({default: new Date().toISOString()})
     @Index()
     firstAdded?: string;
@@ -182,9 +182,9 @@ export class all_info {
     roi?: number;
 
     @Column({nullable: true, type: "jsonb"})
-    snatchIt: all_info_snatch_it;
+    snatchIt: All_Info_Snatch_It;
     @Column({nullable: true, type: "jsonb"})
-    snipeIt: all_info_snipe_it;
+    snipeIt: All_Info_Snipe_It;
 
     @Column({nullable: true, type: "bigint"})
     buy_listings?: number;
@@ -469,7 +469,7 @@ export class all_info {
 
 
 @Entity()
-export class build {
+export class Build {
     @PrimaryColumn()
     id: number;
     @Column({default: new Date().toISOString()})
@@ -479,7 +479,7 @@ export class build {
 }
 
 @Entity()
-export class currencies {
+export class Currencies {
     @PrimaryColumn()
     id: number;
     @Column()
@@ -520,7 +520,7 @@ export class gem_store_catalog_passwords {
     [propName: string]: string
 }
 @Entity()
-export class gem_store_catalog {
+export class Gem_Store_Catalog {
     @PrimaryColumn()
     uuid: string;
     @Column()
@@ -616,7 +616,7 @@ export class gem_store_categories_featuredItemLifespan {
 }
 
 @Entity()
-export class gem_store_categories {
+export class Gem_Store_Categories {
     @PrimaryColumn()
     uuid: string;
 
@@ -653,7 +653,7 @@ export class gem_store_categories {
 }
 
 @Entity()
-export class gem_store_index {
+export class Gem_Store_Index {
     @PrimaryColumn()
     build: number;
 
@@ -668,7 +668,7 @@ export class item_stats_attributes {
 }
 
 @Entity()
-export class item_stats {
+export class Item_Stats {
     @PrimaryColumn()
     id: number;
 
@@ -691,7 +691,7 @@ export class item_upgrades {
 }
 
 @Entity()
-export class item {
+export class Item {
     @PrimaryColumn()
     id: number;
 
@@ -768,7 +768,7 @@ export class item {
 
 // this is what it looks like just after obtaining the data
 @Entity()
-export class market_minute {
+export class Market_Minute {
     // this is a combination of date and id
     @PrimaryColumn()
     id: string;
@@ -829,7 +829,7 @@ export class market_minute {
 }
 
 // almost final step, fairly simple one in comparion to the enxt one
-export abstract class market_base {
+export abstract class Market_Base {
     // this is a combination of date and id, same asa the minute above
     @PrimaryColumn()
     id: string;
@@ -909,7 +909,7 @@ export abstract class market_base {
 
 // this is exactly the same as the abvse
 @Entity()
-export class market_hour extends market_base {
+export class Market_Hour extends Market_Base {
     // this is only on the hour one
     @Column({ type: "bigint" })
     @Index()
@@ -918,12 +918,12 @@ export class market_hour extends market_base {
 
 @Entity()
 @Index(["itemID", "date"])
-export class market_day extends market_base {}
+export class Market_Day extends Market_Base {}
 // marketDataArchiveTemp
 
 // this is the totals for the entire market
 @Entity()
-export class market_total {
+export class Market_Total {
     @PrimaryColumn()
     date: string;
     @Column()
@@ -951,7 +951,7 @@ export class market_total {
 }
 
 @Entity()
-export class festivals {
+export class Festivals {
     @PrimaryColumn()
     row: number;
     @Column()
@@ -971,7 +971,7 @@ export class festivals {
 }
 
 @Entity()
-export class raid_marketable {
+export class Raid_Marketable {
     @PrimaryColumn()
     row: number;
 
@@ -986,16 +986,16 @@ export class raid_marketable {
 }
 
 
-export class recipes_guild_ingredients {
+export class Recipes_Guild_Ingredients {
     count: number;
     upgrade_id: number;
 }
-export class recipes_ingredients {
+export class Recipes_Ingredients {
     count: number;
     item_id: number;
 }
 @Entity()
-export class recipes {
+export class Recipes {
     @PrimaryColumn()
     id: number;
 
@@ -1018,10 +1018,10 @@ export class recipes {
     flags?: string[];
 
     @Column({nullable: true, type: "jsonb"})
-    guild_ingredients?: recipes_guild_ingredients[];
+    guild_ingredients?: Recipes_Guild_Ingredients[];
 
     @Column({type: "jsonb"})
-    ingredients: recipes_ingredients[];
+    ingredients: Recipes_Ingredients[];
 
     @Column({nullable: true})
     min_rating?: number;
@@ -1063,7 +1063,7 @@ class skins_details {
 }
 
 @Entity()
-export class skins {
+export class Skins {
     @PrimaryColumn()
     id: number;
 
@@ -1099,24 +1099,24 @@ export class skins {
 
 // this is an array of all the entities
 export const db_entities = [
-    achievements,
-    all_info,
-    build,
-    currencies,
-    gem_store_catalog,
-    gem_store_categories,
-    gem_store_index,
-    item_stats,
-    item,
+    Achievements,
+    All_Info,
+    Build,
+    Currencies,
+    Gem_Store_Catalog,
+    Gem_Store_Categories,
+    Gem_Store_Index,
+    Item_Stats,
+    Item,
 
-    market_total,
-    festivals,
-    raid_marketable,
-    recipes,
-    skins,
+    Market_Total,
+    Festivals,
+    Raid_Marketable,
+    Recipes,
+    Skins,
 
 
-    market_minute,
-    market_hour,
-    market_day
+    Market_Minute,
+    Market_Hour,
+    Market_Day
 ];

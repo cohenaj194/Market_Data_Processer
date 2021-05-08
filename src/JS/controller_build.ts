@@ -7,7 +7,7 @@ import {array_to_keyed_object} from "./functions"
 import { itemGems } from "gw2e-item-value";
 import Proxy from "../classes/Proxy"
 import { PG_Manager } from "../config/db"
-import { build, gem_store_catalog, gem_store_categories, gem_store_index } from "../config/db_entities"
+import { Build, Gem_Store_Catalog, Gem_Store_Categories, Gem_Store_Index } from "../config/db_entities"
 
 const proxy = new Proxy()
 
@@ -15,15 +15,15 @@ controller().then(() => console.log("Complete")).catch((err) => console.log(err)
 async function controller () {
   let build_result = await proxy.get(`https://api.guildwars2.com/v2/build`).catch(err => {console.log(err);return err})
   if (typeof build_result === 'undefined' || build_result.status !== 200 || typeof build_result.data === 'undefined' || typeof build_result.data.text !== 'undefined') {  return  }
-  let build_server:build = build_result.data
+  let build_server:Build = build_result.data
 
   let pg = new PG_Manager();
   await pg.lift()
 
-  let build_own = await pg.get_items<build>(build, {id:build_server.id})
+  let build_own = await pg.get_items<Build>(Build, {id:build_server.id})
 
   if (build_own.length === 0) {
-    await pg.update_bulk<build>(build, [{id: build_server.id}])
+    await pg.update_bulk<Build>(Build, [{id: build_server.id}])
 
     // run teh gemstore script on a new build
     await get_gem_store(pg, build_server.id);
@@ -59,7 +59,7 @@ interface Cleaned_Result<T> {
 }
 
 async function processCatalog(pg: PG_Manager,url: string){
-  let items: Partial<gem_store_catalog>[] = []
+  let items: Partial<Gem_Store_Catalog>[] = []
 
   let catalog = await proxy.get(url).catch((err) => console.log(err));
 
@@ -67,19 +67,19 @@ async function processCatalog(pg: PG_Manager,url: string){
     return null
   }
 
-  let existing_catalog = await pg.get_items<gem_store_catalog>(gem_store_catalog, {})
+  let existing_catalog = await pg.get_items<Gem_Store_Catalog>(Gem_Store_Catalog, {})
       .then((results) => array_to_keyed_object(results, "uuid"))
       .catch(err => {console.log(err); return {}})
 
 
-  let itemsRaw : Cleaned_Result<gem_store_catalog> = scriptToJson(catalog.data)
+  let itemsRaw : Cleaned_Result<Gem_Store_Catalog> = scriptToJson(catalog.data)
   let serials =  Object.keys(itemsRaw)
 
   for(let i=0;i<serials.length;i++){
     let uuid = serials[i]
 
     let item = itemsRaw[uuid]
-    let existingItem = existing_catalog[uuid] || {} as gem_store_catalog;
+    let existingItem = existing_catalog[uuid] || {} as Gem_Store_Catalog;
 
     // lifespans
     if(typeof existingItem.categoryLifespansOld === "undefined"){existingItem.categoryLifespansOld = []}
@@ -161,7 +161,7 @@ async function processCatalog(pg: PG_Manager,url: string){
     }
   }
 
-  await pg.update_bulk<gem_store_catalog>(gem_store_catalog, items);
+  await pg.update_bulk<Gem_Store_Catalog>(Gem_Store_Catalog, items);
 }
 
 async function processCategories(pg: PG_Manager,url: string){
@@ -171,10 +171,10 @@ async function processCategories(pg: PG_Manager,url: string){
     return null
   }
 
-  let categoriesRaw: Cleaned_Result<gem_store_categories> = scriptToJson(categories.data)
+  let categoriesRaw: Cleaned_Result<Gem_Store_Categories> = scriptToJson(categories.data)
   let serials =  Object.keys(categoriesRaw)
 
-  let items: Partial<gem_store_categories>[] = []
+  let items: Partial<Gem_Store_Categories>[] = []
   for(let i=0;i<serials.length;i++){
     let uuid = serials[i]
     let item = categoriesRaw[uuid]
@@ -182,7 +182,7 @@ async function processCategories(pg: PG_Manager,url: string){
     items.push(item)
   }
 
-  await pg.update_bulk<gem_store_categories>(gem_store_categories, items);
+  await pg.update_bulk<Gem_Store_Categories>(Gem_Store_Categories, items);
 }
 
 async function processSearchIndex(pg: PG_Manager,url: string, build_id: number){
@@ -194,12 +194,12 @@ async function processSearchIndex(pg: PG_Manager,url: string, build_id: number){
 
   let itemsRaw: {guids: string[]} = scriptToJson(categories.data)
 
-  let data: gem_store_index = {
+  let data: Gem_Store_Index = {
     build: build_id,
     items: itemsRaw.guids
   }
 
-  await pg.update_bulk<gem_store_index>(gem_store_index, [data]);
+  await pg.update_bulk<Gem_Store_Index>(Gem_Store_Index, [data]);
 }
 
 function getDataUrls(body): string[]{

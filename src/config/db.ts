@@ -4,7 +4,7 @@ import {indexes, collections} from "./db_setup";
 
 import {Connection, createConnection, DeepPartial, EntityTarget  } from "typeorm";
 import dotenv from 'dotenv'
-import {db_entities, market_day} from "./db_entities";
+import {db_entities} from "./db_entities";
 import "reflect-metadata";
 // load the config
 dotenv.config();

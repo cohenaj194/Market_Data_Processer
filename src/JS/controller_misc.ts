@@ -6,7 +6,7 @@ import axios from "axios"
 import { googleSheets } from "../config/config"
 
 import { PG_Manager } from "../config/db"
-import { festivals, raid_marketable, recipes } from "../config/db_entities"
+import { Festivals, Raid_Marketable, Recipes } from "../config/db_entities"
 
 let misc_spreadsheet_id = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 
@@ -45,11 +45,11 @@ async function get_raid (pg: PG_Manager) {
   // does not matter if it errors, still can be "processed"
   let response: {data: Spreadsheet_Response} = await axios.get(encodeURI(url)).catch((err)=> {console.log(err);return {data:{values:[]}}})
 
-  let dataArray: raid_marketable[] = []
+  let dataArray: Raid_Marketable[] = []
   let result = response.data
   let headers = result.values[0]
   for (let i = 1; i < result.values.length; i++) {
-    let tmp: raid_marketable = {
+    let tmp: Raid_Marketable = {
       row: i,
       id: 0,
       cost: 0,
@@ -86,7 +86,7 @@ async function get_raid (pg: PG_Manager) {
   }
 
   if (dataArray.length > 0) {
-    await pg.update_bulk(raid_marketable, dataArray);
+    await pg.update_bulk(Raid_Marketable, dataArray);
   }
 
   let total_time =  (Date.now() - timer) / 1000;
@@ -100,11 +100,11 @@ async function get_festival_four_winds (pg: PG_Manager) {
   // does not matter if it errors, still can be "processed"
   let response: {data: Spreadsheet_Response} = await axios.get(encodeURI(url)).catch((err)=> {console.log(err);return {data:{values:[]}}})
 
-  let dataArray: festivals[] = []
+  let dataArray: Festivals[] = []
   let result = response.data
   let headers = result.values[0]
   for (let i = 1; i < result.values.length; i++) {
-    let tmp: festivals = {
+    let tmp: Festivals = {
       row: i,
       festival: "",
       type: "",
@@ -156,7 +156,7 @@ async function get_festival_four_winds (pg: PG_Manager) {
   }
 
   if (dataArray.length > 0) {
-    await pg.update_bulk(festivals, dataArray);
+    await pg.update_bulk(Festivals, dataArray);
   }
 
 
@@ -173,7 +173,7 @@ async function get_recipes_mystic_forge (pg: PG_Manager){
   if (typeof forge_result === 'undefined'  || typeof forge_result.data === 'undefined') { return }
 
 
-  let forge_data: recipes[] = forge_result.data
+  let forge_data: Recipes[] = forge_result.data
   // do a small bit of tidy up
   for(let i=0;i<forge_data.length;i++){
     // give ID as an inverse of its position
@@ -181,7 +181,7 @@ async function get_recipes_mystic_forge (pg: PG_Manager){
     // set type
     forge_data[i].type = "MysticForge"
   }
-  await pg.update_bulk(recipes, forge_data);
+  await pg.update_bulk(Recipes, forge_data);
 
 
   let total_time =  (Date.now() - timer) / 1000;
