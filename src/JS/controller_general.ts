@@ -58,7 +58,7 @@ export async function controller_general<T>(pg:PG_Manager, baseURL: string, cont
   // this gets both the previous ID's and the latest from teh api
   let idStr = await get_id_strings<T>(pg, table, baseURL, perQuery, full_refresh);
 
-  let results = await get_endpoint_data<T> (idStr, baseURL);
+  let results = await get_endpoint_data<T> (idStr, baseURL, proxy);
 
   await pg.update_bulk<T>(table, results);
 
@@ -80,7 +80,7 @@ export async function controller_items<T>(pg:PG_Manager, baseURL: string, contro
   let idStr = await get_id_strings<T>(pg, table, baseURL, perQuery, full_refresh);
 
   // general item info
-  let results = await get_endpoint_data<T> (idStr, baseURL);
+  let results = await get_endpoint_data<T> (idStr, baseURL, proxy);
 
   await pg.update_bulk<T>(table, results);
 
@@ -152,13 +152,13 @@ export async function get_id_strings<T>(pg: PG_Manager, table: EntityTarget<T>, 
   return idsStr;
 }
 
-export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string):Promise<T[]> {
+export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string, proxyFunction: Proxy):Promise<T[]> {
   let details:T[] = []
 
   let chunked = chunkArray (ids_strings, 50)
   for(let i=0;i<chunked.length;i++){
     let promises = ids_strings.map(async (idStr) => {
-      let result:T[] = await proxy.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
+      let result:T[] = await proxyFunction.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
       details.push(...result)
     })
     await Promise.all(promises)
