@@ -187,7 +187,7 @@ export class All_Info {
     @Column({nullable: true, type: "jsonb"})
     snatchIt: All_Info_Snatch_It;
     @Column({nullable: true, type: "jsonb"})
-    snipeIt: All_Info_Snipe_It;
+    snipeIt?: All_Info_Snipe_It;
 
     @Column({nullable: true, type: "bigint"})
     buy_listings?: number;

@@ -460,7 +460,7 @@ export async function getIDs ( baseURL, existing= {}):Promise<Array<number>> {
   return tmp
 }
 
-export function getIDStrings (ids, length = 200){
+export function getIDStrings (ids: string[] | number[], length = 200): string[]{
   if(typeof ids === "undefined"){return []}
   let idsStr = []
   let tmp = []
@@ -1047,4 +1047,15 @@ export async function logToDB (db, logCollection, type, location, message, misc,
   await db.createCollection(logCollection, { capped: true, size: size })
   // logs to console if itself has an issue
   await db.collection(logCollection).insertOne(tmp)
+}
+
+export function sorter (a: number | string, b: number | string, reverse: boolean = false) {
+  if (reverse) {
+    if (a < b) { return 1 }
+    if (a > b) { return -1 }
+  } else {
+    if (a < b) { return -1 }
+    if (a > b) { return 1 }
+  }
+  return 0
 }
