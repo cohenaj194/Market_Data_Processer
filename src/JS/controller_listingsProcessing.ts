@@ -1,11 +1,10 @@
-let startTimer = Date.now()
+import {All_Info, Market_Minute, Market_Hour, Market_Base, Market_Day, Market_Total} from "../config/db_entities";
+import { cutoffPercentages } from "../config/config"
+import {dateAgo, chunkArray, sorter, arrayAvg, getSD} from "./functions";
 
-import { liftDB,  dataToDbArray, getItems } from "../config/db"
-import { cutoffPercentages,logDB } from "../config/config"
-import { logToDB,dateAgo, calculateSold, chunkArray, minMaxAverage, addToDB } from "./functions";
+import {PG_Manager} from "../config/db"
+import {EntityTarget} from "typeorm";
 
-
-let timer = {}
 let startTime = new Date().getTime()
 let oneDayAgo = dateAgo("hours", 24)
 let twoDayAgo = dateAgo("hours", 24 * 2)
@@ -15,9 +14,6 @@ let month = 30
 let oneMonthAgo = dateAgo("days", month)
 let threeMonthAgo = dateAgo("days", month * 3)
 let twelveMonthAgo = dateAgo("days", month * 12)
-
-let compressedDB = "marketDataArchiveTemp"
-let finalDB = "marketDataArchive"
 
 let keys = [
   "sell_listed", "sell_delisted", "sell_sold",
@@ -30,42 +26,32 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-
-interface AllInfo {
-  id: number
-}
-
 controller(process.argv[2]).then(() => console.log("Complete")).catch((err) => console.log(err));
 
 // .catch((err) => {console.log(err);return []})
 async function controller (group: string = "min") {
-  let {db, client} = await liftDB ();
-  timer["connection"] = (Date.now() - startTimer) / 1000;
+  let pg = new PG_Manager();
+  await pg.lift()
 
-  let ids: number[] = await getItems<AllInfo>(db, "allInfo", { marketable: true }, { id: 1 }).then(results => results.map(item => item.id)).catch(err => {console.log(err); return []});
-  timer["ids"] = (Date.now() - startTimer) / 1000;
+  let ids: number[] = await pg.get_items(All_Info, {marketable: true}, ["id"]).then(result => result.map(item => item.id)).catch(err => {console.log(err); return []});
 
   //ids = [19721,24]
 
   switch (group) {
     case "min":{
-      await processMinToHours(db, ids)
-      timer["processMinToHours"] = (Date.now() - startTimer) / 1000;
-      timer["processMinToHours" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"minute" }, "id")
-      timer["processMinToHours" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
+      await processMinToHours(pg, ids)
+      await deleteArchivedData(pg, Market_Minute, { deleteDate: { $lt: startTime } })
+
       break
     }
     case "hour":{
-      await processHoursToDays(db, ids)
-      timer["processHoursToDays"] = (Date.now() - startTimer) / 1000;
-      timer["processHoursToDays" + "Chunks"] = await deleteArchivedData(db, compressedDB, { deleteDate: { $lt: startTime }, type:"hour" }, "id")
-      timer["processHoursToDays" + "DeleteTime"] = (Date.now() - startTimer) / 1000;
+      await processHoursToDays(pg, ids)
+      await deleteArchivedData(pg, Market_Hour, { deleteDate: { $lt: startTime } })
       break
     }
 
     case "day":{
-      await processDaysToMonths(db, ids)
-      timer["processDaysToMonths"] = (Date.now() - startTimer) / 1000;
+      await processDaysToMonths(pg, ids)
       break
     }
     default: {
@@ -73,49 +59,39 @@ async function controller (group: string = "min") {
     }
   }
 
-  timer["finish"] = (Date.now() - startTimer) / 1000
-  await logToDB(db, logDB, 'info', 'controller_listingProcessing', 'success', timer, true)
-  await client.close()
+  await pg.down();
 }
 
 
-async function deleteArchivedData(db, collection, find, id){
-  let tmp = {_id:0}
-  tmp[id] = 1
+async function deleteArchivedData<T>(pg: PG_Manager, repo: EntityTarget<T>, find){
   // 1 million as js does not like to have more objects than this, OOM
-  let items = await db.collection(collection).find(find).limit(1000000).project(tmp).toArray().catch((err) => {console.log(err);return []})
-  let deleteChunks = dataToDbDeleteArray (items, 500, "id")
-  for (let i = 0; i < deleteChunks.arrays + 1; i++) {
-    console.log("deleting",i, deleteChunks.arrays + 1)
-    if (deleteChunks[i].length > 0) {
-      await db.collection(collection).bulkWrite(deleteChunks[i], { ordered: false }).catch((err) => {console.log(err);return []})
-    }
-  }
-  return deleteChunks.arrays + 1
+  await pg.delete_items(repo, find, ["id"], 1000000)
 }
 
-function dataToDbDeleteArray (data, limit, accessor) {
-  let tmp = { arrays: 0, 0: [] }
-  if (typeof limit === 'undefined') { limit = 25000 }
-  if (typeof accessor === 'undefined') { accessor = 'id' }
-  for (let j = 0; j < data.length; j++) {
-    let temp = {
-      deleteOne: {}
-    }
-    temp.deleteOne["filter"] = {}
-    temp.deleteOne["filter"][accessor] = data[j][accessor]
+interface Market_Merged extends Market_Base {
+  buy_price: number;
+  sell_price: number;
+  buy_quantity: number;
+  sell_quantity: number;
 
-    if (tmp[tmp.arrays].length < limit) {
-      tmp[tmp.arrays].push(temp)
-    } else {
-      tmp.arrays += 1
-      tmp[tmp.arrays] = [temp]
-    }
-  }
-  return tmp
+
+  buy_quantity_array?: number[];
+  buy_price_array?: number[];
+  sell_price_array?: number[];
+  sell_quantity_array?: number[];
+
+  deleteDate?: number;
+  keep: boolean;
+}
+interface Keyed_Market_Merged {
+  [propName: string]: Partial<Market_Merged>
 }
 
-function calculateSoldController (tmp, accessor, currentMarketData, lastMarketData, progressionValues, category){
+interface Market_Total_Merged {
+  [propName: string]: Market_Total
+}
+
+function calculateSoldController (tmp: Keyed_Market_Merged, accessor: string, currentMarketData: Market_Minute, lastMarketData: Market_Minute, progressionValues: string[], category: string): Keyed_Market_Merged{
   let totalChanged = currentMarketData[category + "_quantity"] - lastMarketData[category + "_quantity"]
   let cutoffChange = 0
   let cutoffValue
@@ -156,15 +132,74 @@ function calculateSoldController (tmp, accessor, currentMarketData, lastMarketDa
   return tmp
 }
 
-function compressItem (marketData) {
-  let tempData = {}
+export function calculateSold (total, cutoff) {
+  let listed = 0
+  let delisted = 0
+  let sold = 0
+
+  // if total is negative then there is a reduced amount if items / sold + delisted
+  if (total <= 0) {
+    // then if cutoff is negative then roughly that many sold
+    if (cutoff <= 0) {
+      // then if cutoff is negative then roughly that many sold
+      sold += (cutoff * -1)
+
+      if (total > cutoff) {
+        // if more sold than the total change then some were listed
+        listed += (cutoff * -1) + total
+      } else {
+        delisted += (total * -1) - (cutoff * -1)
+      }
+    }
+
+    if (cutoff > 0) {
+      if ((total *-1) > cutoff) {
+        listed += (total * -1)
+        delisted += (total * -1) + cutoff
+      } else {
+        listed += cutoff
+        delisted += (total * -1) + cutoff
+      }
+    }
+  }
+
+  // if total is positive then there is an increased amount if items
+  if (total > 0) {
+    if (cutoff <= 0) {
+      // then if cutoff is negative then roughly that many sold
+      sold += (cutoff * -1)
+      // then if that many sold then there more listed
+      listed += total - cutoff
+    }
+
+    if (cutoff > 0) {
+      // cutoff is positive then there were some listed
+      listed += cutoff
+
+      if (total < cutoff) {
+        // if more listed than the total change then some were delisted
+        delisted += cutoff - total
+      } else {
+        listed += total - cutoff
+      }
+    }
+  }
+  return [sold, listed, delisted]
+}
+
+function compress_minute (marketData: Market_Minute[]): Partial<Market_Merged>[] {
+  let tempData: Keyed_Market_Merged = {}
   for (let i = 0; i < marketData.length; i++) {
     let itemDate = marketData[i].date
     let minuteID = itemDate + '_' + marketData[i].itemID + "_minute"
     if (typeof tempData[minuteID] === 'undefined') {
       tempData[minuteID] = {
+        id: minuteID,
         itemID: marketData[i].itemID,
         count: 0,
+        date: itemDate,
+        keep: false,
+
         buy_count: 0,
         sell_count: 0,
         buy_quantity: 0,
@@ -183,9 +218,6 @@ function compressItem (marketData) {
         sell_value: 0,
         buy_value: 0,
       }
-
-      tempData[minuteID].id = minuteID
-      tempData[minuteID].date = itemDate
     }
 
     tempData[minuteID].count += 1
@@ -211,25 +243,29 @@ function compressItem (marketData) {
     }
   }
 
-  let tmp = []
-  let tempDataKeys = Object.keys(tempData)
-  for (let i = 0; i < tempDataKeys.length; i++) {
-    if(tempData[tempDataKeys[i]].keep){
-      tmp.push(tempData[tempDataKeys[i]])
+  let tmp: Partial<Market_Merged>[] = []
+
+  let items = Object.values(tempData)
+  for (let i = 0; i < items.length; i++) {
+    if(items[i].keep){
+      tmp.push(items[i])
     }
   }
   return tmp
 }
 
-function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, fields, skip){
+function mergeSmaller(tmp: Keyed_Market_Merged, toMerge: Partial<Market_Merged>, template, accessor: string, date: string, deleteDate?: number): Keyed_Market_Merged{
   tmp = Object.assign({}, tmp)
   toMerge = Object.assign({}, toMerge)
   if (typeof tmp[accessor] === 'undefined') {
     tmp[accessor] = {
+      id: accessor,
       itemID: toMerge.itemID,
+      date: date,
       count: 0,
       buy_count: 0,
       sell_count: 0,
+
       buy_quantity: 0,
       buy_price: 0,
       sell_quantity: 0,
@@ -245,24 +281,19 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
 
       sell_value: 0,
       buy_value: 0,
-    }
-    tmp[accessor].count = 0
-    tmp[accessor].id = accessor
-    tmp[accessor].date = date
-    tmp[accessor].type = type
-    if(typeof deleteDate === "number"){
-      tmp[accessor].deleteDate = deleteDate
-    }
 
-    tmp[accessor].buy_quantity = []
-    tmp[accessor].buy_price = []
-    tmp[accessor].sell_quantity = []
-    tmp[accessor].sell_price = []
+      buy_quantity_array: [],
+      buy_price_array: [],
+      sell_price_array: [],
+      sell_quantity_array: [],
+    }
+    if(deleteDate){
+      tmp[accessor].deleteDate = deleteDate;
+    }
   }
 
   let mergeKeys = Object.keys(toMerge)
   for(let j=0;j<mergeKeys.length;j++){
-    if(toMerge.type === skip){continue}
     if(
       mergeKeys[j] === "itemID"
       || mergeKeys[j] === "id"
@@ -344,111 +375,126 @@ function mergeSmaller(tmp, toMerge, template, accessor, date, type, deleteDate, 
   return tmp
 }
 
-function sorter(a, b, field, reverse?){
-  if(!reverse){
-    if (a[field] < b[field]) {
-      return -1;
-    }
-    if (a[field] > b[field]) {
-      return 1;
-    }
-  }else{
-    if (a[field] < b[field]) {
-      return 1;
-    }
-    if (a[field] > b[field]) {
-      return -1;
+function minMaxAverage (allData, naming?: string, deleteFields?: boolean) {
+  let defaultNames = {
+    min:"_min",
+    max:"_max",
+    avg:"_avg",
+    std:"_stdev"
+  }
+
+  if(naming){
+    let vars = ["min", "max", "avg", "std"]
+    for(let i=0;i<vars.length;i++){
+      if(typeof naming[vars[i]] !== "undefined"){
+        defaultNames[vars[i]] = naming[vars[i]]
+      }
     }
   }
-  return 0
+
+  for(let i=0;i<fields.length;i++){
+    if(typeof allData[fields[i]] === "undefined"){continue}
+    allData[fields[i]+ defaultNames.min] = Math.min(...allData[fields[i]])
+    allData[fields[i]+ defaultNames.max] = Math.max(...allData[fields[i]])
+    allData[fields[i]+ defaultNames.avg] = arrayAvg(allData[fields[i]])
+    allData[fields[i]+ defaultNames.std] = getSD(allData[fields[i]], allData[fields[i]+ "_avg"])
+
+    allData[fields[i]+ defaultNames.min] = Math.round(allData[fields[i]+ defaultNames.min])
+    allData[fields[i]+ defaultNames.max] = Math.round(allData[fields[i]+ defaultNames.max])
+    allData[fields[i]+ defaultNames.avg] = Math.round(allData[fields[i]+ defaultNames.avg])
+    allData[fields[i]+ defaultNames.std] = Math.round(allData[fields[i]+ defaultNames.std]*100)/100
+    if(deleteFields){
+      delete allData[fields[i]]
+    }
+  }
+  return allData
 }
 
-async function processMinToHours(db, ids){
+async function processMinToHours(pg: PG_Manager, ids: number[]){
   let idChunked = chunkArray (ids, 500)
   for(let i=0;i<idChunked.length;i++){
     console.log("processMinToHours", i,idChunked.length)
-    let hours = []
+    let hours: Market_Hour[] = []
     let promises = idChunked[i].map(async (id) => {
-      let tmp = {}
+      let tmp: Keyed_Market_Merged = {};
 
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"minute" }).toArray().catch((err) => {console.log(err);return []})
-      itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
+      let itemData = await pg.get_items(Market_Minute, {itemID: id}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
 
       // the data now has to be
-      itemData = compressItem (itemData)
-      for(let j=0;j<itemData.length;j++){
-        let hourDate = dateAgo("hours", 0, itemData[j].date)
-        let hourID = hourDate + '_' + itemData[j].itemID + "_hour"
-        tmp = mergeSmaller(tmp,itemData[j] , undefined, hourID, hourDate, "hour", new Date(dateAgo("days", -8)).getTime(),fields, "hour")
+      let compressed = compress_minute (itemData)
+      for(let j=0;j<compressed.length;j++){
+        let hourDate = dateAgo("hours", 0, compressed[j].date)
+        let hourID = `${hourDate}_${compressed[j].itemID}_hour`
+        tmp = mergeSmaller(tmp,compressed[j] , undefined, hourID, hourDate, new Date(dateAgo("days", -8)).getTime())
       }
 
-      let itemKeys = Object.keys(tmp)
-      for(let j=0;j<itemKeys.length;j++){
-        tmp[itemKeys[j]] = minMaxAverage (tmp[itemKeys[j]], fields)
+      let items = Object.values(tmp)
+      for(let j=0;j<items.length;j++){
+        let item = minMaxAverage (items[j])
         for(let k=0;k<fields.length;k++){
-          delete tmp[itemKeys[j]][fields[k]]
+          delete item[fields[k]]
         }
-        hours.push(tmp[itemKeys[j]])
+        hours.push(item)
       }
       
     })
     await Promise.all(promises)
 
-    await addToDB (db, compressedDB,  dataToDbArray(hours, 25000, 'id'))
+    await pg.update_bulk(Market_Hour, hours)
   }
 }
 
-async function processHoursToDays(db, ids){
+async function processHoursToDays(pg: PG_Manager, ids: number[]){
   let idChunked = chunkArray (ids, 500)
-  let totals = {}
+  let totals: Market_Total_Merged = {}
   for(let i=0;i<idChunked.length;i++){
     console.log("processHoursToDays", i,idChunked.length)
-    let days = []
-    let allData = []
+    let days: Market_Day[] = []
+    let allData: Partial<All_Info>[] = []
     let promises = idChunked[i].map(async (id) => {
-      let tmp = {}
-      let lastDay = {}
-      let itemData = await db.collection(compressedDB).find({ itemID: id, type:"hour" }).toArray().catch((err) => {console.log(err);return []})
-      itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
+      let tmp: Keyed_Market_Merged = {}
+      let lastDay: Keyed_Market_Merged = {}
+
+      let itemData = await pg.get_items(Market_Hour, {itemID: id}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
 
       for(let j=0;j<itemData.length;j++){
         let date = dateAgo("days", 0, itemData[j].date, 1)
         let entryID = date + '_' + id + "_day"
-        tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date, "day", undefined,fields, "day")
+        tmp  = mergeSmaller(tmp,itemData[j] , undefined, entryID, date)
 
         if(itemData[j].date >= oneDayAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1d", date, "hour", undefined,fields, "day")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1d", date)
         }
 
         if(itemData[j].date >= twoDayAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "2d", date, "hour", undefined,fields, "day")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "2d", date)
         }
 
         if(itemData[j].date >= sevenDayAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "7d", date, "hour", undefined,fields, "day")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "7d", date)
         }
 
       }
 
-      let itemKeys = Object.keys(tmp)
-      for(let j=0;j<itemKeys.length;j++){
-        tmp[itemKeys[j]] = minMaxAverage (tmp[itemKeys[j]], fields)
+      let items = Object.values(tmp)
+      for(let j=0;j<items.length;j++){
+        let item = minMaxAverage (items[j])
         for(let k=0;k<fields.length;k++){
-          delete tmp[itemKeys[j]][fields[k]]
+          delete item[fields[k]]
         }
-        days.push(tmp[itemKeys[j]])
+        days.push(item)
       }
 
       let dayKeys = Object.keys(lastDay)
       for(let j=0;j<dayKeys.length;j++){
         let day = dayKeys[j]
         if(typeof lastDay[day] === "undefined"){continue}
-        let temp = {
+        let temp: Partial<All_Info> = {
           id:lastDay[day].itemID,
           lastUpdate: new Date().toISOString(),
         }
 
-        lastDay[day] = minMaxAverage (lastDay[day], fields)
+        lastDay[day] = minMaxAverage (lastDay[day])
         for(let k=0;k<keys.length;k++){
           temp[day+"_"+keys[k]] = lastDay[day][keys[k]]
         }
@@ -457,42 +503,42 @@ async function processHoursToDays(db, ids){
     })
     await Promise.all(promises)
 
-    await addToDB (db, finalDB,  dataToDbArray(days, 25000, 'id'))
-    await addToDB (db, "allInfo",  dataToDbArray(allData, 25000, 'id'))
+    await pg.update_bulk(Market_Day, days)
+    await pg.update_bulk(All_Info, allData)
 
     totals = processTotals(totals, days)
   }
-  let totalsArray = []
-  let itemKeys = Object.keys(totals)
-  for(let i=0;i<itemKeys.length;i++){
-    totalsArray.push(totals[itemKeys[i]])
+  let totalsArray: Market_Total[] = []
+  let items = Object.values(totals)
+  for(let i=0;i<items.length;i++){
+    totalsArray.push(items[i])
   }
-  await addToDB (db, "marketTotals",  dataToDbArray(totalsArray, 25000, 'date'))
+  await pg.update_bulk(Market_Total, totalsArray, undefined, "date")
 }
 
-async function processDaysToMonths(db, ids){
+async function processDaysToMonths(pg: PG_Manager, ids: number[]){
   let idChunked = chunkArray (ids, 500)
   for(let i=0;i<idChunked.length;i++){
     console.log("processDaysToMonths", i,idChunked.length)
-    let allData = []
+    let allData: Partial<All_Info>[] = []
     let promises = idChunked[i].map(async (id) => {
-      let lastDay = {}
-      let itemData = await db.collection(finalDB).find({ itemID: id, type:"day", date:{$gte: twelveMonthAgo}  }).toArray().catch((err) => { console.log('error', err) })
-      itemData = itemData.sort((a,b)=> sorter(a, b, "date"))
+      let lastDay: Keyed_Market_Merged = {}
+
+      let itemData = await pg.get_items(Market_Day, {itemID: id, date:{$gte: twelveMonthAgo}}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
 
       for(let j=0;j<itemData.length;j++){
         let date = dateAgo("days", 0, itemData[j].date, 1)
 
         if(itemData[j].date >= oneMonthAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1m", date, "hour", undefined,fields, "none")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "1m", date)
         }
 
         if(itemData[j].date >= threeMonthAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "3m", date, "hour", undefined,fields, "none")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "3m", date)
         }
 
         if(itemData[j].date >= twelveMonthAgo){
-          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "12m", date, "hour", undefined,fields, "none")
+          lastDay = mergeSmaller(lastDay,itemData[j] , undefined, "12m", date)
         }
       }
 
@@ -500,12 +546,12 @@ async function processDaysToMonths(db, ids){
       for(let j=0;j<dayKeys.length;j++){
         let day = dayKeys[j]
         if(typeof lastDay[day] === "undefined"){continue}
-        let temp = {
+        let temp: Partial<All_Info> = {
           id:lastDay[day].itemID,
           lastUpdate: new Date().toISOString(),
         }
 
-        lastDay[day] = minMaxAverage (lastDay[day], fields)
+        lastDay[day] = minMaxAverage (lastDay[day])
         for(let k=0;k<keys.length;k++){
           temp[day+"_"+keys[k]] = lastDay[day][keys[k]]
         }
@@ -514,13 +560,12 @@ async function processDaysToMonths(db, ids){
     })
     await Promise.all(promises)
 
-    await addToDB (db, "allInfo",  dataToDbArray(allData, 25000, 'id'))
+    await pg.update_bulk(All_Info, allData)
   }
 }
 
-function processTotals(totals, days){
+function processTotals(totals: Market_Total_Merged, days: Market_Day[]): Market_Total_Merged{
   for(let i=0;i<days.length;i++){
-    if(days[i].type !== "day"){continue}
     let date = days[i].date
     if(typeof totals[date] === "undefined"){
       totals[date] = {
