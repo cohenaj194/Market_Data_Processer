@@ -1,9 +1,6 @@
 let custom = require('silveress_custom')
 let ua = require('universal-analytics')
 let uuid = require('uuid-by-string')
-let mongodb = require('mongodb').MongoClient
-let config = require('../config/config')
-let childProcess = require('child_process')
 let csv = require('fast-csv');
 const JsonStreamStringify = require('json-stream-stringify');
 let Feed = require('feed').Feed;
@@ -15,28 +12,8 @@ const proxy = new Proxy()
 const logger = new Logger()
 
 const functions = {
+  // used for teh JS modules
   defaultPath: defaultPath,
-  getExistingIDs: getExistingIDs,
-  getIDs:getIDs,
-  getIDStrings:getIDStrings,
-  getDetails:getDetails,
-  connectToDB:connectToDB,
-  addToDB:addToDB,
-  logging:logging,
-  disconnectFromDB:disconnectFromDB,
-  getDetailsController:getDetailsController,
-  runScript:runScript,
-  getExistingItems:getExistingItems,
-  calculateSold:calculateSold,
-  dateAgo:dateAgo,
-  arrayAvg:arrayAvg,
-  getSD:getSD,
-  minMaxAverage:minMaxAverage,
-  deleteItems:deleteItems,
-  existingItemsToIDArray:existingItemsToIDArray,
-  chunkArray:chunkArray,
-  getDarthsCDN:getDarthsCDN,
-
 }
 export default functions
 
@@ -59,7 +36,6 @@ export function array_to_keyed_object<T>(array:T[],key: string ): {[propName: st
   return tmp
   }
 
-
 export function chunkArray<T> (array:Array<T>, perChunk): Array<Array<T>>{
   if(typeof perChunk !== "number"){return [array]}
   let output = []
@@ -74,60 +50,6 @@ export function chunkArray<T> (array:Array<T>, perChunk): Array<Array<T>>{
   }
   if(tmp.length > 0){output.push(tmp)}
   return output
-}
-
-export function existingItemsToIDArray (existingItems){
-  let ids = []
-  let idsStr = Object.keys(existingItems)
-  for(let i=0;i<idsStr.length;i++){
-    let number = parseInt(idsStr[i], 10)
-    if(!isNaN(number)){
-      ids.push(number)
-    }
-  }
-  return ids.sort()
-}
-
-export async function deleteItems (db, collection, deletionQuery) {
-  await db.collection(collection).deleteMany(deletionQuery).catch((err) => { console.log('error', err); return null })
-}
-
-export function minMaxAverage (allData, fields, naming?, deleteFields?) {
-  let defaultNames = {
-    min:"_min",
-    max:"_max",
-    avg:"_avg",
-    std:"_stdev"
-  }
-
-  if(typeof naming !== "undefined"){
-    let vars = ["min", "max", "avg", "std"]
-    for(let i=0;i<vars.length;i++){
-      if(typeof naming[vars[i]] !== "undefined"){
-        defaultNames[vars[i]] = naming[vars[i]]
-      }
-    }
-  }
-
-  if(typeof deleteFields=== "undefined"){
-    deleteFields = true
-  }
-  for(let i=0;i<fields.length;i++){
-    if(typeof allData[fields[i]] === "undefined"){continue}
-    allData[fields[i]+ defaultNames.min] = Math.min(...allData[fields[i]])
-    allData[fields[i]+ defaultNames.max] = Math.max(...allData[fields[i]])
-    allData[fields[i]+ defaultNames.avg] = arrayAvg(allData[fields[i]])
-    allData[fields[i]+ defaultNames.std] = getSD(allData[fields[i]], allData[fields[i]+ "_avg"])
-
-    allData[fields[i]+ defaultNames.min] = Math.round(allData[fields[i]+ defaultNames.min])
-    allData[fields[i]+ defaultNames.max] = Math.round(allData[fields[i]+ defaultNames.max])
-    allData[fields[i]+ defaultNames.avg] = Math.round(allData[fields[i]+ defaultNames.avg])
-    allData[fields[i]+ defaultNames.std] = Math.round(allData[fields[i]+ defaultNames.std]*100)/100
-    if(deleteFields){
-      delete allData[fields[i]]
-    }
-  }
-  return allData
 }
 
 export function getSD (data, m) {
@@ -437,29 +359,6 @@ export async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
   }
 }
 
-export async function getExistingIDs(db, patch, collection, find = {}){
-  let existing = {}
-  if (patch !== 'true') {
-    let idsDB0 = await db.collection(collection).find(find).project({ id: 1 }).toArray().catch(err => {logger.console(err); return []})
-    for (let i = 0; i < idsDB0.length; i++) { existing[idsDB0[i].id] = true }
-  }
-  return existing
-}
-
-export async function getIDs ( baseURL, existing= {}):Promise<Array<number>> {
-  let initial = await proxy.get(baseURL).catch(err => logger.console(err))
-  if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') { return [] }
-
-  let ids = initial.data
-  let tmp = []
-  for (let i = 0; i < ids.length; i++) {
-    if (existing[ids[i]] !== true) {
-      tmp.push(ids[i])
-    }
-  }
-  return tmp
-}
-
 export function getIDStrings (ids: string[] | number[], length = 200): string[]{
   if(typeof ids === "undefined"){return []}
   let idsStr = []
@@ -534,11 +433,6 @@ export async function getDetails (idStr:string, baseURL:string):Promise<Array<ob
   return initial.data
 }
 
-export async function connectToDB () {
-  let client = await mongodb.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch((err) => { console.log('error', err); process.exit(1) })
-  return [client.db(config.db.database), client]
-}
-
 export async function addToDB (db, collection,  dbArray){
   for (let i = 0; i < dbArray.arrays + 1; i++) {
     if (dbArray[i].length > 0) {
@@ -557,35 +451,6 @@ export async function logging(db, controller, timer, requests,timerCollection= "
   if (typeof requests.requests !== "undefined" && requests.requests.count > 0) {
     await logToDB(db, requestsCollection, 'requests', controller, 'success', requests, true, 100)
   }
-}
-
-export async function disconnectFromDB (client) {
-  await client.close()
-}
-
-export async function runScript (scriptPath, successMsg, parms) {
-  let invoked = false
-  let process = childProcess.fork(scriptPath, parms)
-
-  await process.on('exit', function (code) {
-    if (invoked) { return } else { invoked = true }
-    let err = code === 0 ? null : 'exit code ' + code
-    if (err === null) {
-      console.log('success', successMsg)
-    } else {
-      console.log('error', err)
-    }
-    return
-  })
-}
-
-export async function getExistingItems(db, collection, filter, project, field ="id"){
-  let existingItemsRaw = await db.collection(collection).find(filter).project(project).toArray().catch((err) => { console.log('error', err) })
-  let existingItems = {}
-  for (let i = 0; i < existingItemsRaw.length; i++) {
-    existingItems[existingItemsRaw[i][field]] = existingItemsRaw[i]
-  }
-  return existingItems
 }
 
 export function processRawDataForAllData (dataRaw, existingItems) {
@@ -817,61 +682,6 @@ export function processMarketData (tmp) {
   marketDataTmp["sell_cutoff_price_after"] = tmp.sell_cutoff_price_after
 
   return marketDataTmp
-}
-
-export function calculateSold (total, cutoff) {
-  let listed = 0
-  let delisted = 0
-  let sold = 0
-
-  // if total is negative then there is a reduced amount if items / sold + delisted
-  if (total <= 0) {
-    // then if cutoff is negative then roughly that many sold
-    if (cutoff <= 0) {
-      // then if cutoff is negative then roughly that many sold
-      sold += (cutoff * -1)
-
-      if (total > cutoff) {
-        // if more sold than the total change then some were listed
-        listed += (cutoff * -1) + total
-      } else {
-        delisted += (total * -1) - (cutoff * -1)
-      }
-    }
-
-    if (cutoff > 0) {
-      if ((total *-1) > cutoff) {
-        listed += (total * -1)
-        delisted += (total * -1) + cutoff
-      } else {
-        listed += cutoff
-        delisted += (total * -1) + cutoff
-      }
-    }
-  }
-
-  // if total is positive then there is an increased amount if items
-  if (total > 0) {
-    if (cutoff <= 0) {
-      // then if cutoff is negative then roughly that many sold
-      sold += (cutoff * -1)
-      // then if that many sold then there more listed
-      listed += total - cutoff
-    }
-
-    if (cutoff > 0) {
-      // cutoff is positive then there were some listed
-      listed += cutoff
-
-      if (total < cutoff) {
-        // if more listed than the total change then some were delisted
-        delisted += cutoff - total
-      } else {
-        listed += total - cutoff
-      }
-    }
-  }
-  return [sold, listed, delisted]
 }
 
 // these are ones  I will have to refactor soon
