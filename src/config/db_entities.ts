@@ -849,6 +849,7 @@ export abstract class Market_Base {
     // all ones here are the same type
     //@Column()
     //type: string;
+    count: number;
 
 
     @Column()
