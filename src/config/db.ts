@@ -277,10 +277,10 @@ export class Mongo_Manager{
         this.active = false;
     }
 
-    test_collection<T extends Class_Type> (collection: T | string): { connection_string: string, indexes: MongoIndex[] }{
+    test_collection<T extends Class_Type> (collection: T | string): { collection_string: string, indexes: MongoIndex[] }{
         if(typeof collection === "string"){
             return {
-                connection_string: collection,
+                collection_string: collection,
                 indexes: []
             }
         }
@@ -289,12 +289,12 @@ export class Mongo_Manager{
             let collection_test = new collection();
 
             return {
-                connection_string: collection_test["collection"],
+                collection_string: collection_test["collection"],
                 indexes: collection_test["indexes"] || []
             }
         } catch{
             return {
-                connection_string: "",
+                collection_string: "",
                 indexes: []
             }
         }
@@ -371,8 +371,8 @@ export class Mongo_Manager{
         if(!this.active){return}
 
         // first check the collection
-        let {connection_string} = this.test_collection(collection)
-        if (connection_string === ""){return}
+        let {collection_string} = this.test_collection(collection)
+        if (collection_string === ""){return}
 
 
         // take the data
@@ -381,7 +381,7 @@ export class Mongo_Manager{
         let processed = this.bulk_update_array(items, limit, accessor);
 
         // save it
-        await this.bulk(connection_string, processed)
+        await this.bulk(collection_string, processed)
     }
 
     // ive found that I can go OOM if the quantity of items to delete is too big.
@@ -390,15 +390,15 @@ export class Mongo_Manager{
         if(!this.active){return}
 
         // first check the collection
-        let {connection_string} = this.test_collection(collection)
-        if (connection_string === ""){return}
+        let {collection_string} = this.test_collection(collection)
+        if (collection_string === ""){return}
 
         let items_to_delete = await this.get_items(collection, query, [accessor]);
 
         let processed = this.bulk_delete_array(items_to_delete, limit, accessor);
 
         // delete them it
-        await this.bulk(connection_string, processed)
+        await this.bulk(collection_string, processed)
     }
 
     // I really like just passing it in an array of strings and tehn generating teh projection
@@ -419,13 +419,13 @@ export class Mongo_Manager{
         if(!this.active){return []}
 
         // first check the collection
-        let {connection_string} = this.test_collection(collection);
-        if (connection_string === ""){return []}
+        let {collection_string} = this.test_collection(collection);
+        if (collection_string === ""){return []}
 
         let projection = this.process_project(project);
 
         return this.db
-            .collection(connection_string)
+            .collection(collection_string)
             .find(query)
             .project(projection)
             .skip(skip)
