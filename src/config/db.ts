@@ -250,6 +250,7 @@ export class Mongo_Manager{
 
     // management functions
     public async lift(index:boolean=false){
+        console.time("Database: Total");
         console.time("Connecting to Database");
         this.client = await MongoClient.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
         this.db = this.client.db(config.db.database);
@@ -260,15 +261,11 @@ export class Mongo_Manager{
 
         // these only run if the index.ts is run
         if(index){
-            console.time("Creating: Collections");
-            //await collections(db);
-            console.timeEnd("Creating: Collections");
-
-            console.time("Creating: Indexes");
-            //await indexes(db);
-            console.timeEnd("Creating: Indexes");
+            console.time("Database: Creating Collections/Indexes");
+            await this.init_db();
+            console.timeEnd("Database: Creating Collections/Indexes");
         }
-        console.timeEnd("Connecting to Database");
+        console.timeEnd("Database: Total");
     }
 
     public async down(){
@@ -300,8 +297,21 @@ export class Mongo_Manager{
         }
     }
 
-
     // indexes/colelctions
+    async init_db(){
+        for(let i=0;i<db_entities.length;i++){
+            let {collection_string, indexes} = this.test_collection(db_entities[i]);
+            if (collection_string === ""){continue}
+
+            // set up teh collection
+            await this.db.createCollection(collection_string).catch(err => console.log(err));
+
+            // then set up teh indexes
+            for(let j=0;j<indexes.length;j++){
+                await this.db.collection(collection_string).createIndex(indexes[j]).catch(err => console.log(err));
+            }
+        }
+    }
 
 
 
