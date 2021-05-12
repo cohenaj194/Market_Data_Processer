@@ -1,4 +1,3 @@
-import {Connection, Db} from "./main";
 import {
     Achievements,
     All_Info,
@@ -18,37 +17,38 @@ import {
     Market_Hour,
     Market_Day
 } from "../config/db_entities"
+import {DB_Manager} from "../config/db";
 
 // logging the messages for teh end
 let end_messages = [];
 
-export async function controller_convert(db: Db, pg:Connection){
+export async function controller_convert(dbManager: DB_Manager){
     let timer = Date.now();
 
     let migrations = [
         ///* // these are working
 
-        await convert_bulk_steam<All_Info>(db, pg, "allInfo", All_Info,"all_info", {id: {$ne: null}}, undefined, true),
-        await convert_bulk_steam<Item>(db, pg,  "items",Item, "item", {id: {$ne: null}}, undefined, true),
-        await convert_bulk_steam<Achievements>(db, pg, "achievements", Achievements,"achievements"),
-        await convert_bulk_steam<Build>(db, pg, "build", Build,"build"),
-        await convert_bulk_steam<Currencies>(db, pg, "currencies", Currencies,"currencies"),
-        await convert_bulk_steam<Gem_Store_Catalog>(db, pg, "gemStoreCatalog", Gem_Store_Catalog,"gem_store_catalog"),
-        await convert_bulk_steam<Gem_Store_Categories>(db, pg, "gemStoreCategories", Gem_Store_Categories,"gem_store_categories"),
-        await convert_bulk_steam<Gem_Store_Index>(db, pg, "gemStoreIndex", Gem_Store_Index,"gem_store_index"),
-        await convert_bulk_steam<Item_Stats>(db, pg, "itemStats", Item_Stats,"item_stats"),
-        await convert_bulk_steam<Market_Total>(db, pg, "marketTotals", Market_Total,"market_total"),
-        await convert_bulk_steam<Festivals>(db, pg, "misc_festivals", Festivals,"festivals"),
+        await convert_bulk_stream(dbManager, "allInfo", All_Info,"all_info", {id: {$ne: null}}, undefined),
+        await convert_bulk_stream(dbManager,  "items",Item, "item", {id: {$ne: null}}, undefined),
+        await convert_bulk_stream(dbManager, "achievements", Achievements,"achievements"),
+        await convert_bulk_stream(dbManager, "build", Build,"build"),
+        await convert_bulk_stream(dbManager, "currencies", Currencies,"currencies"),
+        await convert_bulk_stream(dbManager, "gemStoreCatalog", Gem_Store_Catalog,"gem_store_catalog"),
+        await convert_bulk_stream(dbManager, "gemStoreCategories", Gem_Store_Categories,"gem_store_categories"),
+        await convert_bulk_stream(dbManager, "gemStoreIndex", Gem_Store_Index,"gem_store_index"),
+        await convert_bulk_stream(dbManager, "itemStats", Item_Stats,"item_stats"),
+        await convert_bulk_stream(dbManager, "marketTotals", Market_Total,"market_total"),
+        await convert_bulk_stream(dbManager, "misc_festivals", Festivals,"festivals"),
 
-        await convert_bulk_steam<Raid_Marketable>(db, pg, "misc_raidMarketable", Raid_Marketable,"raid_marketable"),
-        await convert_bulk_steam<Recipes>(db, pg, "recipes", Recipes,"recipes"),
-        await convert_bulk_steam<Skins>(db, pg, "skins", Skins,"skins"),
+        await convert_bulk_stream(dbManager, "misc_raidMarketable", Raid_Marketable,"raid_marketable"),
+        await convert_bulk_stream(dbManager, "recipes", Recipes,"recipes"),
+        await convert_bulk_stream(dbManager, "skins", Skins,"skins"),
 
-        await convert_bulk_steam<Market_Minute>(db, pg, "marketDataArchiveTemp", Market_Minute,"market_minute",  {type: "minute"}, 400),
-        await convert_bulk_steam<Market_Hour>(db, pg, "marketDataArchiveTemp", Market_Hour,"market_hour",  {type: "hour"}, 2000, true),
+        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Minute,"market_minute",  {type: "minute"}, 400),
+        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Hour,"market_hour",  {type: "hour"}, 2000),
         // */
 
-        await convert_bulk_steam_market(db, pg, "marketDataArchive", Market_Day,"market_day",  {}, 2000),
+        await convert_bulk_steam_market(dbManager, "marketDataArchive", Market_Day,"market_day",  {}, 2000),
     ];
 
     await Promise.all(migrations).catch(err => console.log(err))
@@ -59,61 +59,30 @@ export async function controller_convert(db: Db, pg:Connection){
     console.table(end_messages)
 }
 
-function clean_up(object){
-    for (const [key, value] of Object.entries(object)) {
-        //console.log(`${key}: ${value}`);
-        if (typeof value === "number"){
-            if (isNaN(value)){
-                object[key] = 0
-            }
-            if (value === Infinity){
-                object[key] = 0
-            }
-            if (value === -Infinity){
-                object[key] = 0
-            }
-        }
-    }
-    return object
-}
-
-async function convert_bulk_steam<T>(db: Db, pg:Connection, collection: string, table, message: string, filter = {}, limit: number = 100, clean: boolean = false){
+async function convert_bulk_stream<T>(dbManager: DB_Manager, collection: string, collection_new: new () => T, message: string, filter = {}, limit: number = 100){
     let timer = Date.now();
 
-    const cursor = db.collection(collection).find(filter);
+    const cursor = dbManager.db.collection(collection).find(filter);
 
     let total = await cursor.count();
     let chunked_array: T[]  = [];
     let complete = 0;
     for await (const doc of cursor) {
-        if (clean){
-            chunked_array.push(clean_up(doc))
-        }else{
-            chunked_array.push(doc)
-        }
+        chunked_array.push(doc)
 
         complete += 1;
 
         // handle the bulked values
         if (chunked_array.length === limit){
-            await pg.createQueryBuilder()
-                .insert()
-                .into(table)
-                .values(chunked_array)
-                .execute()
-                .catch((err) => {console.log(err)});
+            await dbManager.update_bulk(collection_new, chunked_array);
 
-            chunked_array = []
+            // reset the array again
+            chunked_array = [];
         }
     }
 
     // catch tail end
-    await pg.createQueryBuilder()
-        .insert()
-        .into(table)
-        .values(chunked_array)
-        .execute()
-        .catch((err) => {console.log(err)});
+    await dbManager.update_bulk(collection_new, chunked_array);
 
     let total_time =  (Date.now() - timer) / 1000;
 
@@ -194,13 +163,13 @@ class market_day_old_2 {
 
 
 // this is exclusivly for market data
-async function convert_bulk_steam_market(db: Db, pg:Connection, collection: string, table, message: string, filter = {}, limit: number = 100){
-    //await pg.dropDatabase();
+async function convert_bulk_steam_market(dbManager: DB_Manager, collection: string, collection_new: new () => Market_Day, message: string, filter = {}, limit: number = 100){
+    //await dbManager.dropDatabase();
 
 
     let timer = Date.now();
 
-    const cursor = db.collection(collection).find(filter);
+    const cursor = dbManager.db.collection(collection).find(filter);
 
     let total = await cursor.count();
     let chunked_array: Market_Day[]  = [];
@@ -233,7 +202,7 @@ async function convert_bulk_steam_market(db: Db, pg:Connection, collection: stri
         //console.log(doc_new)
         // going to clean it regardless
         if (typeof doc_new.itemID !== "undefined"){
-            chunked_array.push(clean_up(doc_new))
+            chunked_array.push(doc)
         }
 
 
@@ -241,26 +210,14 @@ async function convert_bulk_steam_market(db: Db, pg:Connection, collection: stri
 
         // handle the bulked values
         if (chunked_array.length === limit){
-            await pg.createQueryBuilder()
-                .insert()
-                .into(Market_Day)
-                .values(chunked_array)
-                .onConflict(`("id") DO NOTHING`)
-                .execute()
-                .catch((err) => {console.log(err)});
+            await dbManager.update_bulk(collection_new, chunked_array);
 
             chunked_array = []
         }
     }
 
     // catch tail end
-    await pg.createQueryBuilder()
-        .insert()
-        .into(Market_Day)
-        .values(chunked_array)
-        .onConflict(`("id") DO NOTHING`)
-        .execute()
-        .catch((err) => {console.log(err)});
+    await dbManager.update_bulk(collection_new, chunked_array);
 
     let total_time =  (Date.now() - timer) / 1000;
 
