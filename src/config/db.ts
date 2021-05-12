@@ -274,7 +274,7 @@ export class Mongo_Manager{
         this.active = false;
     }
 
-    test_collection<T extends Class_Type> (collection: T | string): { collection_string: string, indexes: MongoIndex[] }{
+    test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
         if(typeof collection === "string"){
             return {
                 collection_string: collection,
@@ -376,7 +376,7 @@ export class Mongo_Manager{
     }
 
     // bulk update a lot of indivual items
-    public async update_bulk<T extends Class_Type>(collection: T | string, items: Partial<T>[], limit: number = 100000, accessor:string = "id"){
+    public async update_bulk<T>(collection: (new () => T) | string, items: Partial<T>[], limit: number = 100000, accessor: string = "id"){
         // check if the db is initialised
         if(!this.active){return}
 
@@ -396,7 +396,7 @@ export class Mongo_Manager{
 
     // ive found that I can go OOM if the quantity of items to delete is too big.
     // this si a workaround
-    public async delete_bulk<T extends Class_Type>(collection: T | string, query: FilterQuery<T>, accessor:string = "id", limit: number = 100000){
+    public async delete_bulk<T>(collection: (new () => T) | string, query: FilterQuery<T>, accessor:string = "id", limit: number = 100000){
         if(!this.active){return}
 
         // first check the collection
@@ -425,7 +425,7 @@ export class Mongo_Manager{
         return tmp;
     }
 
-    public async get_items<T extends Class_Type>(collection: T | string, query: FilterQuery<T>, project?: string[], limit:number=0, skip:number=0, sort: Projection_Sort = {}):Promise<T[]>{
+    public async get_items<T>(collection: (new () => T) | string, query: FilterQuery<T>, project?: string[], limit:number=0, skip:number=0, sort: Projection_Sort = {}):Promise<T[]>{
         if(!this.active){return []}
 
         // first check the collection
