@@ -1,4 +1,4 @@
-import {MongoClient, Db} from "mongodb"
+import {MongoClient, Db, FilterQuery} from "mongodb"
 import config from "./config";
 import {indexes, collections} from "./db_setup";
 
@@ -16,22 +16,7 @@ export {Connection};
 export {MongoClient, Db}
 
 // interfaces
-interface UpdateOne<T>{
-    updateOne: {
-        filter: {
-            [propName: string]: any
-        }
-        update: {
-            $set: Partial<T>
-            $setOnInsert?: Partial<T>
-        }
-        upsert: boolean
-    }
-}
-interface DataToDbArray<T>{
-    arrays: number
-    [propName: number] : UpdateOne<T>[]
-}
+
 export interface LiftDb {
     db: Db,
     client: MongoClient
@@ -65,7 +50,7 @@ export async function addItem<T>(db: Db, collection:string, item:Partial<T>, fie
     return await db.collection(collection).updateOne(find, {$set: item}, {upsert: true})
 }
 
-export async function addItemBulk<T> (db: Db, collection: string,  dbArray: DataToDbArray<T>, location:Error = new Error()){
+export async function addItemBulk<T> (db: Db, collection: string,  dbArray: BulkArray<T>, location:Error = new Error()){
     if(!collection){return}
     for (let i = 0; i < dbArray.arrays + 1; i++) {
         if (dbArray[i].length > 0) {
@@ -74,8 +59,8 @@ export async function addItemBulk<T> (db: Db, collection: string,  dbArray: Data
     }
 }
 
-export function dataToDbArray<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): DataToDbArray<T> {
-    let tmp: DataToDbArray<T> = { arrays: 0, 0: [] };
+export function dataToDbArray<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
+    let tmp: BulkArray<T> = { arrays: 0, 0: [] };
     for (let j = 0; j < data.length; j++) {
         let temp: UpdateOne<T> = {
             updateOne: {
@@ -151,7 +136,7 @@ export class PG_Manager{
         await this.connection.close();
     }
 
-    public async update_bulk<T>(repo: EntityTarget<T>, items: DeepPartial<T>[], limit: number = 100000){
+    public async update_bulk<T>(repo: EntityTarget<T>, items: DeepPartial<T>[], limit: number = 100000, key:string = "id"){
         let repository = this.connection.getRepository(repo);
 
         let saving: DeepPartial<T>[] = [];
@@ -172,7 +157,7 @@ export class PG_Manager{
             .catch(err=> console.log(err));
     }
 
-    public async get_items<T>(repo: EntityTarget<T>, query: DeepPartial<T>, project?: string[]):Promise<T[]>{
+    public async get_items<T>(repo: EntityTarget<T>, query: any, project?: string[], limit?: number):Promise<T[]>{
         let repository = this.connection.getRepository(repo);
 
         let find_options = {where: query}
@@ -181,5 +166,274 @@ export class PG_Manager{
         }
 
         return await repository.find(find_options).catch(err=> {console.log(err); return []})
+    }
+
+
+    public async delete_items<T>(repo: EntityTarget<T>, query: any, project?: string[], limit: number = 1000000, key:string = "id"){
+        // bulk delete items
+        // find matching items
+        // bulk up
+        // enact bulk
+
+        // let items:T[] = await pg.get_items(repo, find, ["id"], 1000000);
+    }
+}
+
+interface Class_Type {
+    new (...args: any[]): {};
+}
+
+
+export function Collection<T extends { new (...args: any[]): {} }>(constructor: T) {
+    return class extends constructor {
+        public collection: string = constructor.name;
+    };
+}
+
+export interface MongoIndex {
+    [propName: string]: number
+}
+export function Index(indexes: MongoIndex[] | string[]){
+    let indexes_tmp: MongoIndex[] = [];
+
+    for(let i=0;i<indexes.length;i++){
+        let index_sub = indexes[i];
+        if(typeof index_sub === "string"){
+            indexes_tmp.push({
+                [index_sub]: 1
+            })
+        }else{
+            indexes_tmp.push(index_sub)
+        }
+    }
+
+    return function <T extends { new (...args: any[]): {} }>(constructor: T) {
+        return class extends constructor {
+            public indexes: MongoIndex[] = indexes_tmp;
+        };
+    }
+}
+
+export interface UpdateOne<T>{
+    updateOne: {
+        filter: {
+            [propName: string]: any
+        }
+        update: {
+            $set: Partial<T>
+            $setOnInsert?: Partial<T>
+        }
+        upsert: boolean
+    }
+}
+export interface DeleteOne<T>{
+    deleteOne: {
+        filter: {
+            [propName: string]: any
+        }
+    };
+}
+export interface BulkArray<T>{
+    arrays: number
+    [propName: number]: (UpdateOne<T>| DeleteOne<T>)[]
+}
+interface Projection_Sort {
+    [propName: string]: number
+}
+export class Mongo_Manager{
+    // these are public to allow the ability to create custom functions on demend
+    public db: Db;
+    public client: MongoClient;
+    private active: boolean = false;
+
+    constructor(){}
+
+    // management functions
+    public async lift(index:boolean=false){
+        console.time("Connecting to Database");
+        this.client = await MongoClient.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
+        this.db = this.client.db(config.db.database);
+        console.timeEnd("Connecting to Database");
+
+        // set the flag
+        this.active = true;
+
+        // these only run if the index.ts is run
+        if(index){
+            console.time("Creating: Collections");
+            //await collections(db);
+            console.timeEnd("Creating: Collections");
+
+            console.time("Creating: Indexes");
+            //await indexes(db);
+            console.timeEnd("Creating: Indexes");
+        }
+        console.timeEnd("Connecting to Database");
+    }
+
+    public async down(){
+        await this.client.close();
+        // set the flag down
+        this.active = false;
+    }
+
+    test_collection<T extends Class_Type> (collection: T | string): { connection_string: string, indexes: MongoIndex[] }{
+        if(typeof collection === "string"){
+            return {
+                connection_string: collection,
+                indexes: []
+            }
+        }
+
+        try {
+            let collection_test = new collection();
+
+            return {
+                connection_string: collection_test["collection"],
+                indexes: collection_test["indexes"] || []
+            }
+        } catch{
+            return {
+                connection_string: "",
+                indexes: []
+            }
+        }
+    }
+
+
+    // indexes/colelctions
+
+
+
+    // this can handle all teh bulk processes
+    async bulk<T>(collection: string, processed: BulkArray<T>, location:Error = new Error()){
+        for (let i = 0; i < processed.arrays + 1; i++) {
+            if (processed[i].length > 0) {
+                await this.db.collection(collection).bulkWrite(processed[i], { ordered: false }).catch((err) => console.log(collection, err,location))
+            }
+        }
+    }
+
+    // takes an array of items, converts it to
+    public bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
+        let tmp: BulkArray<T> = { arrays: 0, 0: [] };
+        for (let j = 0; j < data.length; j++) {
+            let temp: UpdateOne<T> = {
+                updateOne: {
+                    filter:{
+                        [accessor]: data[j][accessor]
+                    },
+                    update: {
+                        $set: data[j]
+                    },
+                    upsert: true
+                }
+            };
+
+            if (setOnInsert) {
+                temp.updateOne.update["$setOnInsert"] = setOnInsert
+            }
+            if (tmp[tmp.arrays].length < limit) {
+                tmp[tmp.arrays].push(temp)
+            } else {
+                tmp.arrays += 1;
+                tmp[tmp.arrays] = [temp]
+            }
+        }
+        return tmp
+    }
+
+    public bulk_delete_array<T> (data:T[], limit: number = 1000000, accessor: string = "id"): BulkArray<T> {
+        let tmp: BulkArray<T>  = { arrays: 0, 0: [] }
+
+        for (let j = 0; j < data.length; j++) {
+            let temp: DeleteOne<T> = {
+                deleteOne: {
+                    filter: {
+                        [accessor]: data[j][accessor]
+                    }
+                }
+            }
+
+            if (tmp[tmp.arrays].length < limit) {
+                tmp[tmp.arrays].push(temp)
+            } else {
+                tmp.arrays += 1
+                tmp[tmp.arrays] = [temp]
+            }
+        }
+        return tmp
+    }
+
+    // bulk update a lot of indivual items
+    public async update_bulk<T extends Class_Type>(collection: T | string, items: Partial<T>[], limit: number = 100000, accessor:string = "id"){
+        // check if the db is initialised
+        if(!this.active){return}
+
+        // first check the collection
+        let {connection_string} = this.test_collection(collection)
+        if (connection_string === ""){return}
+
+
+        // take the data
+        // bulk it
+
+        let processed = this.bulk_update_array(items, limit, accessor);
+
+        // save it
+        await this.bulk(connection_string, processed)
+    }
+
+    // ive found that I can go OOM if the quantity of items to delete is too big.
+    // this si a workaround
+    public async delete_bulk<T extends Class_Type>(collection: T | string, query: FilterQuery<T>, accessor:string = "id", limit: number = 100000){
+        if(!this.active){return}
+
+        // first check the collection
+        let {connection_string} = this.test_collection(collection)
+        if (connection_string === ""){return}
+
+        let items_to_delete = await this.get_items(collection, query, [accessor]);
+
+        let processed = this.bulk_delete_array(items_to_delete, limit, accessor);
+
+        // delete them it
+        await this.bulk(connection_string, processed)
+    }
+
+    // I really like just passing it in an array of strings and tehn generating teh projection
+    process_project(project?: string[]): Projection_Sort{
+        if(!project){
+            return {
+                _id: 0
+            }
+        }
+        let tmp: Projection_Sort = {}
+        for(let i=0;i<project.length;i++){
+            tmp[project[i]] = 1;
+        }
+        return tmp;
+    }
+
+    public async get_items<T extends Class_Type>(collection: T | string, query: FilterQuery<T>, project?: string[], limit:number=0, skip:number=0, sort: Projection_Sort = {}):Promise<T[]>{
+        if(!this.active){return []}
+
+        // first check the collection
+        let {connection_string} = this.test_collection(collection);
+        if (connection_string === ""){return []}
+
+        let projection = this.process_project(project);
+
+        return this.db
+            .collection(connection_string)
+            .find(query)
+            .project(projection)
+            .skip(skip)
+            .limit(limit)
+            .sort(sort)
+            .toArray()
+
+            .catch((err) => {console.log(err);return []});
+
     }
 }
