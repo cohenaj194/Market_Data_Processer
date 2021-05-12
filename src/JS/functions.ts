@@ -272,11 +272,11 @@ interface Objects<T> {
   [propName: string]: T;
 }
 
-export async function defaultPath (
+export async function defaultPath<T> (
     dbManager: DB_Manager,
     req: restify.Request,
     res: restify.Response,
-    collection: string,
+    collection: (new () => T) | string,
     path: string,
     active: Objects<Boolean>,
     defaultFields: string,
@@ -320,12 +320,12 @@ export async function defaultPath (
   }
 }
 //dbManager: DB_Manager
-export async function defaultPathDefault(dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
+export async function defaultPathDefault<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
   let result = await dbManager.get_items(collection, sortedQuery.find, sortedQuery.project, limit, 0, defaultSort);
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-export async function defaultPathKey (dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, sortedQuery){
+export async function defaultPathKey<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, sortedQuery){
   let keysOutput = await dbManager.get_items(collection, {}, undefined, 3000, 0, defaultSort);
   let keys = {}
   for (let i = 0; i < keysOutput.length; i++) {
@@ -338,8 +338,10 @@ export async function defaultPathKey (dbManager: DB_Manager, res: restify.Respon
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-export async function defaultPathCsv(dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number, path: string, transform: (row: any)=> any){
-  const cursor = dbManager.db.collection(collection).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit)
+export async function defaultPathCsv<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number, path: string, transform: (row: any)=> any){
+  let {collection_string} = dbManager.test_collection(collection);
+
+  const cursor = dbManager.db.collection(collection_string).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit)
   const filename = `api-datawars2-ie${path.split("?")[0].replace(/\//gi, '_').replace("_csv", '.csv')}`
 
   // Set approrpiate download headers
@@ -380,11 +382,12 @@ export async function defaultPathCsv(dbManager: DB_Manager, res: restify.Respons
   .pipe(res)
 }
 
-export async function defaultPathHistory(dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
+export async function defaultPathHistory<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
   if(collection === "marketDataArchiveTemp"){
     sortedQuery.find.type = "hour"
   }
-  const cursor = dbManager.db.collection(collection).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
+  let {collection_string} = dbManager.test_collection(collection);
+  const cursor = dbManager.db.collection(collection_string).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
   // Set approrpiate download headers
   res.setHeader('Content-disposition', 'application/json; charset=utf-8');
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -393,7 +396,7 @@ export async function defaultPathHistory(dbManager: DB_Manager, res: restify.Res
   new JsonStreamStringify(cursor).pipe(res);
 }
 
-export async function defaultPathFeed(dbManager: DB_Manager, res: restify.Response,type, collection: string, defaultSort, path){
+export async function defaultPathFeed<T>(dbManager: DB_Manager, res: restify.Response,type, collection: (new () => T) | string, defaultSort, path){
   let link = "https://api.datawars2.ie" + path.substring(0,path.lastIndexOf("/") + 1)
   let feedLinks = {
     json: link + "json",

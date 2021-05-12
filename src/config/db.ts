@@ -95,7 +95,7 @@ export class DB_Manager {
         this.active = false;
     }
 
-    private static test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
+    public test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
         if(typeof collection === "string"){
             return {
                 collection_string: collection,
@@ -121,7 +121,7 @@ export class DB_Manager {
     // indexes/colelctions
     private async init_db(){
         for(let i=0;i<db_entities.length;i++){
-            let {collection_string, indexes} = DB_Manager.test_collection(db_entities[i]);
+            let {collection_string, indexes} = this.test_collection(db_entities[i]);
             if (collection_string === ""){continue}
 
             // set up teh collection
@@ -202,7 +202,7 @@ export class DB_Manager {
         if(!this.active){return}
 
         // first check the collection
-        let {collection_string} = DB_Manager.test_collection(collection)
+        let {collection_string} = this.test_collection(collection)
         if (collection_string === ""){return}
 
 
@@ -221,7 +221,7 @@ export class DB_Manager {
         if(!this.active){return}
 
         // first check the collection
-        let {collection_string} = DB_Manager.test_collection(collection)
+        let {collection_string} = this.test_collection(collection)
         if (collection_string === ""){return}
 
         let items_to_delete = await this.get_items(collection, query, [accessor]);
@@ -250,7 +250,7 @@ export class DB_Manager {
         if(!this.active){return []}
 
         // first check the collection
-        let {collection_string} = DB_Manager.test_collection(collection);
+        let {collection_string} = this.test_collection(collection);
         if (collection_string === ""){return []}
 
         let projection = DB_Manager.process_project(project);
