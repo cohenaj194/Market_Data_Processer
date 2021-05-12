@@ -94,7 +94,7 @@ export class DB_Manager {
         this.active = false;
     }
 
-    test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
+    private test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
         if(typeof collection === "string"){
             return {
                 collection_string: collection,
@@ -118,7 +118,7 @@ export class DB_Manager {
     }
 
     // indexes/colelctions
-    async init_db(){
+    private async init_db(){
         for(let i=0;i<db_entities.length;i++){
             let {collection_string, indexes} = this.test_collection(db_entities[i]);
             if (collection_string === ""){continue}
@@ -136,7 +136,7 @@ export class DB_Manager {
 
 
     // this can handle all teh bulk processes
-    async bulk<T>(collection: string, processed: BulkArray<T>, location:Error = new Error()){
+    private async bulk<T>(collection: string, processed: BulkArray<T>, location:Error = new Error()){
         for (let i = 0; i < processed.arrays + 1; i++) {
             if (processed[i].length > 0) {
                 await this.db.collection(collection).bulkWrite(processed[i], { ordered: false }).catch((err) => console.log(collection, err,location))
@@ -145,7 +145,7 @@ export class DB_Manager {
     }
 
     // takes an array of items, converts it to
-    public bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
+    private bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
         let tmp: BulkArray<T> = { arrays: 0, 0: [] };
         for (let j = 0; j < data.length; j++) {
             let temp: UpdateOne<T> = {
@@ -173,7 +173,7 @@ export class DB_Manager {
         return tmp
     }
 
-    public bulk_delete_array<T> (data:T[], limit: number = 1000000, accessor: string = "id"): BulkArray<T> {
+    private bulk_delete_array<T> (data:T[], limit: number = 1000000, accessor: string = "id"): BulkArray<T> {
         let tmp: BulkArray<T>  = { arrays: 0, 0: [] }
 
         for (let j = 0; j < data.length; j++) {
@@ -232,7 +232,7 @@ export class DB_Manager {
     }
 
     // I really like just passing it in an array of strings and tehn generating teh projection
-    process_project(project?: string[]): Projection_Sort{
+    private process_project(project?: string[]): Projection_Sort{
         if(!project){
             return {
                 _id: 0
