@@ -1,7 +1,6 @@
 import {MongoClient, Db, FilterQuery} from "mongodb"
 import config from "./config";
 import {db_entities} from "./db_entities";
-import "reflect-metadata";
 
 export interface MongoIndex {
     [propName: string]: number
