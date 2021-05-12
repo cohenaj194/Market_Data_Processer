@@ -646,7 +646,7 @@ export class Skins {
 }
 
 // this is an array of all the entities
-export const db_entities = [
+export const db_entities: (new () => any)[] = [
     Achievements,
     All_Info,
     Build,
