@@ -289,6 +289,7 @@ function convert_market_day_old_0 (old: market_day_old_0 ): Market_Day {
 
         date: date,
         itemID: itemID,
+        count: count,
 
         buy_count: count,
         buy_delisted: 0,
@@ -317,7 +318,7 @@ function convert_market_day_old_0 (old: market_day_old_0 ): Market_Day {
         sell_quantity_min: sell_quantity_min,
         sell_quantity_stdev: 0,
         sell_sold: sell_velocity,
-        sell_value: 0,
+        sell_value: 0
     };
 }
 function convert_market_day_old_1 (old: market_day_old_1 ): Market_Day {
@@ -340,6 +341,7 @@ function convert_market_day_old_1 (old: market_day_old_1 ): Market_Day {
 
         date: date,
         itemID: itemID,
+        count: count,
 
         buy_count: count,
         buy_delisted: buy_delisted,
@@ -368,7 +370,7 @@ function convert_market_day_old_1 (old: market_day_old_1 ): Market_Day {
         sell_quantity_min: sell_quantity_min,
         sell_quantity_stdev: 0,
         sell_sold: sell_sold,
-        sell_value: sell_value,
+        sell_value: sell_value
     };
 }
 
@@ -389,6 +391,7 @@ function convert_market_day_old_2 (old: market_day_old_2 ): Market_Day {
 
         date: date,
         itemID: itemID,
+        count: count,
 
         buy_count: count,
         buy_delisted: 0,
