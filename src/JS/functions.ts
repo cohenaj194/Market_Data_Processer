@@ -313,6 +313,8 @@ export async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
     keys =  Object.assign({},keys,keysOutput[i]);
   }
   delete keys["_id"]
+  // lazy way to solve this but ah well
+  delete keys["lastUpdated"]
   let result = Object.keys(keys)
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
