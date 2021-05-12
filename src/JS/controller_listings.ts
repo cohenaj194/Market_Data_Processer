@@ -1,5 +1,5 @@
 
-import { getIDStrings, dateAgo, sorter, array_to_keyed_object } from "./functions"
+import { dateAgo, sorter, array_to_keyed_object } from "./functions"
 import { DB_Manager } from "../config/db"
 import { All_Info, Cutoff, All_Info_Snipe_It, Market_Minute } from "../config/db_entities"
 import { get_endpoint_data } from "./controller_general";
@@ -309,4 +309,21 @@ function process_data_raw (dataRaw: Listings_API, existingItems: {[p: string]: A
     data_AllData: tmp,
     data_market: marketData,
   }
+}
+
+function getIDStrings (ids: number[], length: number = 200): string[]{
+  let idsStr: string[] = []
+  let tmp: number[] = []
+  for (let i = 0; i < ids.length; i++) {
+    if (tmp.length < length) {
+      tmp.push(ids[i])
+    } else {
+      idsStr.push(tmp.join(','))
+      tmp = [ids[i]]
+    }
+  }
+  if (tmp.length > 0) {
+    idsStr.push(tmp.join(','))
+  }
+  return idsStr
 }
