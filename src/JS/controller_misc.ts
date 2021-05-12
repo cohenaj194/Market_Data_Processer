@@ -5,7 +5,7 @@
 import axios from "axios"
 import { googleSheets } from "../config/config"
 
-import { PG_Manager } from "../config/db"
+import { DB_Manager } from "../config/db"
 import { Festivals, Raid_Marketable, Recipes } from "../config/db_entities"
 
 let misc_spreadsheet_id = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
@@ -17,17 +17,17 @@ controller().then(() => console.log("Complete")).catch((err) => console.log(err)
 async function controller () {
   let timer = Date.now();
 
-  let pg = new PG_Manager();
-  await pg.lift()
+  let dbManager = new DB_Manager();
+  await dbManager.lift()
 
   // run all of these in parallel
   await Promise.all([
-    get_raid(pg),
-    get_festival_four_winds(pg),
-    get_recipes_mystic_forge(pg)
+    get_raid(dbManager),
+    get_festival_four_winds(dbManager),
+    get_recipes_mystic_forge(dbManager)
   ]).catch(err => console.log(err))
 
-  await pg.down();
+  await dbManager.down();
 
   let total_time =  (Date.now() - timer) / 1000;
   end_messages.push({migration: "Total", items: 0, time: total_time})
@@ -38,7 +38,7 @@ interface Spreadsheet_Response {
   values: string[][]
 }
 
-async function get_raid (pg: PG_Manager) {
+async function get_raid (dbManager: DB_Manager) {
   let timer = Date.now();
 
   let url = `https://sheets.googleapis.com/v4/spreadsheets/${misc_spreadsheet_id}/values/Raids?key=${googleSheets}`
@@ -86,7 +86,7 @@ async function get_raid (pg: PG_Manager) {
   }
 
   if (dataArray.length > 0) {
-    await pg.update_bulk(Raid_Marketable, dataArray);
+    await dbManager.update_bulk(Raid_Marketable, dataArray);
   }
 
   let total_time =  (Date.now() - timer) / 1000;
@@ -94,7 +94,7 @@ async function get_raid (pg: PG_Manager) {
   end_messages.push({migration: "get_raid", items: dataArray.length, time: total_time})
 }
 
-async function get_festival_four_winds (pg: PG_Manager) {
+async function get_festival_four_winds (dbManager: DB_Manager) {
   let timer = Date.now();
   let url = `https://sheets.googleapis.com/v4/spreadsheets/${misc_spreadsheet_id}/values/Four_Winds_Box?key=${googleSheets}`
   // does not matter if it errors, still can be "processed"
@@ -156,7 +156,7 @@ async function get_festival_four_winds (pg: PG_Manager) {
   }
 
   if (dataArray.length > 0) {
-    await pg.update_bulk(Festivals, dataArray);
+    await dbManager.update_bulk(Festivals, dataArray);
   }
 
 
@@ -165,7 +165,7 @@ async function get_festival_four_winds (pg: PG_Manager) {
   end_messages.push({migration: "get_festival_four_winds", items: dataArray.length, time: total_time})
 }
 
-async function get_recipes_mystic_forge (pg: PG_Manager){
+async function get_recipes_mystic_forge (dbManager: DB_Manager){
   let timer = Date.now();
   let url = "https://raw.githubusercontent.com/gw2efficiency/custom-recipes/master/recipes.json"
   // does not matter if it errors, still can be "processed"
@@ -181,7 +181,7 @@ async function get_recipes_mystic_forge (pg: PG_Manager){
     // set type
     forge_data[i].type = "MysticForge"
   }
-  await pg.update_bulk(Recipes, forge_data);
+  await dbManager.update_bulk(Recipes, forge_data);
 
 
   let total_time =  (Date.now() - timer) / 1000;

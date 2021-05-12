@@ -1,22 +1,22 @@
 
-import { PG_Manager } from "../config/db"
+import { DB_Manager } from "../config/db"
 import { Item, Item_Stats, All_Info } from "../config/db_entities"
 import { array_to_keyed_object, getDarthsCDN } from "./functions"
 
 controller().catch((err) => console.error(err));
 async function controller() {
-  let pg = new PG_Manager();
-  await pg.lift()
+  let dbManager = new DB_Manager();
+  await dbManager.lift()
 
-  let items = await pg.get_items<Item>(Item, {})
+  let items = await dbManager.get_items<Item>(Item, {})
 
-  let itemStats = await pg.get_items<Item_Stats>(Item_Stats, {}).then(result => array_to_keyed_object(result, "id"))
+  let itemStats = await dbManager.get_items<Item_Stats>(Item_Stats, {}).then(result => array_to_keyed_object(result, "id"))
 
   let processed = processItemData (items, itemStats)
 
-  await pg.update_bulk<All_Info>(All_Info, processed)
+  await dbManager.update_bulk<All_Info>(All_Info, processed)
 
-  await pg.down();
+  await dbManager.down();
 }
 
 function processItemData (items: Item[], stats: {[p: string]: Item_Stats}): Partial<All_Info>[] {
@@ -40,9 +40,9 @@ function processItemData (items: Item[], stats: {[p: string]: Item_Stats}): Part
     itemData.AccountBound = false
     if (item.details) {
       itemData.weaponType = item.details.type
-      if (item.details.infix_upgrade) {
-        if (item.details.infix_upgrade.id && item.details.infix_upgrade.id !== '') {
-          itemData.statID = item.details.infix_upgrade.id
+      if (item.details.infix_udbManagerrade) {
+        if (item.details.infix_udbManagerrade.id && item.details.infix_udbManagerrade.id !== '') {
+          itemData.statID = item.details.infix_udbManagerrade.id
           if (stats[itemData.statID]) {
             itemData.statName = stats[itemData.statID].name
           }

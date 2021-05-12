@@ -6,7 +6,7 @@ let cheerio = require('cheerio');
 import {array_to_keyed_object} from "./functions"
 import { itemGems } from "gw2e-item-value";
 import Proxy from "../classes/Proxy"
-import { PG_Manager } from "../config/db"
+import { DB_Manager } from "../config/db"
 import { Build, Gem_Store_Catalog, Gem_Store_Categories, Gem_Store_Index } from "../config/db_entities"
 
 const proxy = new Proxy()
@@ -17,23 +17,23 @@ async function controller () {
   if (typeof build_result === 'undefined' || build_result.status !== 200 || typeof build_result.data === 'undefined' || typeof build_result.data.text !== 'undefined') {  return  }
   let build_server:Build = build_result.data
 
-  let pg = new PG_Manager();
-  await pg.lift()
+  let dbManager = new DB_Manager();
+  await dbManager.lift()
 
-  let build_own = await pg.get_items<Build>(Build, {id:build_server.id})
+  let build_own = await dbManager.get_items(Build, {id:build_server.id})
 
   if (build_own.length === 0) {
-    await pg.update_bulk<Build>(Build, [{id: build_server.id}])
+    await dbManager.update_bulk(Build, [{id: build_server.id}])
 
     // run teh gemstore script on a new build
-    await get_gem_store(pg, build_server.id);
+    await get_gem_store(dbManager, build_server.id);
   }
 
-  await pg.down();
+  await dbManager.down();
 }
 
 
-async function get_gem_store(pg: PG_Manager, build_id: number){
+async function get_gem_store(dbManager: DB_Manager, build_id: number){
   //build = "9999999";
 
   // first grab the page
@@ -46,11 +46,11 @@ async function get_gem_store(pg: PG_Manager, build_id: number){
   // get the links to each sub page
   let [categoriesUrl, catalogUrl, searchIndexUrl] = getDataUrls(build_page.data)
 
-  await processCatalog(pg,catalogUrl)
+  await processCatalog(dbManager,catalogUrl)
 
-  await processCategories(pg,categoriesUrl)
+  await processCategories(dbManager,categoriesUrl)
 
-  await processSearchIndex(pg, searchIndexUrl, build_id)
+  await processSearchIndex(dbManager, searchIndexUrl, build_id)
 }
 
 
@@ -58,7 +58,7 @@ interface Cleaned_Result<T> {
   [propName: string]:Partial<T>
 }
 
-async function processCatalog(pg: PG_Manager,url: string){
+async function processCatalog(dbManager: DB_Manager, url: string){
   let items: Partial<Gem_Store_Catalog>[] = []
 
   let catalog = await proxy.get(url).catch((err) => console.log(err));
@@ -67,7 +67,7 @@ async function processCatalog(pg: PG_Manager,url: string){
     return null
   }
 
-  let existing_catalog = await pg.get_items<Gem_Store_Catalog>(Gem_Store_Catalog, {})
+  let existing_catalog = await dbManager.get_items<Gem_Store_Catalog>(Gem_Store_Catalog, {})
       .then((results) => array_to_keyed_object(results, "uuid"))
       .catch(err => {console.log(err); return {}})
 
@@ -161,10 +161,10 @@ async function processCatalog(pg: PG_Manager,url: string){
     }
   }
 
-  await pg.update_bulk<Gem_Store_Catalog>(Gem_Store_Catalog, items);
+  await dbManager.update_bulk<Gem_Store_Catalog>(Gem_Store_Catalog, items);
 }
 
-async function processCategories(pg: PG_Manager,url: string){
+async function processCategories(dbManager: DB_Manager, url: string){
   let categories = await proxy.get(url).catch((err) => console.log(err));
 
   if (typeof categories === 'undefined' || categories.status !== 200 || typeof categories.data === 'undefined') {
@@ -182,10 +182,10 @@ async function processCategories(pg: PG_Manager,url: string){
     items.push(item)
   }
 
-  await pg.update_bulk<Gem_Store_Categories>(Gem_Store_Categories, items);
+  await dbManager.update_bulk<Gem_Store_Categories>(Gem_Store_Categories, items);
 }
 
-async function processSearchIndex(pg: PG_Manager,url: string, build_id: number){
+async function processSearchIndex(dbManager: DB_Manager, url: string, build_id: number){
   let categories = await proxy.get(url).catch((err) => console.log(err));
 
   if (typeof categories === 'undefined' || categories.status !== 200 || typeof categories.data === 'undefined') {
@@ -199,7 +199,7 @@ async function processSearchIndex(pg: PG_Manager,url: string, build_id: number){
     items: itemsRaw.guids
   }
 
-  await pg.update_bulk<Gem_Store_Index>(Gem_Store_Index, [data]);
+  await dbManager.update_bulk<Gem_Store_Index>(Gem_Store_Index, [data]);
 }
 
 function getDataUrls(body): string[]{

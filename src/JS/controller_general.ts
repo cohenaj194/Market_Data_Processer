@@ -4,9 +4,8 @@
 
 import {array_to_keyed_object, chunkArray} from "./functions"
 import Proxy from "../classes/Proxy"
-import {PG_Manager} from "../config/db"
+import { DB_Manager } from "../config/db"
 import { Achievements, Currencies, Item, Skins, Recipes, Item_Stats, All_Info } from "../config/db_entities"
-import {EntityTarget} from "typeorm";
 
 const proxy = new Proxy()
 
@@ -17,31 +16,31 @@ controller().then(() => console.log("Complete")).catch((err) => console.log(err)
 async function controller (full_refresh?:boolean) {
   let timer = Date.now();
 
-  let pg = new PG_Manager();
-  await pg.lift()
+  let dbManager = new DB_Manager();
+  await dbManager.lift()
   full_refresh = true;
   if (!full_refresh){
     // run in parallel
     let running = [
-      controller_general<Achievements>(pg, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh).catch(err => console.log(err)),
-      controller_general<Currencies>(pg, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh).catch(err => console.log(err)),
-      controller_items<Item>(pg, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh).catch(err => console.log(err)),
-      controller_general<Skins>(pg, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<Achievements>(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<Currencies>(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh).catch(err => console.log(err)),
+      controller_items<Item>(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<Skins>(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh).catch(err => console.log(err)),
 
-      controller_general<Recipes>(pg, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh).catch(err => console.log(err)),
-      controller_general<Item_Stats>(pg, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<Recipes>(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh).catch(err => console.log(err)),
+      controller_general<Item_Stats>(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh).catch(err => console.log(err)),
     ]
 
     await Promise.all(running).then(()=>{console.log("Incremental Complete")})
   }else{
     // in series
-    await controller_general<Achievements>(pg, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh)
-    await controller_general<Currencies>(pg, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh)
-    await controller_items<Item>(pg, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh)
-    await controller_general<Skins>(pg, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh)
+    await controller_general<Achievements>(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh)
+    await controller_general<Currencies>(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh)
+    await controller_items<Item>(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh)
+    await controller_general<Skins>(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh)
 
-    await controller_general<Recipes>(pg, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh)
-    await controller_general<Item_Stats>(pg, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh)
+    await controller_general<Recipes>(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh)
+    await controller_general<Item_Stats>(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh)
   }
 
   let total_time =  (Date.now() - timer) / 1000;
@@ -49,18 +48,18 @@ async function controller (full_refresh?:boolean) {
 
   console.table(end_messages)
 
-  await pg.down();
+  await dbManager.down();
 }
 
-export async function controller_general<T>(pg:PG_Manager, baseURL: string, controller: string, table: EntityTarget<T>, perQuery: number, full_refresh?:boolean){
+export async function controller_general<T>(dbManager:DB_Manager, baseURL: string, controller: string, table: new () => T, perQuery: number, full_refresh?:boolean){
   let timer = Date.now();
 
   // this gets both the previous ID's and the latest from teh api
-  let idStr = await get_id_strings<T>(pg, table, baseURL, perQuery, full_refresh);
+  let idStr = await get_id_strings<T>(dbManager, table, baseURL, perQuery, full_refresh);
 
   let results = await get_endpoint_data<T> (idStr, baseURL, proxy);
 
-  await pg.update_bulk<T>(table, results);
+  await dbManager.update_bulk<T>(table, results);
 
   let total_time =  (Date.now() - timer) / 1000;
 
@@ -71,18 +70,18 @@ export async function controller_general<T>(pg:PG_Manager, baseURL: string, cont
   end_messages.push({migration: controller, items: results.length, time: total_time})
 }
 
-export async function controller_items<T>(pg:PG_Manager, baseURL: string, controller: string, table: EntityTarget<T>, perQuery: number, full_refresh?:boolean){
+export async function controller_items<T>(dbManager:DB_Manager, baseURL: string, controller: string, table: new () => T, perQuery: number, full_refresh?:boolean){
   // virtually the same as the other one but just for items, to also get localisation data
 
   let timer = Date.now();
 
   // this gets both the previous ID's and the latest from teh api
-  let idStr = await get_id_strings<T>(pg, table, baseURL, perQuery, full_refresh);
+  let idStr = await get_id_strings<T>(dbManager, table, baseURL, perQuery, full_refresh);
 
   // general item info
   let results = await get_endpoint_data<T> (idStr, baseURL, proxy);
 
-  await pg.update_bulk<T>(table, results);
+  await dbManager.update_bulk<T>(table, results);
 
   let main_time =  (Date.now() - timer) / 1000;
   console.log(`${controller}_main: ${results.length} items in ${main_time}s`)
@@ -94,7 +93,7 @@ export async function controller_items<T>(pg:PG_Manager, baseURL: string, contro
   let results_locale = await get_endpoint_data_locale(idStr, baseURL);
 
   // add to all_info
-  await pg.update_bulk<All_Info>(All_Info, results_locale);
+  await dbManager.update_bulk<All_Info>(All_Info, results_locale);
   let locale_time =  (Date.now() - timer_locale) / 1000;
   console.log(`${controller}_locale: ${results_locale.length} items in ${locale_time}s`)
   end_messages.push({migration: `${controller}_locale`, items: results_locale.length, time: locale_time})
@@ -105,12 +104,12 @@ export async function controller_items<T>(pg:PG_Manager, baseURL: string, contro
 }
 
 // this gets the ids and puts them in teh correct format
-export async function get_id_strings<T>(pg: PG_Manager, table: EntityTarget<T>, baseURL: string, perQuery: number, full_refresh?:boolean): Promise<string[]>{
+export async function get_id_strings<T>(dbManager: DB_Manager, table: new () => T, baseURL: string, perQuery: number, full_refresh?:boolean): Promise<string[]>{
   // get current
   let existing;
   if (!full_refresh){
     // when not a full refresh only get teh enw items
-    existing = await pg.get_items<T>(table, {}, ["id"])
+    existing = await dbManager.get_items<T>(table, {}, ["id"])
         .then((results) => array_to_keyed_object(results, "id"))
         .catch(err => {console.log(err); return {}})
   }else{

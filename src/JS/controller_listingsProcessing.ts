@@ -2,8 +2,7 @@ import {All_Info, Market_Minute, Market_Hour, Market_Base, Market_Day, Market_To
 import { cutoffPercentages } from "../config/config"
 import {dateAgo, chunkArray, sorter, arrayAvg, getSD} from "./functions";
 
-import {PG_Manager} from "../config/db"
-import {EntityTarget} from "typeorm";
+import { DB_Manager } from "../config/db"
 
 let startTime = new Date().getTime()
 let oneDayAgo = dateAgo("hours", 24)
@@ -30,28 +29,29 @@ controller(process.argv[2]).then(() => console.log("Complete")).catch((err) => c
 
 // .catch((err) => {console.log(err);return []})
 async function controller (group: string = "min") {
-  let pg = new PG_Manager();
-  await pg.lift()
+  let dbManager = new DB_Manager();
+  await dbManager.lift()
 
-  let ids: number[] = await pg.get_items(All_Info, {marketable: true}, ["id"]).then(result => result.map(item => item.id)).catch(err => {console.log(err); return []});
+  let ids: number[] = await dbManager.get_items(All_Info, {marketable: true}, ["id"]).then(result => result.map(item => item.id)).catch(err => {console.log(err); return []});
 
   //ids = [19721,24]
 
   switch (group) {
     case "min":{
-      await processMinToHours(pg, ids)
-      await deleteArchivedData(pg, Market_Minute, { deleteDate: { $lt: startTime } })
+      await processMinToHours(dbManager, ids)
+      await dbManager.delete_bulk(Market_Minute, { deleteDate: { $lt: startTime } })
 
       break
     }
     case "hour":{
-      await processHoursToDays(pg, ids)
-      await deleteArchivedData(pg, Market_Hour, { deleteDate: { $lt: startTime } })
+      await processHoursToDays(dbManager, ids)
+      await dbManager.delete_bulk(Market_Hour, { deleteDate: { $lt: startTime } })
+
       break
     }
 
     case "day":{
-      await processDaysToMonths(pg, ids)
+      await processDaysToMonths(dbManager, ids)
       break
     }
     default: {
@@ -59,13 +59,7 @@ async function controller (group: string = "min") {
     }
   }
 
-  await pg.down();
-}
-
-
-async function deleteArchivedData<T>(pg: PG_Manager, repo: EntityTarget<T>, find){
-  // 1 million as js does not like to have more objects than this, OOM
-  await pg.delete_items(repo, find, ["id"], 1000000)
+  await dbManager.down();
 }
 
 interface Market_Merged extends Market_Base {
@@ -410,7 +404,7 @@ function minMaxAverage (allData, naming?: string, deleteFields?: boolean) {
   return allData
 }
 
-async function processMinToHours(pg: PG_Manager, ids: number[]){
+async function processMinToHours(dbManager: DB_Manager, ids: number[]){
   let idChunked = chunkArray (ids, 500)
   for(let i=0;i<idChunked.length;i++){
     console.log("processMinToHours", i,idChunked.length)
@@ -418,7 +412,7 @@ async function processMinToHours(pg: PG_Manager, ids: number[]){
     let promises = idChunked[i].map(async (id) => {
       let tmp: Keyed_Market_Merged = {};
 
-      let itemData = await pg.get_items(Market_Minute, {itemID: id}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
+      let itemData = await dbManager.get_items(Market_Minute, {itemID: id}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
 
       // the data now has to be
       let compressed = compress_minute (itemData)
@@ -440,11 +434,11 @@ async function processMinToHours(pg: PG_Manager, ids: number[]){
     })
     await Promise.all(promises)
 
-    await pg.update_bulk(Market_Hour, hours)
+    await dbManager.update_bulk(Market_Hour, hours)
   }
 }
 
-async function processHoursToDays(pg: PG_Manager, ids: number[]){
+async function processHoursToDays(dbManager: DB_Manager, ids: number[]){
   let idChunked = chunkArray (ids, 500)
   let totals: Market_Total_Merged = {}
   for(let i=0;i<idChunked.length;i++){
@@ -455,7 +449,7 @@ async function processHoursToDays(pg: PG_Manager, ids: number[]){
       let tmp: Keyed_Market_Merged = {}
       let lastDay: Keyed_Market_Merged = {}
 
-      let itemData = await pg.get_items(Market_Hour, {itemID: id}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
+      let itemData = await dbManager.get_items(Market_Hour, {itemID: id}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
 
       for(let j=0;j<itemData.length;j++){
         let date = dateAgo("days", 0, itemData[j].date, 1)
@@ -503,8 +497,8 @@ async function processHoursToDays(pg: PG_Manager, ids: number[]){
     })
     await Promise.all(promises)
 
-    await pg.update_bulk(Market_Day, days)
-    await pg.update_bulk(All_Info, allData)
+    await dbManager.update_bulk(Market_Day, days)
+    await dbManager.update_bulk(All_Info, allData)
 
     totals = processTotals(totals, days)
   }
@@ -513,10 +507,10 @@ async function processHoursToDays(pg: PG_Manager, ids: number[]){
   for(let i=0;i<items.length;i++){
     totalsArray.push(items[i])
   }
-  await pg.update_bulk(Market_Total, totalsArray, undefined, "date")
+  await dbManager.update_bulk(Market_Total, totalsArray, undefined, "date")
 }
 
-async function processDaysToMonths(pg: PG_Manager, ids: number[]){
+async function processDaysToMonths(dbManager: DB_Manager, ids: number[]){
   let idChunked = chunkArray (ids, 500)
   for(let i=0;i<idChunked.length;i++){
     console.log("processDaysToMonths", i,idChunked.length)
@@ -524,7 +518,7 @@ async function processDaysToMonths(pg: PG_Manager, ids: number[]){
     let promises = idChunked[i].map(async (id) => {
       let lastDay: Keyed_Market_Merged = {}
 
-      let itemData = await pg.get_items(Market_Day, {itemID: id, date:{$gte: twelveMonthAgo}}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
+      let itemData = await dbManager.get_items(Market_Day, {itemID: id, date:{$gte: twelveMonthAgo}}).then(result => result.sort((a,b)=> sorter(a.date, b.date)));
 
       for(let j=0;j<itemData.length;j++){
         let date = dateAgo("days", 0, itemData[j].date, 1)
@@ -560,7 +554,7 @@ async function processDaysToMonths(pg: PG_Manager, ids: number[]){
     })
     await Promise.all(promises)
 
-    await pg.update_bulk(All_Info, allData)
+    await dbManager.update_bulk(All_Info, allData)
   }
 }
 

@@ -1,6 +1,6 @@
 
 import { getIDStrings, dateAgo, sorter, array_to_keyed_object } from "./functions"
-import { PG_Manager } from "../config/db"
+import { DB_Manager } from "../config/db"
 import { All_Info, Cutoff, All_Info_Snipe_It, Market_Minute } from "../config/db_entities"
 import { get_endpoint_data } from "./controller_general";
 import { cutoffPercentages } from "../config/config";
@@ -28,10 +28,10 @@ async function main(){
 
   let timer = Date.now()
 
-  let pg = new PG_Manager();
-  await pg.lift()
+  let dbManager = new DB_Manager();
+  await dbManager.lift()
 
-  let existingItems = await pg.get_items(All_Info, {marketable: true}, ["id", "month_sell_max", "month_sell_avg", "week_sell_avg", "buy_price", "sell_price", "buy_cutoff_price", "sell_cutoff_price"])
+  let existingItems = await dbManager.get_items(All_Info, {marketable: true}, ["id", "month_sell_max", "month_sell_avg", "week_sell_avg", "buy_price", "sell_price", "buy_cutoff_price", "sell_cutoff_price"])
 
   let ids = existingItems.map(item => item.id);
 
@@ -41,15 +41,15 @@ async function main(){
 
   let {all_info, market_data} = process_data_raw_controller(data_raw, existingItems);
 
-  await pg.update_bulk(All_Info, all_info);
-  await pg.update_bulk(Market_Minute, market_data);
+  await dbManager.update_bulk(All_Info, all_info);
+  await dbManager.update_bulk(Market_Minute, market_data);
 
   let total_time =  (Date.now() - timer) / 1000;
   end_messages.push({migration: "Total", items: 0, time: total_time})
 
   console.table(end_messages)
 
-  await pg.down();
+  await dbManager.down();
 }
 
 function process_data_raw_controller (data_raw: Listings_API[], existingItems: All_Info[]): { all_info: Partial<All_Info>[], market_data: Market_Minute[] } {
