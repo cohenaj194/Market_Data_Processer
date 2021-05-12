@@ -1,6 +1,7 @@
 import {Ctx} from "../Gw2_API";
 import {defaultPath} from '../JS/functions';
 import restify from "restify"
+import {Market_Total, Market_Day, Market_Hour} from "../config/db_entities"
 
 export const History = (ctx: Ctx) =>  {
   const {database,server} = ctx;
@@ -14,30 +15,29 @@ export const History = (ctx: Ctx) =>  {
     'sell_price,sell_price_avg,sell_price_max,sell_price_min,sell_price_stdev,' +
     'sell_quantity,sell_quantity_avg,sell_quantity_max,sell_quantity_min,sell_quantity_stdev,' +
     ''
-  let collection = "marketDataArchive"
   let active = { beautify: true, fields: false, project: true, filter: true, itemID: true, start: true, end: true }
 
   server.get('/gw2/v1/history', async (req, res, next) => {
-    await defaultPath(database, req, res, collection, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, Market_Day, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/json', async (req, res, next) => {
-    await defaultPath(database, req, res, collection, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, Market_Day, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/csv', async (req, res, next) => {
-    await defaultPath(database, req, res, collection, req.url, active, defaultFields, 'csv', {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, Market_Day, req.url, active, defaultFields, 'csv', {itemID:0}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/hourly/json', async (req, res, next) => {
-    await defaultPath(database, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, Market_Hour, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
   server.get('/gw2/v2/history/hourly/csv', async (req, res, next) => {
-    await defaultPath(database, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, Market_Hour, req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
     next()
   })
 
@@ -48,12 +48,12 @@ export const History = (ctx: Ctx) =>  {
   let totalActive = { beautify: true, fields: true, project: true, filter: true, itemID: false, start: true, end: true }
 
   server.get('/gw2/v2/history/total/json', async (req, res, next) => {
-    await defaultPath(database, req, res, "marketTotals", req.url, totalActive, totalFields , 'json', {}, sorter(req))
+    await defaultPath(database, req, res, Market_Total, req.url, totalActive, totalFields , 'json', {}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/total/csv', async (req, res, next) => {
-    await defaultPath(database, req, res, "marketTotals", req.url, totalActive, totalFields , 'csv', {}, sorter(req))
+    await defaultPath(database, req, res, Market_Total, req.url, totalActive, totalFields , 'csv', {}, sorter(req))
     next()
   })
 }

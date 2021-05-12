@@ -1,5 +1,6 @@
 import {Ctx} from "../Gw2_API";
 import {defaultPath} from '../JS/functions';
+import {Recipes as Recipes_Type} from "../config/db_entities"
 
 export const Recipes = (ctx: Ctx) =>  {
   const {database,server} = ctx;
@@ -7,7 +8,7 @@ export const Recipes = (ctx: Ctx) =>  {
   let active = { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }
   let defaultFind = {}
 
-  // TODO: recipeInfo will be gone after the migration
+  // This remains, but wont be updated
   server.get('/gw2/v1/recipes/csv', async (req, res, next) => {
     let collection = 'recipeInfo'
     let defaultFields = 'id,createdBy,output,outputQuantity,item_1_id,item_1_quantity,item_2_id,item_2_quantity,item_3_id,item_3_quantity,item_4_id,item_4_quantity,lastUpdate'
@@ -26,15 +27,13 @@ export const Recipes = (ctx: Ctx) =>  {
 
   // V2 recipes
   server.get('/gw2/v2/recipes', async (req, res, next) => {
-    let collection = 'recipes'
     let defaultFields = 'id,chat_link,disciplines,firstAdded,flags,ingredients,min_rating,output_item_count,output_item_id,time_to_craft_ms,type,lastUpdate'
 
-    await defaultPath(database, req, res, collection, req.url, active, defaultFields, undefined, {id: {$gte:0}})
+    await defaultPath(database, req, res, Recipes_Type, req.url, active, defaultFields, undefined, {id: {$gte:0}})
     next()
   })
 
   server.get('/gw2/v2/recipes/csv', async (req, res, next) => {
-    let collection = 'recipes'
     let defaultFields = undefined
     let defaultHeaders = "true"
 
@@ -62,7 +61,7 @@ export const Recipes = (ctx: Ctx) =>  {
     }
 
     active.project = false
-    await defaultPath(database, req, res, collection, req.url, active, defaultFields, 'csv', {id: {$gte:0}}, undefined, defaultHeaders, transform)
+    await defaultPath(database, req, res, Recipes_Type, req.url, active, defaultFields, 'csv', {id: {$gte:0}}, undefined, defaultHeaders, transform)
     next()
   })
 }
