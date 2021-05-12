@@ -1,8 +1,9 @@
-let functions = require('../JS/functions')
+import {Ctx} from "../Gw2_API";
+import {defaultPath} from '../JS/functions';
+import restify from "restify"
 
-module.exports = function (ctx) {
-  const db = ctx.db
-  const server = ctx.server
+export const History = (ctx: Ctx) =>  {
+  const {database,server} = ctx;
 
   let defaultFields = '' +
     'count,date,itemID,type,' +
@@ -17,26 +18,26 @@ module.exports = function (ctx) {
   let active = { beautify: true, fields: false, project: true, filter: true, itemID: true, start: true, end: true }
 
   server.get('/gw2/v1/history', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/csv', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, 'csv', {itemID:0}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/hourly/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "history", {itemID:0}, sorter(req))
     next()
   })
   server.get('/gw2/v2/history/hourly/csv', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
+    await defaultPath(database, req, res, "marketDataArchiveTemp", req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
     next()
   })
 
@@ -47,17 +48,17 @@ module.exports = function (ctx) {
   let totalActive = { beautify: true, fields: true, project: true, filter: true, itemID: false, start: true, end: true }
 
   server.get('/gw2/v2/history/total/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, "marketTotals", req.url, totalActive, totalFields , 'json', {}, sorter(req))
+    await defaultPath(database, req, res, "marketTotals", req.url, totalActive, totalFields , 'json', {}, sorter(req))
     next()
   })
 
   server.get('/gw2/v2/history/total/csv', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, "marketTotals", req.url, totalActive, totalFields , 'csv', {}, sorter(req))
+    await defaultPath(database, req, res, "marketTotals", req.url, totalActive, totalFields , 'csv', {}, sorter(req))
     next()
   })
 }
 
-function sorter(req){
+function sorter(req: restify.Request){
   let defaultSort = {date: 1}
   if(!req.params.sorting){return defaultSort}
 

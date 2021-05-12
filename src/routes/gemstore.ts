@@ -1,8 +1,8 @@
-let functions = require('../JS/functions')
+import {Ctx} from "../Gw2_API";
+import {defaultPath} from '../JS/functions';
 
-module.exports = function (ctx) {
-  const db = ctx.db
-  const server = ctx.server
+export const Gemstore = (ctx: Ctx) =>  {
+  const {database,server} = ctx;
 
 
   let active = { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }
@@ -12,32 +12,32 @@ module.exports = function (ctx) {
 
 
   server.get('/gw2/v1/gemstore/catalogue/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, undefined, undefined, { firstAdded: -1 })
+    await defaultPath(database, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, undefined, undefined, { firstAdded: -1 })
     next()
   })
 
   server.get('/gw2/v1/gemstore/catalogue/keys', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, 'key')
+    await defaultPath(database, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, 'key')
     next()
   })
 
   server.get('/gw2/v1/gemstore/catalogue/feed/:type', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, "feed", undefined, {firstAdded: -1})
+    await defaultPath(database, req, res, 'gemStoreCatalog', req.url, active, catalogueFields, "feed", undefined, {firstAdded: -1})
     next()
   })
 
   server.get('/gw2/v1/gemstore/categories/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, 'gemStoreCategories', req.url, active, categoriesFields, undefined, undefined, { firstAdded: -1 })
+    await defaultPath(database, req, res, 'gemStoreCategories', req.url, active, categoriesFields, undefined, undefined, { firstAdded: -1 })
     next()
   })
 
   server.get('/gw2/v1/gemstore/categories/keys', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, 'gemStoreCategories', req.url, active, categoriesFields, 'key')
+    await defaultPath(database, req, res, 'gemStoreCategories', req.url, active, categoriesFields, 'key')
     next()
   })
 
   server.get('/gw2/v1/gemstore/index/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, 'gemStoreIndex', req.url, active, indexFields, undefined, undefined, { build: -1 })
+    await defaultPath(database, req, res, 'gemStoreIndex', req.url, active, indexFields, undefined, undefined, { build: -1 })
     next()
   })
 }

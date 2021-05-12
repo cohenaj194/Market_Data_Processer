@@ -1,8 +1,8 @@
-let functions = require('../JS/functions')
+import {Ctx} from "../Gw2_API";
+import {defaultPath} from '../JS/functions';
 
-module.exports = function (ctx) {
-  const db = ctx.db
-  const server = ctx.server
+export const Items = (ctx: Ctx) =>  {
+  const {database,server} = ctx;
 
   let active = { beautify: false, fields: true, project: true, filter: true, ids: false, start: false, end: false }
   let collection = 'allInfo'
@@ -10,17 +10,17 @@ module.exports = function (ctx) {
   let defaultFind = { name: { $exists: true }, marketable: true }
 
   server.get('/gw2/v1/items/csv', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'csv', defaultFind)
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, 'csv', defaultFind)
     next()
   })
 
   server.get('/gw2/v1/items/json', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind)
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, undefined, defaultFind)
     next()
   })
 
   server.get('/gw2/v1/items/feed/:type', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, "feed", undefined, {firstAdded: -1})
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, "feed", undefined, {firstAdded: -1})
     next()
   })
 
@@ -32,12 +32,12 @@ module.exports = function (ctx) {
       case 'old': { defaultSort['firstAdded'] = 1; break }
       default: { defaultSort['id'] = 1 }
     }
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, undefined, defaultFind, defaultSort)
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, undefined, defaultFind, defaultSort)
     next()
   })
 
   server.get('/gw2/v1/items/keys', async (req, res, next) => {
-    await functions.defaultPath(db, req, res, collection, req.url, active, defaultFields, 'key')
+    await defaultPath(database, req, res, collection, req.url, active, defaultFields, 'key')
     next()
   })
 }

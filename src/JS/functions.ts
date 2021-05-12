@@ -1,11 +1,12 @@
 import ua from "universal-analytics"
 let uuid = require('uuid-by-string')
-let csv = require('fast-csv');
+import * as csv from 'fast-csv';
 const JsonStreamStringify = require('json-stream-stringify');
 let Feed = require('feed').Feed;
 import restify from "restify"
 
 import {key, ga} from "../config/config"
+import {DB_Manager} from "../config/db";
 
 const functions = {
   // used for teh JS modules
@@ -267,10 +268,27 @@ export function sendPageView (req: restify.Request) {
   These manage teh endpoints
  */
 
-export async function defaultPath (db, req, res, endpoint, path, active, defaultFields, modifier, defaultFind, defaultSort, defaultHeaders, transform) {
+interface Objects<T> {
+  [propName: string]: T;
+}
+
+export async function defaultPath (
+    dbManager: DB_Manager,
+    req: restify.Request,
+    res: restify.Response,
+    collection: string,
+    path: string,
+    active: Objects<Boolean>,
+    defaultFields: string,
+    modifier?: string,
+    defaultFind?: Objects<any>,
+    defaultSort?:Objects<number>,
+    defaultHeaders?: string,
+    transform?: (row: any) => any
+) {
   if (req.header('auth') !== key) { sendPageView(req) }
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
-  let sortedQuery = querySorter(req.query, active, endpoint, defaultFields, defaultFind)
+  let sortedQuery = querySorter(req.query, active, collection, defaultFields, defaultFind)
   let limit = 0
   if(req.query.limit){
     if(!isNaN(req.query.limit -0)){
@@ -280,34 +298,35 @@ export async function defaultPath (db, req, res, endpoint, path, active, default
 
   switch (modifier) {
     case 'key': {
-      await defaultPathKey (db,res,endpoint,defaultSort,sortedQuery)
+      await defaultPathKey (dbManager,res,collection,defaultSort,sortedQuery)
       break
     }
     case 'csv': {
-      await defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform)
+      await defaultPathCsv(dbManager,res,collection,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform)
       break
     }
     case "history":{
-      await defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit)
+      await defaultPathHistory(dbManager,res,collection,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit)
       break
     }
     case "feed":{
-      await defaultPathFeed(req, res, db,endpoint, path, defaultSort)
+      let type = req.params.type.toString().toLowerCase()
+      await defaultPathFeed(dbManager, res, type, collection, defaultSort, path)
       break
     }
     default: {
-      await defaultPathDefault(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit)
+      await defaultPathDefault(dbManager,res,collection,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit)
     }
   }
 }
 //dbManager: DB_Manager
-export async function defaultPathDefault(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
-  let result = await db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit).toArray()
+export async function defaultPathDefault(dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
+  let result = await dbManager.get_items(collection, sortedQuery.find, sortedQuery.project, limit, 0, defaultSort);
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-export async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
-  const keysOutput = await db.collection(endpoint).find({}).sort(defaultSort).limit(1000).toArray()
+export async function defaultPathKey (dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, sortedQuery){
+  let keysOutput = await dbManager.get_items(collection, {}, undefined, 3000, 0, defaultSort);
   let keys = {}
   for (let i = 0; i < keysOutput.length; i++) {
     keys =  Object.assign({},keys,keysOutput[i]);
@@ -319,8 +338,8 @@ export async function defaultPathKey (db,res,endpoint,defaultSort,sortedQuery){
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit, path,transform){
-  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit)
+export async function defaultPathCsv(dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number, path: string, transform: (row: any)=> any){
+  const cursor = dbManager.db.collection(collection).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit)
   const filename = `api-datawars2-ie${path.split("?")[0].replace(/\//gi, '_').replace("_csv", '.csv')}`
 
   // Set approrpiate download headers
@@ -331,28 +350,41 @@ export async function defaultPathCsv(db,res,endpoint,defaultSort,defaultFields,d
   res.flushHeaders();
 
   // Pipe/stream the query result to the response via the CSV transformer stream
-  let options = {}
-  if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') { options["headers"] = defaultFields.split(",") }
+  let options: csv.FormatterOptionsArgs  = {}
+  if (typeof defaultFields !== 'undefined' && typeof defaultHeaders === 'undefined') {
+    options.headers = defaultFields.split(",")
+  }
   let fields = sortedQuery.fields.split(',')
-  if(fields.length >0 ){options["headers"] = fields}
-  if (typeof defaultHeaders !== 'undefined') { options["headers"] = defaultHeaders }
-
-  if(sortedQuery.fields === "IAmEvonGnashblade"){
-    options["headers"] = true
+  if(fields.length >0 ){
+    options.headers = fields
+  }
+  if (typeof defaultHeaders !== 'undefined') {
+    if(defaultHeaders === "true"){
+      options.headers = true
+    } else{
+      options.headers = defaultHeaders
+    }
   }
 
-  if (typeof transform !== 'undefined') { options["transform"] = transform }
+  // returns everything
+  if(sortedQuery.fields === "IAmEvonGnashblade"){
+    options.headers = true
+  }
+
+  if (typeof transform !== 'undefined') {
+    options.transform = transform
+  }
 
   cursor.stream()
   .pipe(csv.format(options))
   .pipe(res)
 }
 
-export async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFields,defaultHeaders,sortedQuery, limit){
-  if(endpoint === "marketDataArchiveTemp"){
+export async function defaultPathHistory(dbManager: DB_Manager, res: restify.Response, collection: string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
+  if(collection === "marketDataArchiveTemp"){
     sortedQuery.find.type = "hour"
   }
-  const cursor = db.collection(endpoint).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
+  const cursor = dbManager.db.collection(collection).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
   // Set approrpiate download headers
   res.setHeader('Content-disposition', 'application/json; charset=utf-8');
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -361,7 +393,7 @@ export async function defaultPathHistory(db,res,endpoint,defaultSort,defaultFiel
   new JsonStreamStringify(cursor).pipe(res);
 }
 
-export async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
+export async function defaultPathFeed(dbManager: DB_Manager, res: restify.Response,type, collection: string, defaultSort, path){
   let link = "https://api.datawars2.ie" + path.substring(0,path.lastIndexOf("/") + 1)
   let feedLinks = {
     json: link + "json",
@@ -384,9 +416,8 @@ export async function defaultPathFeed(req, res, db,endpoint, path, defaultSort){
     }
   })
 
-  const latestFifty = await db.collection(endpoint).find({}).sort(defaultSort).limit(50).toArray()
+  let latestFifty: any[] = await dbManager.get_items(collection, {} ,undefined, 50, 0, defaultSort);
 
-  let type = req.params.type.toString().toLowerCase()
   let newLine = "\n"
   switch(type){
     case "json":{newLine = "\n"; break}
