@@ -29,6 +29,7 @@ export function Index(indexes: MongoIndex[] | string[]){
 
     return function <T extends { new (...args: any[]): {} }>(constructor: T) {
         return class extends constructor {
+            // once loaded its never changed
             public indexes: MongoIndex[] = indexes_tmp;
         };
     }
@@ -94,7 +95,7 @@ export class DB_Manager {
         this.active = false;
     }
 
-    private test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
+    private static test_collection<T> (collection: (new () => T) | string): { collection_string: string, indexes: MongoIndex[] }{
         if(typeof collection === "string"){
             return {
                 collection_string: collection,
@@ -120,7 +121,7 @@ export class DB_Manager {
     // indexes/colelctions
     private async init_db(){
         for(let i=0;i<db_entities.length;i++){
-            let {collection_string, indexes} = this.test_collection(db_entities[i]);
+            let {collection_string, indexes} = DB_Manager.test_collection(db_entities[i]);
             if (collection_string === ""){continue}
 
             // set up teh collection
@@ -145,7 +146,7 @@ export class DB_Manager {
     }
 
     // takes an array of items, converts it to
-    private bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
+    private static bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
         let tmp: BulkArray<T> = { arrays: 0, 0: [] };
         for (let j = 0; j < data.length; j++) {
             let temp: UpdateOne<T> = {
@@ -173,7 +174,7 @@ export class DB_Manager {
         return tmp
     }
 
-    private bulk_delete_array<T> (data:T[], limit: number = 1000000, accessor: string = "id"): BulkArray<T> {
+    private static bulk_delete_array<T> (data:T[], limit: number = 1000000, accessor: string = "id"): BulkArray<T> {
         let tmp: BulkArray<T>  = { arrays: 0, 0: [] }
 
         for (let j = 0; j < data.length; j++) {
@@ -201,14 +202,14 @@ export class DB_Manager {
         if(!this.active){return}
 
         // first check the collection
-        let {collection_string} = this.test_collection(collection)
+        let {collection_string} = DB_Manager.test_collection(collection)
         if (collection_string === ""){return}
 
 
         // take the data
         // bulk it
 
-        let processed = this.bulk_update_array(items, limit, accessor);
+        let processed = DB_Manager.bulk_update_array(items, limit, accessor);
 
         // save it
         await this.bulk(collection_string, processed)
@@ -220,19 +221,19 @@ export class DB_Manager {
         if(!this.active){return}
 
         // first check the collection
-        let {collection_string} = this.test_collection(collection)
+        let {collection_string} = DB_Manager.test_collection(collection)
         if (collection_string === ""){return}
 
         let items_to_delete = await this.get_items(collection, query, [accessor]);
 
-        let processed = this.bulk_delete_array(items_to_delete, limit, accessor);
+        let processed = DB_Manager.bulk_delete_array(items_to_delete, limit, accessor);
 
         // delete them it
         await this.bulk(collection_string, processed)
     }
 
     // I really like just passing it in an array of strings and tehn generating teh projection
-    private process_project(project?: string[]): Projection_Sort{
+    private static process_project(project?: string[]): Projection_Sort{
         if(!project){
             return {
                 _id: 0
@@ -249,10 +250,10 @@ export class DB_Manager {
         if(!this.active){return []}
 
         // first check the collection
-        let {collection_string} = this.test_collection(collection);
+        let {collection_string} = DB_Manager.test_collection(collection);
         if (collection_string === ""){return []}
 
-        let projection = this.process_project(project);
+        let projection = DB_Manager.process_project(project);
 
         return this.db
             .collection(collection_string)
