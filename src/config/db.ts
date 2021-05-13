@@ -1,15 +1,19 @@
 import {MongoClient, Db, FilterQuery} from "mongodb"
 import config from "./config";
-import {db_entities} from "./db_entities";
 
 export interface MongoIndex {
     [propName: string]: number
 }
 
 export function Collection<T extends { new (...args: any[]): {} }>(constructor: T) {
-    return class extends constructor {
-        public collection: string = constructor.name;
-    };
+    if(constructor.name === "Index"){
+        return constructor
+    }else{
+        return class Collection extends constructor {
+            public collection: string = constructor.name;
+            public indexes: MongoIndex[] = [];
+        };
+    }
 }
 
 export function Index(indexes: MongoIndex[] | string[]){
@@ -27,12 +31,16 @@ export function Index(indexes: MongoIndex[] | string[]){
     }
 
     return function <T extends { new (...args: any[]): {} }>(constructor: T) {
-        return class extends constructor {
+        return class Index extends constructor {
+            public collection: string = constructor.name;
             // once loaded its never changed
             public indexes: MongoIndex[] = indexes_tmp;
         };
     }
 }
+
+// need to import these after the decorators are exported
+import {db_entities} from "./db_entities";
 
 export interface UpdateOne<T>{
     updateOne: {
@@ -124,7 +132,8 @@ export class DB_Manager {
             if (collection_string === ""){continue}
 
             // set up teh collection
-            await this.db.createCollection(collection_string).catch(err => console.log(err));
+            // if it already exits its noisy
+            await this.db.createCollection(collection_string).catch(() => {});
 
             // then set up teh indexes
             for(let j=0;j<indexes.length;j++){
