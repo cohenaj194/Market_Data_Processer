@@ -29,7 +29,7 @@ export async function controller_convert(dbManager: DB_Manager){
         ///* // these are working
 
         await convert_bulk_stream(dbManager, "allInfo", All_Info,"all_info", {id: {$ne: null}}, undefined),
-        await convert_bulk_stream(dbManager,  "items",Item, "item", {id: {$ne: null}}, undefined),
+        await convert_bulk_stream(dbManager, "items",Item, "item", {id: {$ne: null}}, undefined),
         await convert_bulk_stream(dbManager, "achievements", Achievements,"achievements"),
         await convert_bulk_stream(dbManager, "build", Build,"build"),
         await convert_bulk_stream(dbManager, "currencies", Currencies,"currencies"),
