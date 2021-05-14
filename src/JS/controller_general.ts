@@ -154,7 +154,7 @@ export async function get_id_strings<T>(dbManager: DB_Manager, table: new () => 
 export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string, proxyFunction: Proxy):Promise<T[]> {
   let details:T[] = []
 
-  let chunked = chunkArray (ids_strings, 50)
+  let chunked = chunkArray (ids_strings, 20)
   for(let i=0;i<chunked.length;i++){
     let promises = chunked[i].map(async (idStr) => {
       let result:T[] = await proxyFunction.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
@@ -170,7 +170,7 @@ export async function get_endpoint_data_locale(ids_strings: string[], baseURL:st
   let locales = ["es", "de", "fr"]
   let details:Partial<All_Info>[] = []
 
-  let chunked = chunkArray (ids_strings, 50)
+  let chunked = chunkArray (ids_strings, 20)
 
   for (let j=0;j<locales.length; j++) {
     let lang = locales[j];
