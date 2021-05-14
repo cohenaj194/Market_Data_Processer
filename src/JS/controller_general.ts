@@ -11,15 +11,16 @@ const proxy = new Proxy()
 
 let end_messages = [];
 
-controller().then(() => console.log("Complete")).catch((err) => console.log(err))
+controller(process.argv[2]).catch((err) => console.log(err))
 
-async function controller (full_refresh?:boolean) {
+async function controller (option:string = "normal") {
   let timer = Date.now();
 
   let dbManager = new DB_Manager();
   await dbManager.lift()
-  full_refresh = true;
-  if (!full_refresh){
+
+  if (option === "normal"){
+    let full_refresh = false;
     // run in parallel
     let running = [
       controller_general<Achievements>(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh).catch(err => console.log(err)),
@@ -33,6 +34,7 @@ async function controller (full_refresh?:boolean) {
 
     await Promise.all(running).then(()=>{console.log("Incremental Complete")})
   }else{
+    let full_refresh = true;
     // in series
     await controller_general<Achievements>(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh)
     await controller_general<Currencies>(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh)
