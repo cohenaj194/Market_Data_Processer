@@ -69,10 +69,17 @@ interface Market_Merged extends Market_Base {
   sell_quantity: number;
 
 
-  buy_quantity_array?: number[];
-  buy_price_array?: number[];
-  sell_price_array?: number[];
-  sell_quantity_array?: number[];
+  buy_quantity_array_min_max?: number[];
+  buy_quantity_array_avg_sd?: number[];
+  
+  buy_price_array_min_max?: number[];
+  buy_price_array_avg_sd?: number[];
+  
+  sell_price_array_min_max?: number[];
+  sell_price_array_avg_sd?: number[];
+  
+  sell_quantity_array_min_max?: number[];
+  sell_quantity_array_avg_sd?: number[];
 
   deleteDate?: number;
   keep: boolean;
@@ -276,10 +283,17 @@ function mergeSmaller(tmp: Keyed_Market_Merged, toMerge: Partial<Market_Merged>,
       sell_value: 0,
       buy_value: 0,
 
-      buy_quantity_array: [],
-      buy_price_array: [],
-      sell_price_array: [],
-      sell_quantity_array: [],
+      buy_quantity_array_min_max: [],
+      buy_quantity_array_avg_sd: [],
+
+      buy_price_array_min_max: [],
+      buy_price_array_avg_sd: [],
+
+      sell_price_array_min_max: [],
+      sell_price_array_avg_sd: [],
+
+      sell_quantity_array_min_max: [],
+      sell_quantity_array_avg_sd: [],
     }
     if(deleteDate){
       tmp[accessor].deleteDate = deleteDate;
@@ -317,7 +331,9 @@ function mergeSmaller(tmp: Keyed_Market_Merged, toMerge: Partial<Market_Merged>,
       }
 
       if(typeof value === "number"){
-        tmp[accessor][mergeKeys[j]].push(value)
+        // push it into the array to hold it temp
+        tmp[accessor][`${mergeKeys[j]}_array_min_max`].push(value)
+        tmp[accessor][`${mergeKeys[j]}_array_avg_sd`].push(value)
       }
       if(typeof value=== "object"){
         for(let k=0;k<value.length;k++){
@@ -350,17 +366,17 @@ function mergeSmaller(tmp: Keyed_Market_Merged, toMerge: Partial<Market_Merged>,
       }
     }
     if(mergeKeys[j].indexOf("_min") !== -1){
-      let newKey = mergeKeys[j].replace("_min","")
+      let newKey = mergeKeys[j].replace("_min","_array_min_max")
       tmp[accessor][newKey].push(value)
       continue
     }
     if(mergeKeys[j].indexOf("_max") !== -1){
-      let newKey = mergeKeys[j].replace("_max","")
+      let newKey = mergeKeys[j].replace("_max","_array_min_max")
       tmp[accessor][newKey].push(value)
       continue
     }
     if(mergeKeys[j].indexOf("_avg") !== -1){
-      let newKey = mergeKeys[j].replace("_avg","")
+      let newKey = mergeKeys[j].replace("_avg","_array_avg_sd")
       tmp[accessor][newKey].push(value)
       //continue
     }
@@ -369,7 +385,7 @@ function mergeSmaller(tmp: Keyed_Market_Merged, toMerge: Partial<Market_Merged>,
   return tmp
 }
 
-function minMaxAverage (allData, naming?: string, deleteFields?: boolean) {
+function minMaxAverage (allData, naming?: string) {
   let defaultNames = {
     min:"_min",
     max:"_max",
@@ -387,19 +403,17 @@ function minMaxAverage (allData, naming?: string, deleteFields?: boolean) {
   }
 
   for(let i=0;i<fields.length;i++){
-    if(typeof allData[fields[i]] === "undefined"){continue}
-    allData[fields[i]+ defaultNames.min] = Math.min(...allData[fields[i]])
-    allData[fields[i]+ defaultNames.max] = Math.max(...allData[fields[i]])
-    allData[fields[i]+ defaultNames.avg] = arrayAvg(allData[fields[i]])
-    allData[fields[i]+ defaultNames.std] = getSD(allData[fields[i]], allData[fields[i]+ "_avg"])
-
-    allData[fields[i]+ defaultNames.min] = Math.round(allData[fields[i]+ defaultNames.min])
-    allData[fields[i]+ defaultNames.max] = Math.round(allData[fields[i]+ defaultNames.max])
-    allData[fields[i]+ defaultNames.avg] = Math.round(allData[fields[i]+ defaultNames.avg])
-    allData[fields[i]+ defaultNames.std] = Math.round(allData[fields[i]+ defaultNames.std]*100)/100
-    if(deleteFields){
-      delete allData[fields[i]]
+    if(typeof allData[`${fields[i]}_array_min_max`] !== "undefined"){
+      allData[fields[i] + defaultNames.min] = Math.round(Math.min(...allData[`${fields[i]}_array_min_max`]))
+      allData[fields[i] + defaultNames.max] = Math.round(Math.max(...allData[`${fields[i]}_array_min_max`]))
     }
+    if(typeof allData[`${fields[i]}_array_avg_sd`] !== "undefined"){
+      allData[fields[i] + defaultNames.avg] = Math.round(arrayAvg(allData[`${fields[i]}_array_avg_sd`]))
+      allData[fields[i] + defaultNames.std] = Math.round(getSD(allData[`${fields[i]}_array_avg_sd`])*100)/100
+    }
+
+    delete allData[`${fields[i]}_array_min_max`]
+    delete allData[`${fields[i]}_array_avg_sd`]
   }
   return allData
 }
