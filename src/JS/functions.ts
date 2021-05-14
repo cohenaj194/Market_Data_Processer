@@ -121,9 +121,10 @@ export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string
 /* 
   Math functions
  */
-export function getSD (data: number[], m: number) {
+export function getSD (data: number[]) {
+  const mean = data.reduce((a, b) => a + b) / data.length
   return Math.sqrt(
-    data.reduce(function (sq, n) {return sq + Math.pow(n - m, 2)}, 0) / (data.length - 1)
+      data.map(x => Math.pow(x - mean, 2)).reduce((a, b) => a + b) / data.length
   )
 }
 
