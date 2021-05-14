@@ -130,7 +130,7 @@ function process_data_raw (dataRaw: Listings_API, existingItems: {[p: string]: A
   let buy_cutoff_qty_before = get_progression_defaults();
 
   // using last price data
-  let buy_cutoff_price_after = ownData[0].buy_cutoff_price || get_progression_defaults();
+  let buy_cutoff_price_after = ownData.buy_cutoff_price || get_progression_defaults();
   let buy_cutoff_qty_after = get_progression_defaults();
 
   // using current price
@@ -138,7 +138,7 @@ function process_data_raw (dataRaw: Listings_API, existingItems: {[p: string]: A
   let sell_cutoff_qty_before = get_progression_defaults();
 
   // using last price data
-  let sell_cutoff_price_after = ownData[0].sell_cutoff_price || get_progression_defaults();
+  let sell_cutoff_price_after = ownData.sell_cutoff_price || get_progression_defaults();
   let sell_cutoff_qty_after = get_progression_defaults();
 
   // get snatchIt
