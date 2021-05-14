@@ -79,10 +79,10 @@ export class DB_Manager {
     // management functions
     public async lift(index:boolean=false){
         console.time("Database: Total");
-        console.time("Connecting to Database");
+        console.time("Database: Connecting");
         this.client = await MongoClient.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
         this.db = this.client.db(config.db.database);
-        console.timeEnd("Connecting to Database");
+        console.timeEnd("Database: Connecting");
 
         // set the flag
         this.active = true;
