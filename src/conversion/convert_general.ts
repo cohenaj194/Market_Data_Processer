@@ -28,27 +28,28 @@ export async function controller_convert(dbManager: DB_Manager){
     let migrations = [
         ///* // these are working
 
-        await convert_bulk_stream(dbManager, "allInfo", All_Info,"all_info", {id: {$ne: null}}, undefined),
-        await convert_bulk_stream(dbManager, "items",Item, "item", {id: {$ne: null}}, undefined),
-        await convert_bulk_stream(dbManager, "achievements", Achievements,"achievements"),
-        await convert_bulk_stream(dbManager, "build", Build,"build"),
-        await convert_bulk_stream(dbManager, "currencies", Currencies,"currencies"),
-        await convert_bulk_stream(dbManager, "gemStoreCatalog", Gem_Store_Catalog,"gem_store_catalog"),
-        await convert_bulk_stream(dbManager, "gemStoreCategories", Gem_Store_Categories,"gem_store_categories"),
-        await convert_bulk_stream(dbManager, "gemStoreIndex", Gem_Store_Index,"gem_store_index"),
-        await convert_bulk_stream(dbManager, "itemStats", Item_Stats,"item_stats"),
-        await convert_bulk_stream(dbManager, "marketTotals", Market_Total,"market_total"),
-        await convert_bulk_stream(dbManager, "misc_festivals", Festivals,"festivals"),
+        await convert_bulk_stream(dbManager, "allInfo", All_Info, "id", {id: {$ne: null}}),
+        await convert_bulk_stream(dbManager, "items",Item, "id",  {id: {$ne: null}}),
 
-        await convert_bulk_stream(dbManager, "misc_raidMarketable", Raid_Marketable,"raid_marketable"),
-        await convert_bulk_stream(dbManager, "recipes", Recipes,"recipes"),
-        await convert_bulk_stream(dbManager, "skins", Skins,"skins"),
+        await convert_bulk_stream(dbManager, "achievements", Achievements),
+        await convert_bulk_stream(dbManager, "build", Build),
+        await convert_bulk_stream(dbManager, "currencies", Currencies),
+        await convert_bulk_stream(dbManager, "gemStoreCatalog", Gem_Store_Catalog, "uuid"),
+        await convert_bulk_stream(dbManager, "gemStoreCategories", Gem_Store_Categories, "uuid"),
+        await convert_bulk_stream(dbManager, "gemStoreIndex", Gem_Store_Index, "uuid"),
+        await convert_bulk_stream(dbManager, "itemStats", Item_Stats),
+        await convert_bulk_stream(dbManager, "marketTotals", Market_Total, "date"),
+        await convert_bulk_stream(dbManager, "misc_festivals", Festivals, "row"),
 
-        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Minute,"market_minute",  {type: "minute"}, 400),
-        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Hour,"market_hour",  {type: "hour"}, 2000),
+        await convert_bulk_stream(dbManager, "misc_raidMarketable", Raid_Marketable, "row"),
+        await convert_bulk_stream(dbManager, "recipes", Recipes),
+        await convert_bulk_stream(dbManager, "skins", Skins),
+
+        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Minute,  "id", {type: "minute"}, 400),
+        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Hour,  "id", {type: "hour"},  2000),
         // */
 
-        await convert_bulk_steam_market(dbManager, "marketDataArchive", Market_Day,"market_day",  {}, 2000),
+        await convert_bulk_steam_market(dbManager, "marketDataArchive", Market_Day,  {}, "id", 2000),
     ];
 
     await Promise.all(migrations).catch(err => console.log(err))
@@ -59,7 +60,7 @@ export async function controller_convert(dbManager: DB_Manager){
     console.table(end_messages)
 }
 
-async function convert_bulk_stream<T>(dbManager: DB_Manager, collection: string, collection_new: new () => T, message: string, filter = {}, limit: number = 100){
+async function convert_bulk_stream<T>(dbManager: DB_Manager, collection: string, collection_new: new () => T, accessor: string = "id", filter = {},  limit: number = 100){
     let timer = Date.now();
 
     const cursor = dbManager.db.collection(collection).find(filter);
@@ -68,13 +69,16 @@ async function convert_bulk_stream<T>(dbManager: DB_Manager, collection: string,
     let chunked_array: T[]  = [];
     let complete = 0;
     for await (const doc of cursor) {
+        // no need to copy this over
+        delete doc["_id"]
+
         chunked_array.push(doc)
 
         complete += 1;
 
         // handle the bulked values
         if (chunked_array.length === limit){
-            await dbManager.update_bulk(collection_new, chunked_array);
+            await dbManager.update_bulk(collection_new, chunked_array, undefined, accessor);
 
             // reset the array again
             chunked_array = [];
@@ -86,6 +90,7 @@ async function convert_bulk_stream<T>(dbManager: DB_Manager, collection: string,
 
     let total_time =  (Date.now() - timer) / 1000;
 
+    let message = new collection_new()["collection"]
     // to be outputed when the indivual migration is finished
     console.log(`${message}: ${total} items in ${total_time}s`)
 
@@ -163,7 +168,7 @@ class market_day_old_2 {
 
 
 // this is exclusivly for market data
-async function convert_bulk_steam_market(dbManager: DB_Manager, collection: string, collection_new: new () => Market_Day, message: string, filter = {}, limit: number = 100){
+async function convert_bulk_steam_market(dbManager: DB_Manager, collection: string, collection_new: new () => Market_Day, filter = {}, accessor: string = "id", limit: number = 100){
     //await dbManager.dropDatabase();
 
 
@@ -175,6 +180,9 @@ async function convert_bulk_steam_market(dbManager: DB_Manager, collection: stri
     let chunked_array: Market_Day[]  = [];
     let complete = 0;
     for await (const doc of cursor) {
+        // no need to copy this over
+        delete doc["_id"]
+
        // console.log(doc)
         let doc_new: Market_Day;
 
@@ -210,17 +218,18 @@ async function convert_bulk_steam_market(dbManager: DB_Manager, collection: stri
 
         // handle the bulked values
         if (chunked_array.length === limit){
-            await dbManager.update_bulk(collection_new, chunked_array);
+            await dbManager.update_bulk(collection_new, chunked_array, undefined, accessor);
 
             chunked_array = []
         }
     }
 
     // catch tail end
-    await dbManager.update_bulk(collection_new, chunked_array);
+    await dbManager.update_bulk(collection_new, chunked_array, undefined, accessor);
 
     let total_time =  (Date.now() - timer) / 1000;
 
+    let message = new collection_new()["collection"]
     // to be outputed when the indivual migration is finished
     console.log(`${message}: ${total} items in ${total_time}s`)
 
