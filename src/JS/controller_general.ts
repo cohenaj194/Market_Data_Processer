@@ -119,7 +119,7 @@ export async function get_id_strings<T>(dbManager: DB_Manager, table: new () => 
 
 
   // get new
-  let initial = await proxy.get(baseURL).catch(err => {console.log("err"); return err})
+  let initial = await proxy.get(baseURL).catch(err => {console.log(err); return err})
   if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') {
     // provide blank here
     initial = {data: []}
