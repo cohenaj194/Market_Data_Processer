@@ -7,6 +7,7 @@ import restify from "restify"
 
 import {key, ga} from "../config/config"
 import {DB_Manager} from "../config/db";
+import Proxy from "../classes/Proxy";
 
 const functions = {
   // used for teh JS modules
@@ -100,6 +101,21 @@ export function sorter (a: number | string, b: number | string, reverse: boolean
     if (a > b) { return 1 }
   }
   return 0
+}
+
+export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string, proxyFunction: Proxy, perChunk:  number=20):Promise<T[]> {
+  let details:T[] = []
+
+  let chunked = chunkArray (ids_strings, perChunk)
+  for(let i=0;i<chunked.length;i++){
+    let promises = chunked[i].map(async (idStr) => {
+      let result:T[] = await proxyFunction.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
+      details.push(...result)
+    })
+    await Promise.all(promises)
+  }
+
+  return details
 }
 
 /* 

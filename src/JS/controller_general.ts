@@ -2,7 +2,7 @@
   This handles everything that needs to be updated, independent of build
 */
 
-import {array_to_keyed_object, chunkArray} from "./functions"
+import {array_to_keyed_object, chunkArray, get_endpoint_data} from "./functions"
 import Proxy from "../classes/Proxy"
 import { DB_Manager } from "../config/db"
 import { Achievements, Currencies, Item, Skins, Recipes, Item_Stats, All_Info } from "../config/db_entities"
@@ -151,21 +151,6 @@ export async function get_id_strings<T>(dbManager: DB_Manager, table: new () => 
   }
 
   return idsStr;
-}
-
-export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string, proxyFunction: Proxy):Promise<T[]> {
-  let details:T[] = []
-
-  let chunked = chunkArray (ids_strings, 20)
-  for(let i=0;i<chunked.length;i++){
-    let promises = chunked[i].map(async (idStr) => {
-      let result:T[] = await proxyFunction.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
-      details.push(...result)
-    })
-    await Promise.all(promises)
-  }
-
-  return details
 }
 
 export async function get_endpoint_data_locale(ids_strings: string[], baseURL:string):Promise<Partial<All_Info>[]> {

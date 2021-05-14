@@ -1,8 +1,7 @@
 
-import { dateAgo, sorter, array_to_keyed_object } from "./functions"
+import { dateAgo, sorter, array_to_keyed_object, get_endpoint_data } from "./functions"
 import { DB_Manager } from "../config/db"
 import { All_Info, Cutoff, All_Info_Snipe_It, Market_Minute } from "../config/db_entities"
-import { get_endpoint_data } from "./controller_general";
 import { cutoffPercentages } from "../config/config";
 import Proxy from "../classes/Proxy";
 
