@@ -25,10 +25,11 @@ let keys = [
 ]
 let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
-controller(process.argv[2]).then(() => console.log("Complete")).catch((err) => console.log(err));
+controller(process.argv[2]).catch((err) => console.log(err));
 
 // .catch((err) => {console.log(err);return []})
 async function controller (group: string = "min") {
+  console.time("Total");
   let dbManager = new DB_Manager();
   await dbManager.lift()
 
@@ -60,6 +61,7 @@ async function controller (group: string = "min") {
   }
 
   await dbManager.down();
+  console.timeEnd("Total");
 }
 
 interface Market_Merged extends Market_Base {
