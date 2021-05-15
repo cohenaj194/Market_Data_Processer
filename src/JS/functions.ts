@@ -358,7 +358,8 @@ export async function defaultPathKey<T>(dbManager: DB_Manager, res: restify.Resp
 export async function defaultPathCsv<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number, path: string, transform: (row: any)=> any){
   let {collection_string} = dbManager.test_collection(collection);
 
-  const cursor = dbManager.db.collection(collection_string).find(sortedQuery.find).project(sortedQuery.project).sort(defaultSort).limit(limit)
+  let project = dbManager.process_project(sortedQuery.project)
+  const cursor = dbManager.db.collection(collection_string).find(sortedQuery.find).project(project).sort(defaultSort).limit(limit)
   const filename = `api-datawars2-ie${path.split("?")[0].replace(/\//gi, '_').replace("_csv", '.csv')}`
 
   // Set approrpiate download headers
@@ -404,7 +405,8 @@ export async function defaultPathHistory<T>(dbManager: DB_Manager, res: restify.
     sortedQuery.find.type = "hour"
   }
   let {collection_string} = dbManager.test_collection(collection);
-  const cursor = dbManager.db.collection(collection_string).find(sortedQuery.find).project(sortedQuery.project).limit(limit).stream();
+  let project = dbManager.process_project(sortedQuery.project)
+  const cursor = dbManager.db.collection(collection_string).find(sortedQuery.find).project(project).limit(limit).stream();
   // Set approrpiate download headers
   res.setHeader('Content-disposition', 'application/json; charset=utf-8');
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });

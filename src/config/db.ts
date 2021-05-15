@@ -241,7 +241,7 @@ export class DB_Manager {
     }
 
     // I really like just passing it in an array of strings and tehn generating teh projection
-    private static process_project(project?: string[]): Projection_Sort{
+    public process_project(project?: string[]): Projection_Sort{
         // always hide this, unless specifically asked for
         let tmp: Projection_Sort = {
             _id: 0
@@ -262,7 +262,7 @@ export class DB_Manager {
         let {collection_string} = this.test_collection(collection);
         if (collection_string === ""){return []}
 
-        let projection = DB_Manager.process_project(project);
+        let projection = this.process_project(project);
 
         return this.db
             .collection(collection_string)
