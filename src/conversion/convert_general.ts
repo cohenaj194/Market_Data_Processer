@@ -86,7 +86,7 @@ async function convert_bulk_stream<T>(dbManager: DB_Manager, collection: string,
     }
 
     // catch tail end
-    await dbManager.update_bulk(collection_new, chunked_array);
+    await dbManager.update_bulk(collection_new, chunked_array, undefined, accessor);
 
     let total_time =  (Date.now() - timer) / 1000;
 
