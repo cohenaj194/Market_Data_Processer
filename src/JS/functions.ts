@@ -143,13 +143,10 @@ export function querySorter (query, active, endpoint, defaultFields, defaultFind
 
   result["fields"] = query.fields || defaultFields || 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
 
-  result["project"] = { _id: 0 }
+  result["project"] = []
   if (active.project) {
     if(result["fields"] !== "IAmEvonGnashblade"){
-      let fieldsArray = result["fields"].split(',')
-      for (let i = 0; i < fieldsArray.length; i++) {
-        result["project"][fieldsArray[i]] = 1
-      }
+      result["project"] = result["fields"].split(',')
     }
   }
 

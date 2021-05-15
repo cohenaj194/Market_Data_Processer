@@ -242,12 +242,13 @@ export class DB_Manager {
 
     // I really like just passing it in an array of strings and tehn generating teh projection
     private static process_project(project?: string[]): Projection_Sort{
-        if(!project){
-            return {
-                _id: 0
-            }
+        // always hide this, unless specifically asked for
+        let tmp: Projection_Sort = {
+            _id: 0
         }
-        let tmp: Projection_Sort = {}
+        if(!project){
+            return tmp
+        }
         for(let i=0;i<project.length;i++){
             tmp[project[i]] = 1;
         }
