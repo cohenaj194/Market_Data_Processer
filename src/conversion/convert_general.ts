@@ -46,10 +46,10 @@ export async function controller_convert(dbManager: DB_Manager){
         await convert_bulk_stream(dbManager, "skins", Skins),
 
         await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Minute,  "id", {type: "minute"}, 400),
-        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Hour,  "id", {type: "hour"},  2000),
+        await convert_bulk_stream(dbManager, "marketDataArchiveTemp", Market_Hour,  "id", {type: "hour"},  400),
         // */
 
-        await convert_bulk_steam_market(dbManager, "marketDataArchive", Market_Day,  {}, "id", 2000),
+        await convert_bulk_steam_market(dbManager, "marketDataArchive", Market_Day,  {}, "id", 400),
     ];
 
     await Promise.all(migrations).catch(err => console.log(err))
