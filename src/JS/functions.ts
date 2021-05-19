@@ -8,6 +8,7 @@ import restify from "restify"
 import {key, ga} from "../config/config"
 import {DB_Manager} from "../config/db";
 import Proxy from "../classes/Proxy";
+import {FilterQuery} from "mongodb";
 
 const functions = {
   // used for teh JS modules
@@ -138,22 +139,59 @@ export function arrayAvg (arr: number[]) {
 /*
   Manage incoming/outgoing requests
 */
-export function querySorter (query, active, endpoint, defaultFields, defaultFind) {
-  let result = {}
+
+interface Active {
+  beautify: boolean;
+  fields: boolean;
+  project: boolean;
+  filter: boolean;
+  ids: boolean;
+  itemID: boolean;
+  start: boolean;
+  end: boolean;
+}
+
+interface Query {
+  beautify?: string;
+  fields?: string;
+  ids?: string;
+  itemID?: string;
+  start?: string;
+  end?: string;
+  filter?: string;
+
+  // catch remainder
+  [propName: string]: string;
+}
+interface QuerySorter {
+  beautify: string;
+  fields: string;
+  project: string[];
+  find: FilterQuery<any>
+}
+export function querySorter (query: Query, active: Active, defaultFields: string, defaultFind: FilterQuery<any>): QuerySorter {
+  let result: QuerySorter = {
+    beautify: "",
+    fields: "",
+    find: {
+      $and: []
+    },
+    project: []
+  }
   if (active.beautify) {
-    result["beautify"] = query.beautify || 'human'
+    result.beautify = query.beautify || 'human'
   }
 
-  result["fields"] = query.fields || defaultFields || 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
+  result.fields = query.fields || defaultFields || 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
 
-  result["project"] = []
+  result.project = []
   if (active.project) {
-    if(result["fields"] !== "IAmEvonGnashblade"){
-      result["project"] = result["fields"].split(',')
+    if(result.fields !== "IAmEvonGnashblade"){
+      result.project = result.fields.split(',')
     }
   }
 
-  result["find"] = { $and: [] }
+  result.find = { $and: [] }
 
   if (active.ids) {
     let ids = []
@@ -165,10 +203,11 @@ export function querySorter (query, active, endpoint, defaultFields, defaultFind
       idQuery.$or.push({ 'id': ids[i] - 0 })
     }
     if (idQuery.$or.length > 0) {
-      result["find"].$and.push(idQuery)
+      result.find.$and.push(idQuery)
     }
   }
 
+  // this is for collections where itemid is used insted of id
   if (active.itemID) {
     let ids = []
     if (typeof query.itemID !== 'undefined') {
@@ -179,25 +218,25 @@ export function querySorter (query, active, endpoint, defaultFields, defaultFind
       idQuery.$or.push({ 'itemID': ids[i] - 0 })
     }
     if (idQuery.$or.length > 0) {
-      result["find"].$and.push(idQuery)
+      result.find.$and.push(idQuery)
     }
   }
 
   if (active.start) {
     if (typeof query.start !== 'undefined') {
-      result["find"].$and.push({ date: { $gte: new Date(query.start).toISOString() } })
+      result.find.$and.push({ date: { $gte: new Date(query.start).toISOString() } })
     }
   }
   if (active.end) {
     if (typeof query.end !== 'undefined') {
-      result["find"].$and.push({ date: { $lte: new Date(query.end).toISOString() } })
+      result.find.$and.push({ date: { $lte: new Date(query.end).toISOString() } })
     }
   }
 
   if (active.filter) {
-    if (result["find"].$and.length === 0) {
+    if (result.find.$and.length === 0) {
       if (typeof query.filter !== 'undefined') {
-        result["find"] = filterSorter(query.filter)
+        result.find = filterSorter(query.filter)
       }
     } else {
       if (typeof query.filter !== 'undefined') {
@@ -206,64 +245,79 @@ export function querySorter (query, active, endpoint, defaultFields, defaultFind
         for (let i = 0; i < keys.length; i++) {
           let tmp = {}
           tmp[keys[i]] = filterResult[keys[i]]
-          result["find"].$and.push(tmp)
+          result.find.$and.push(tmp)
         }
       }
     }
   }
 
-  if (typeof result["find"].$and !== 'undefined' && result["find"].$and.length === 0) {
-    result["find"] = {}
+  if (typeof result.find.$and !== 'undefined' && result.find.$and.length === 0) {
+    result.find = {}
     if (typeof defaultFind === 'object') {
-      result["find"] = defaultFind
+      result.find = defaultFind
     }
   }
   return result
 }
 
-export function filterSorter (filterQuery) {
-  let filter = {}
+export function filterSorter (filterQuery: string): FilterQuery<any> {
+  let filter: FilterQuery<any> = {}
+
   if (filterQuery.length >= 3 && filterQuery.indexOf(':') !== -1) {
     let splitFilter = filterQuery.split(',')
-    let fieldObject = {}
     if (typeof splitFilter === 'object') {
       for (let i = 0; i < splitFilter.length; i++) {
         if (splitFilter[i].length >= 3) {
-          let field = splitFilter[i]
-          let c = field.split(':')
+          let c = splitFilter[i].split(':')
+          let field = c[0];
           let searchTerm = c[1]
-          let tmp = {}
-          // boolean sorting
-          if (searchTerm === 'TRUE' || searchTerm === 'FALSE') {
-            if (searchTerm === 'TRUE') {
-              searchTerm = true
-            }
-            if (searchTerm === 'FALSE') {
-              searchTerm = false
-            }
-          }
-          // handing numerical operators
-          if (searchTerm === 'gt' || searchTerm === 'gte' || searchTerm === 'lt' || searchTerm === 'lte' || searchTerm === 'eq' || searchTerm === 'ne') {
-            tmp['$' + searchTerm] = c[2] - 0
-            searchTerm = tmp
-          }
-          // handing array search
-          if (searchTerm === 'in' || searchTerm === 'nin') {
-            tmp['$' + searchTerm] = c[2].split('.')
-            searchTerm = tmp
-          }
-          // handling regex search
-          if (searchTerm === 'cts') {
-            tmp['$regex'] = c[2]
-            tmp['$options'] = 'ix'
-            searchTerm = tmp
-          }
+          let value: string = c[2] || "";
 
-          fieldObject[c[0]] = searchTerm
+          switch (searchTerm){
+            case "TRUE" : {
+              filter[field] = true;
+              break
+            }
+            case "FALSE" : {
+              filter[field] = false;
+              break
+            }
+
+            case "gt":
+            case "gte":
+            case "lt":
+            case "lte":
+            case "eq":
+            case "ne": {
+              if(value === ""){continue}
+              filter[field] = {
+                [`$${searchTerm}`]: parseInt(value, 10)
+              }
+              break;
+            }
+
+            case "in":
+            case "nin": {
+              if(value === ""){continue}
+              filter[field] = {
+                [`$${searchTerm}`]: value.split('.')
+              }
+              break
+            }
+
+            case "cts": {
+              if(value === ""){continue}
+              filter[field] = {
+                $regex: value,
+                $options: "ix"
+              }
+              break
+            }
+            default: {}
+          }
         }
       }
     }
-    filter = fieldObject
   }
   return filter
 }
@@ -295,7 +349,7 @@ export async function defaultPath<T> (
     res: restify.Response,
     collection: (new () => T) | string,
     path: string,
-    active: Objects<Boolean>,
+    active: Active,
     defaultFields: string,
     modifier?: string,
     defaultFind?: Objects<any>,
@@ -305,7 +359,7 @@ export async function defaultPath<T> (
 ) {
   if (req.header('auth') !== key) { sendPageView(req) }
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
-  let sortedQuery = querySorter(req.query, active, collection, defaultFields, defaultFind)
+  let sortedQuery = querySorter(req.query, active, defaultFields, defaultFind)
   let limit = 0
   if(req.query.limit){
     if(!isNaN(req.query.limit -0)){
@@ -337,12 +391,12 @@ export async function defaultPath<T> (
   }
 }
 //dbManager: DB_Manager
-export async function defaultPathDefault<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
+export async function defaultPathDefault<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery: QuerySorter, limit: number){
   let result = await dbManager.get_items(collection, sortedQuery.find, sortedQuery.project, limit, 0, defaultSort);
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-export async function defaultPathKey<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, sortedQuery){
+export async function defaultPathKey<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, sortedQuery: QuerySorter){
   let keysOutput = await dbManager.get_items(collection, {}, undefined, 3000, 0, defaultSort);
   let keys = {}
   for (let i = 0; i < keysOutput.length; i++) {
@@ -355,7 +409,7 @@ export async function defaultPathKey<T>(dbManager: DB_Manager, res: restify.Resp
   res.sendRaw(200, beautifyJSON(result, sortedQuery.beautify), { 'Content-Type': 'application/json; charset=utf-8' })
 }
 
-export async function defaultPathCsv<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number, path: string, transform: (row: any)=> any){
+export async function defaultPathCsv<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery: QuerySorter, limit: number, path: string, transform: (row: any)=> any){
   let {collection_string} = dbManager.test_collection(collection);
 
   let project = dbManager.process_project(sortedQuery.project)
@@ -400,7 +454,7 @@ export async function defaultPathCsv<T>(dbManager: DB_Manager, res: restify.Resp
   .pipe(res)
 }
 
-export async function defaultPathHistory<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery, limit: number){
+export async function defaultPathHistory<T>(dbManager: DB_Manager, res: restify.Response, collection: (new () => T) | string, defaultSort, defaultFields, defaultHeaders, sortedQuery: QuerySorter, limit: number){
   if(collection === "marketDataArchiveTemp"){
     sortedQuery.find.type = "hour"
   }

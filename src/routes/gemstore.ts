@@ -6,7 +6,7 @@ export const Gemstore = (ctx: Ctx) =>  {
   const {database,server} = ctx;
 
 
-  let active = { beautify: true, fields: true, project: true, filter: true, ids: false, start: false, end: false }
+  let active = { beautify: true, fields: true, project: true, filter: true, ids: false, itemID: false, start: false, end: false }
   let catalogueFields = "uuid,blurb,categories,categoriesOld,categoryLifespansOld,dataId,description,excludedFeatures,firstAdded,giftable,hide,imageHash,itemGuid,latestEndDate,latestStartDate,name,randomchance,requiredFeatures,requirementMissing,returning,type,gemPrice,categoryLifespans,contentGuid,contents,sku,passwords,availableDate,gemStoreBannerItem,removeDate"
   let categoriesFields = "uuid,addendum,childCategories,description,displayname,featuredItemLifespan,featuredItems,firstAdded,name,parentCategories,childLifespans"
   let indexFields = "build,items"
