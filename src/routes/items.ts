@@ -5,7 +5,7 @@ import {All_Info} from "../config/db_entities"
 export const Items = (ctx: Ctx) =>  {
   const {database,server} = ctx;
 
-  let active = { beautify: true, fields: true, project: true, filter: true, ids: false, itemID: false, start: false, end: false }
+  let active = { beautify: true, fields: true, project: true, filter: true, ids: true, itemID: false, start: false, end: false }
   let defaultFields = 'id,name,lastUpdate,buy_quantity,buy_price,sell_quantity,sell_price'
   let defaultFind = { name: { $exists: true }, marketable: true }
 
