@@ -5,7 +5,7 @@ import {Recipes as Recipes_Type} from "../config/db_entities"
 export const Recipes = (ctx: Ctx) =>  {
   const {database,server} = ctx;
 
-  let active = { beautify: true, fields: true, project: true, filter: true, ids: false, itemID: false, start: false, end: false }
+  let active = { beautify: true, fields: true, project: true, filter: true, ids: true, itemID: false, start: false, end: false }
   let defaultFind = {}
 
   // This remains, but wont be updated
