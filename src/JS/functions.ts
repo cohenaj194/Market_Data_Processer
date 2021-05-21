@@ -191,34 +191,36 @@ export function querySorter (query: Query, active: Active, defaultFields: string
     }
   }
 
-  result.find = { $and: [] }
-
   if (active.ids) {
-    let ids = []
-    if (typeof query.ids !== 'undefined') {
-      ids = query.ids.split(',')
-    }
-    let idQuery = { $or: [] }
-    for (let i = 0; i < ids.length; i++) {
-      idQuery.$or.push({ 'id': ids[i] - 0 })
-    }
-    if (idQuery.$or.length > 0) {
-      result.find.$and.push(idQuery)
+    if (query.ids) {
+      let ids = query.ids.split(',')
+
+      let idQuery = { $or: [] }
+      for (let i = 0; i < ids.length; i++) {
+        let id = parseInt(ids[i], 10);
+        if (isNaN(id)) { continue }
+        idQuery.$or.push({ 'id': id })
+      }
+      if (idQuery.$or.length > 0) {
+        result.find.$and.push(idQuery)
+      }
     }
   }
 
   // this is for collections where itemid is used insted of id
   if (active.itemID) {
-    let ids = []
-    if (typeof query.itemID !== 'undefined') {
-      ids = query.itemID.split(',')
-    }
-    let idQuery = { $or: [] }
-    for (let i = 0; i < ids.length; i++) {
-      idQuery.$or.push({ 'itemID': ids[i] - 0 })
-    }
-    if (idQuery.$or.length > 0) {
-      result.find.$and.push(idQuery)
+    if (query.itemID) {
+      let ids = query.itemID.split(',')
+
+      let idQuery = { $or: [] }
+      for (let i = 0; i < ids.length; i++) {
+        let id = parseInt(ids[i], 10);
+        if (isNaN(id)) { continue }
+        idQuery.$or.push({ 'itemID': id })
+      }
+      if (idQuery.$or.length > 0) {
+        result.find.$and.push(idQuery)
+      }
     }
   }
 
@@ -235,7 +237,7 @@ export function querySorter (query: Query, active: Active, defaultFields: string
 
   if (active.filter) {
     if (result.find.$and.length === 0) {
-      if (typeof query.filter !== 'undefined') {
+      if (query.filter) {
         result.find = filterSorter(query.filter)
       }
     } else {
@@ -313,7 +315,9 @@ export function filterSorter (filterQuery: string): FilterQuery<any> {
               }
               break
             }
-            default: {}
+            default: {
+              filter[field] = searchTerm
+            }
           }
         }
       }
