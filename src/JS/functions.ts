@@ -192,7 +192,7 @@ export function querySorter (query: Query, active: Active, defaultFields: string
   }
 
   if (active.ids) {
-    if (query.ids) {
+    if (typeof query.ids !== "undefined") {
       let ids = query.ids.split(',')
 
       let idQuery = { $or: [] }
@@ -209,7 +209,7 @@ export function querySorter (query: Query, active: Active, defaultFields: string
 
   // this is for collections where itemid is used insted of id
   if (active.itemID) {
-    if (query.itemID) {
+    if (typeof query.itemID !== "undefined") {
       let ids = query.itemID.split(',')
 
       let idQuery = { $or: [] }
@@ -237,7 +237,7 @@ export function querySorter (query: Query, active: Active, defaultFields: string
 
   if (active.filter) {
     if (result.find.$and.length === 0) {
-      if (query.filter) {
+      if (typeof query.filter !== "undefined") {
         result.find = filterSorter(query.filter)
       }
     } else {
@@ -254,9 +254,13 @@ export function querySorter (query: Query, active: Active, defaultFields: string
   }
 
   if (typeof result.find.$and !== 'undefined' && result.find.$and.length === 0) {
-    result.find = {}
-    if (typeof defaultFind === 'object') {
-      result.find = defaultFind
+    if (typeof query.filter !== "undefined") {
+      // if it gets here then it means there is essensially no filter, set it here
+      result.find = {}
+    }else{
+      if (typeof defaultFind === 'object') {
+        result.find = defaultFind
+      }
     }
   }
   return result
