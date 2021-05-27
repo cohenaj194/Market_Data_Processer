@@ -360,7 +360,7 @@ export async function defaultPath<T> (
     active: Active,
     defaultFields: string,
     modifier?: string,
-    defaultFind?: Objects<any>,
+    defaultFind: Objects<any> = {},
     defaultSort?:Objects<number>,
     defaultHeaders?: string,
     transform?: (row: any) => any
