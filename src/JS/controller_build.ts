@@ -23,7 +23,7 @@ async function controller () {
   let build_own = await dbManager.get_items(Build, {id:build_server.id})
 
   if (build_own.length === 0) {
-    await dbManager.update_bulk(Build, [{id: build_server.id}])
+    await dbManager.update_bulk(Build, [{id: build_server.id, iso: new Date().toISOString()}])
 
     // run teh gemstore script on a new build
     await get_gem_store(dbManager, build_server.id);
