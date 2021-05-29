@@ -23,26 +23,26 @@ async function controller (option:string = "normal") {
     let full_refresh = false;
     // run in parallel
     let running = [
-      controller_general<Achievements>(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh).catch(err => console.log(err)),
-      controller_general<Currencies>(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh).catch(err => console.log(err)),
-      controller_items<Item>(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh).catch(err => console.log(err)),
-      controller_general<Skins>(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh).catch(err => console.log(err)),
+      controller_general(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh).catch(err => console.log(err)),
+      controller_general(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh).catch(err => console.log(err)),
+      controller_items(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh).catch(err => console.log(err)),
+      controller_general(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh).catch(err => console.log(err)),
 
-      controller_general<Recipes>(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh).catch(err => console.log(err)),
-      controller_general<Item_Stats>(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh).catch(err => console.log(err)),
+      controller_recipes(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh).catch(err => console.log(err)),
+      controller_general(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh).catch(err => console.log(err)),
     ]
 
     await Promise.all(running).then(()=>{console.log("Incremental Complete")})
   }else{
     let full_refresh = true;
     // in series
-    await controller_general<Achievements>(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh)
-    await controller_general<Currencies>(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh)
-    await controller_items<Item>(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh)
-    await controller_general<Skins>(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh)
+    await controller_general(dbManager, "https://api.guildwars2.com/v2/achievements", "achievements", Achievements, 170, full_refresh)
+    await controller_general(dbManager, "https://api.guildwars2.com/v2/currencies", "currencies", Currencies, 170, full_refresh)
+    await controller_items(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh)
+    await controller_general(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh)
 
     await controller_recipes(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh)
-    await controller_general<Item_Stats>(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh)
+    await controller_general(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh)
   }
 
   let total_time =  (Date.now() - timer) / 1000;
