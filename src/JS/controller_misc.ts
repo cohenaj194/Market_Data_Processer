@@ -6,7 +6,7 @@ import axios from "axios"
 import { googleSheets } from "../config/config"
 
 import { DB_Manager } from "../config/db"
-import { Festivals, Raid_Marketable, Recipes } from "../config/db_entities"
+import {All_Info, Festivals, Raid_Marketable, Recipes} from "../config/db_entities"
 
 let misc_spreadsheet_id = '1yv-NoymsEeEd4NKj8JNM5o0NP2i5dsyxcQy1ohEcJrg'
 
@@ -187,4 +187,22 @@ async function get_recipes_mystic_forge (dbManager: DB_Manager){
   let total_time =  (Date.now() - timer) / 1000;
   console.log(`get_recipes_mystic_forge: ${forge_data.length} items in ${total_time}s`)
   end_messages.push({migration: "get_recipes_mystic_forge", items: forge_data.length, time: total_time})
+
+  timer = Date.now();
+
+
+  // buying from merchant does not count as craftable in my book
+  let filtered = forge_data.filter(item => item.disciplines.indexOf("Merchant") === -1);
+  let results_all_info = filtered.map((item) => {
+    let tmp: Partial<All_Info> = {
+      id: item.output_item_id,
+      craftable: true,
+    }
+    return tmp;
+  })
+  await dbManager.update_bulk(All_Info, results_all_info);
+
+  let total_time_all_info = (Date.now() - timer) / 1000;
+  console.log(`recipes_mystic_forge_all_info: ${forge_data.length} items in ${total_time_all_info}s`)
+  end_messages.push({migration: `recipes_mystic_forge_all_info`, items: forge_data.length, time: total_time_all_info})
 }

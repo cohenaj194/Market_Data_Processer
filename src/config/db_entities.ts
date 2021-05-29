@@ -110,6 +110,7 @@ export class All_Info {
     lastUpdate: string;
 
     marketable?: boolean;
+    craftable?: boolean;
 
     ////////////////////////////
     ////////////////////////////

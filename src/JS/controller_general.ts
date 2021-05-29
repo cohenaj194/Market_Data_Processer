@@ -41,7 +41,7 @@ async function controller (option:string = "normal") {
     await controller_items<Item>(dbManager, "https://api.guildwars2.com/v2/items", "items", Item, 170, full_refresh)
     await controller_general<Skins>(dbManager, "https://api.guildwars2.com/v2/skins", "skins", Skins, 170, full_refresh)
 
-    await controller_general<Recipes>(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh)
+    await controller_recipes(dbManager, "https://api.guildwars2.com/v2/recipes", "recipes", Recipes, 170, full_refresh)
     await controller_general<Item_Stats>(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh)
   }
 
@@ -70,6 +70,43 @@ export async function controller_general<T>(dbManager:DB_Manager, baseURL: strin
 
   // to be displayed at the end as a table
   end_messages.push({migration: controller, items: results.length, time: total_time})
+}
+
+export async function controller_recipes(dbManager:DB_Manager, baseURL: string, controller: string, table: new () => Recipes, perQuery: number, full_refresh?:boolean){
+  let timer = Date.now();
+
+  // this gets both the previous ID's and the latest from teh api
+  let idStr = await get_id_strings<Recipes>(dbManager, table, baseURL, perQuery, full_refresh);
+
+  let results = await get_endpoint_data<Recipes> (idStr, baseURL, proxy);
+
+  await dbManager.update_bulk<Recipes>(table, results);
+
+  let total_time = (Date.now() - timer) / 1000;
+
+  // to be outputted when the individual migration is finished
+  console.log(`${controller}: ${results.length} items in ${total_time}s`)
+
+  // to be displayed at the end as a table
+  end_messages.push({migration: controller, items: results.length, time: total_time})
+
+  timer = Date.now();
+
+  // now take the recipes, get a list of ids that are outputted and save it in All_Info
+  let results_all_info = results.map((item) => {
+    let tmp: Partial<All_Info> = {
+      id: item.output_item_id,
+      craftable: true,
+    }
+    return tmp;
+  })
+  let contains_24 = results_all_info.filter(item => item.id == 24)
+  console.log(contains_24)
+  await dbManager.update_bulk(All_Info, results_all_info);
+
+  let total_time_all_info = (Date.now() - timer) / 1000;
+  console.log(`${controller}_all_info: ${results.length} items in ${total_time_all_info}s`)
+  end_messages.push({migration: `${controller}_all_info`, items: results.length, time: total_time_all_info})
 }
 
 export async function controller_items<T>(dbManager:DB_Manager, baseURL: string, controller: string, table: new () => T, perQuery: number, full_refresh?:boolean){
