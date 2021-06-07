@@ -2,7 +2,7 @@
 import { dateAgo, sorter, array_to_keyed_object, get_endpoint_data } from "./functions"
 import { DB_Manager } from "../config/db"
 import { All_Info, Cutoff, All_Info_Snipe_It, Market_Minute } from "../config/db_entities"
-import { cutoffPercentages } from "../config/config";
+import {cutoffPercentages, db } from "../config/config";
 import Proxy from "../classes/Proxy";
 
 const proxy = new Proxy()
@@ -28,7 +28,7 @@ async function main(){
   let timer = Date.now()
 
   let dbManager = new DB_Manager();
-  await dbManager.lift()
+  await dbManager.lift(db.uri, db.database)
 
   let existingItems = await dbManager.get_items(All_Info, {marketable: true}, ["id", "month_sell_max", "month_sell_avg", "week_sell_avg", "buy_price", "sell_price", "buy_cutoff_price", "sell_cutoff_price"])
 

@@ -2,11 +2,12 @@
 import { DB_Manager } from "../config/db"
 import { Item, Item_Stats, All_Info } from "../config/db_entities"
 import { array_to_keyed_object, getDarthsCDN } from "./functions"
+import { db } from "../config/config";
 
 controller().catch((err) => console.error(err));
 async function controller() {
   let dbManager = new DB_Manager();
-  await dbManager.lift()
+  await dbManager.lift(db.uri, db.database)
 
   let items = await dbManager.get_items<Item>(Item, {})
 

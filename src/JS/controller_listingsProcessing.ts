@@ -1,5 +1,5 @@
 import {All_Info, Market_Minute, Market_Hour, Market_Base, Market_Day, Market_Total} from "../config/db_entities";
-import { cutoffPercentages } from "../config/config"
+import {cutoffPercentages, db} from "../config/config"
 import {dateAgo, chunkArray, sorter, arrayAvg, getSD} from "./functions";
 
 import { DB_Manager } from "../config/db"
@@ -31,7 +31,7 @@ controller(process.argv[2]).catch((err) => console.log(err));
 async function controller (group: string = "min") {
   console.time("Total");
   let dbManager = new DB_Manager();
-  await dbManager.lift()
+  await dbManager.lift(db.uri, db.database)
 
   let ids: number[] = await dbManager.get_items(All_Info, {marketable: true}, ["id"]).then(result => result.map(item => item.id)).catch(err => {console.log(err); return []});
 

@@ -3,7 +3,7 @@
 */
 
 import axios from "axios"
-import { googleSheets } from "../config/config"
+import {db, googleSheets} from "../config/config"
 
 import { DB_Manager } from "../config/db"
 import {All_Info, Festivals, Raid_Marketable, Recipes} from "../config/db_entities"
@@ -18,7 +18,7 @@ async function controller () {
   let timer = Date.now();
 
   let dbManager = new DB_Manager();
-  await dbManager.lift()
+  await dbManager.lift(db.uri, db.database)
 
   // run all of these in parallel
   await Promise.all([

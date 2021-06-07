@@ -8,6 +8,7 @@ import { itemGems } from "gw2e-item-value";
 import Proxy from "../classes/Proxy"
 import { DB_Manager } from "../config/db"
 import { Build, Gem_Store_Catalog, Gem_Store_Categories, Gem_Store_Index } from "../config/db_entities"
+import { db } from "../config/config"
 
 const proxy = new Proxy()
 
@@ -18,7 +19,7 @@ async function controller () {
   let build_server:Build = build_result.data
 
   let dbManager = new DB_Manager();
-  await dbManager.lift()
+  await dbManager.lift(db.uri, db.database)
 
   let build_own = await dbManager.get_items(Build, {id:build_server.id})
 

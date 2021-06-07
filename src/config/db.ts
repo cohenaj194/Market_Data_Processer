@@ -1,18 +1,36 @@
 import {MongoClient, Db, FilterQuery} from "mongodb"
-import config from "./config";
 
 export interface MongoIndex {
     [propName: string]: number
 }
 
-export function Collection<T extends { new (...args: any[]): {} }>(constructor: T) {
-    if(constructor.name === "Index"){
-        return constructor
-    }else{
-        return class Collection extends constructor {
-            public collection: string = constructor.name;
-            public indexes: MongoIndex[] = [];
-        };
+// not too pretty but works well
+export function Collection(collection?: string){
+    return function <T extends { new (...args: any[]): {} }>(constructor: T) {
+        if(collection){
+            // overrides the name of the collection
+            if(constructor.name === "Index"){
+                return class Collection extends constructor {
+                    public collection: string = collection;
+                };
+            }else{
+                return class Collection extends constructor {
+                    public collection: string = collection;
+                    public indexes: MongoIndex[] = [];
+                };
+            }
+        }else{
+            if(constructor.name === "Index"){
+                //unchanged
+                return class Collection extends constructor {};
+            }else{
+                return class Collection extends constructor {
+                    public collection: string = constructor.name;
+                    public indexes: MongoIndex[] = [];
+                };
+            }
+        }
+
     }
 }
 
@@ -38,9 +56,6 @@ export function Index(indexes: MongoIndex[] | string[]){
         };
     }
 }
-
-// need to import these after the decorators are exported
-import {db_entities} from "./db_entities";
 
 export interface UpdateOne<T>{
     updateOne: {
@@ -69,7 +84,7 @@ interface Projection_Sort {
     [propName: string]: number
 }
 export class DB_Manager {
-    // these are public to allow the ability to create custom functions on demend
+    // these are public to allow the ability to create custom functions on demand
     public db: Db;
     public client: MongoClient;
     private active: boolean = false;
@@ -77,20 +92,20 @@ export class DB_Manager {
     constructor(){}
 
     // management functions
-    public async lift(index:boolean=false){
+    public async lift(connection_url: string, database: string, db_entities?: {new(): any}[]){
         console.time("Database: Total");
         console.time("Database: Connecting");
-        this.client = await MongoClient.connect(config.db.uri, { useNewUrlParser: true, useUnifiedTopology: true }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
-        this.db = this.client.db(config.db.database);
+        this.client = await MongoClient.connect(connection_url, { useNewUrlParser: true, useUnifiedTopology: true }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
+        this.db = this.client.db(database);
         console.timeEnd("Database: Connecting");
 
         // set the flag
         this.active = true;
 
         // these only run if the index.ts is run
-        if(index){
+        if(db_entities){
             console.time("Database: Creating Collections/Indexes");
-            await this.init_db();
+            await this.init_db(db_entities);
             console.timeEnd("Database: Creating Collections/Indexes");
         }
         console.timeEnd("Database: Total");
@@ -125,8 +140,8 @@ export class DB_Manager {
         }
     }
 
-    // indexes/colelctions
-    private async init_db(){
+    // indexes/collections
+    private async init_db(db_entities: {new(): any}[]){
         for(let i=0;i<db_entities.length;i++){
             let {collection_string, indexes} = this.test_collection(db_entities[i]);
             if (collection_string === ""){continue}
@@ -204,8 +219,8 @@ export class DB_Manager {
         return tmp
     }
 
-    // bulk update a lot of indivual items
-    public async update_bulk<T>(collection: (new () => T) | string, items: Partial<T>[], limit: number = 100000, accessor: string = "id"){
+    // bulk update a lot of individual items
+    public async update_bulk<T>(collection: (new () => T) | string, items: Partial<T>[], limit: number = 100000, accessor: string = "id", setOnInsert?:Partial<T>){
         // check if the db is initialised
         if(!this.active){return}
 
@@ -217,7 +232,7 @@ export class DB_Manager {
         // take the data
         // bulk it
 
-        let processed = DB_Manager.bulk_update_array(items, limit, accessor);
+        let processed = DB_Manager.bulk_update_array(items, limit, accessor, setOnInsert);
 
         // save it
         await this.bulk(collection_string, processed)
@@ -240,7 +255,7 @@ export class DB_Manager {
         await this.bulk(collection_string, processed)
     }
 
-    // I really like just passing it in an array of strings and tehn generating teh projection
+    // I really like just passing it in an array of strings and ten generating teh projection
     public process_project(project?: string[]): Projection_Sort{
         // always hide this, unless specifically asked for
         let tmp: Projection_Sort = {

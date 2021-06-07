@@ -6,6 +6,7 @@ import {array_to_keyed_object, chunkArray, get_endpoint_data} from "./functions"
 import Proxy from "../classes/Proxy"
 import { DB_Manager } from "../config/db"
 import { Achievements, Currencies, Item, Skins, Recipes, Item_Stats, All_Info } from "../config/db_entities"
+import { db } from "../config/config"
 
 const proxy = new Proxy()
 
@@ -17,7 +18,7 @@ async function controller (option:string = "normal") {
   let timer = Date.now();
 
   let dbManager = new DB_Manager();
-  await dbManager.lift()
+  await dbManager.lift(db.uri, db.database)
 
   if (option === "normal"){
     let full_refresh = false;

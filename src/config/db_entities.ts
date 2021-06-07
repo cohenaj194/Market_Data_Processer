@@ -17,7 +17,7 @@ interface Achievements_Bits {
     text?: string;
 }
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Achievements {
     id: number;
@@ -69,7 +69,7 @@ export class All_Info_Snipe_It {
     sellPrice: number;
 }
 
-@Collection
+@Collection()
 @Index(["id", "name", "firstAdded", "marketable"])
 export class All_Info {
     // always available
@@ -276,7 +276,7 @@ export class All_Info {
 }
 
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Build {
     id: number;
@@ -284,7 +284,7 @@ export class Build {
     epoch: number;
 }
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Currencies {
     id: number;
@@ -320,7 +320,7 @@ export class gem_store_catalog_passwords {
     [propName: string]: string
 }
 
-@Collection
+@Collection()
 @Index(["uuid"])
 export class Gem_Store_Catalog {
     uuid: string;
@@ -366,7 +366,7 @@ export class gem_store_categories_featuredItemLifespan {
     [propName: string]: gem_store_categories_childLifespans_element[] | undefined;
 }
 
-@Collection
+@Collection()
 @Index(["uuid"])
 export class Gem_Store_Categories {
     uuid: string;
@@ -383,7 +383,7 @@ export class Gem_Store_Categories {
     parentCategories: string[];
 }
 
-@Collection
+@Collection()
 @Index(["build"])
 export class Gem_Store_Index {
     build: number;
@@ -396,7 +396,7 @@ export class item_stats_attributes {
     value: number;
 }
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Item_Stats {
     id: number;
@@ -412,7 +412,7 @@ export class item_upgrades {
     upgrade: string;
 }
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Item {
     id: number;
@@ -453,7 +453,7 @@ export class Item {
 
 
 // this is what it looks like just after obtaining the data
-@Collection
+@Collection()
 @Index(["id", "date", "deleteDate", "itemID"])
 export class Market_Minute {
     id: string;
@@ -521,14 +521,14 @@ export abstract class Market_Base {
 }
 
 // this is exactly the same as the abvse
-@Collection
+@Collection()
 @Index(["id", "date", "deleteDate", "itemID"])
 export class Market_Hour extends Market_Base {
     // this is only on the hour one
     deleteDate: number;
 }
 
-@Collection
+@Collection()
 @Index(["id", "date", "itemID"])
 export class Market_Day extends Market_Base {
 
@@ -536,7 +536,7 @@ export class Market_Day extends Market_Base {
 // marketDataArchiveTemp
 
 // this is the totals for the entire market
-@Collection
+@Collection()
 @Index(["date"])
 export class Market_Total {
     date: string;
@@ -555,7 +555,7 @@ export class Market_Total {
     sell_value: number;
 }
 
-@Collection
+@Collection()
 @Index(["row"])
 export class Festivals {
     row: number;
@@ -569,7 +569,7 @@ export class Festivals {
     quantity: number;
 }
 
-@Collection
+@Collection()
 @Index(["row"])
 export class Raid_Marketable {
     row: number;
@@ -590,7 +590,7 @@ export class Recipes_Ingredients {
     item_id: number;
 }
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Recipes {
     id: number;
@@ -629,7 +629,7 @@ class skins_details {
     dye_slots?: skins_details_dye_slots;
 }
 
-@Collection
+@Collection()
 @Index(["id"])
 export class Skins {
     id: number;

@@ -1,6 +1,7 @@
-import { name,version, port, env, ga } from "./config/config"
+import { name,version, port, env, ga, db } from "./config/config"
 import restify from "restify"
 import { DB_Manager } from "./config/db"
+import { db_entities } from './config/db_entities'
 import { routes } from "./config/routeController"
 import corsMiddleware from "restify-cors-middleware";
 
@@ -27,7 +28,7 @@ server.use(restify.plugins.fullResponse())
 
 server.listen(port, async () => {
   let database = new DB_Manager()
-  await database.lift(true)
+  await database.lift(db.uri, db.database, db_entities)
 
   routes({ database, server, ga })
 
