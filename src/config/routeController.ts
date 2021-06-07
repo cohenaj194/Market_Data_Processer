@@ -9,6 +9,7 @@ import {Currencies} from "../routes/currencies"
 import {Misc} from "../routes/misc"
 import {Build} from "../routes/build"
 import {Gemstore} from "../routes/gemstore"
+import {Gems} from "../routes/gems";
 
 export const routes = (ctx: Ctx) => {
   Recipes(ctx)
@@ -21,4 +22,5 @@ export const routes = (ctx: Ctx) => {
   Misc(ctx)
   Build(ctx)
   Gemstore(ctx)
+  Gems(ctx)
 }
