@@ -285,6 +285,19 @@ export class Build {
 }
 
 @Collection()
+@Index(["iso"])
+export class Gem_Price_Gold {
+    iso: string;
+    price: number;
+}
+@Collection()
+@Index(["iso"])
+export class Gem_Price_Gem {
+    iso: string;
+    price: number;
+}
+
+@Collection()
 @Index(["id"])
 export class Currencies {
     id: number;
@@ -655,6 +668,10 @@ export const db_entities: (new () => any)[] = [
     Gem_Store_Catalog,
     Gem_Store_Categories,
     Gem_Store_Index,
+
+    Gem_Price_Gold,
+    Gem_Price_Gem,
+
     Item_Stats,
     Item,
 
