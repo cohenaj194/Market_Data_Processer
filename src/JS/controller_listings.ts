@@ -32,11 +32,9 @@ async function main(){
 
   let existingItems = await dbManager.get_items(All_Info, {marketable: true}, ["id", "month_sell_max", "month_sell_avg", "week_sell_avg", "buy_price", "sell_price", "buy_cutoff_price", "sell_cutoff_price"])
 
-  let ids = existingItems.map(item => item.id);
+  let idStr_test = await get_id_strings(baseURL, perQuery);
 
-  let idStr = getIDStrings (ids, perQuery);
-
-  let data_raw = await get_endpoint_data<Listings_API> (idStr, baseURL, proxy);
+  let data_raw = await get_endpoint_data<Listings_API> (idStr_test, baseURL, proxy);
 
   let {all_info, market_data} = process_data_raw_controller(data_raw, existingItems);
 
@@ -44,11 +42,40 @@ async function main(){
   await dbManager.update_bulk(Market_Minute, market_data);
 
   let total_time =  (Date.now() - timer) / 1000;
-  end_messages.push({migration: "Total", items: 0, time: total_time})
+  end_messages.push({migration: "Total", items: data_raw.length, time: total_time})
 
   console.table(end_messages)
 
   await dbManager.down();
+}
+
+// this gets the ids and puts them in teh correct format
+export async function get_id_strings<T>(baseURL: string, perQuery: number): Promise<string[]>{
+  // get new
+  let initial = await proxy.get(baseURL).catch(err => {console.log(err); return err})
+  if (typeof initial === 'undefined' || initial.status !== 200 || typeof initial.data === 'undefined' || typeof initial.data.text !== 'undefined') {
+    // provide blank here
+    initial = {data: []}
+  }
+
+  // merge
+  let ids: number[] = initial.data
+
+  let idsStr = []
+  let tmp = []
+  for (let i = 0; i < ids.length; i++) {
+    if (tmp.length < perQuery) {
+      tmp.push(ids[i])
+    } else {
+      idsStr.push(tmp.join(','))
+      tmp = [ids[i]]
+    }
+  }
+  if (tmp.length > 0) {
+    idsStr.push(tmp.join(','))
+  }
+
+  return idsStr;
 }
 
 function process_data_raw_controller (data_raw: Listings_API[], existingItems: All_Info[]): { all_info: Partial<All_Info>[], market_data: Market_Minute[] } {
