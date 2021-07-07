@@ -5,3 +5,6 @@ cd ../
 
 echo "Controller: Listings - Process - hour"
 node ./build/src/JS/controller_listingsProcessing.js hour
+
+echo "Controller: Gemstore"
+node ./build/src/JS/controller_gemstore.js

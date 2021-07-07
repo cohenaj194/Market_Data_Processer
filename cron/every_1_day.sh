@@ -15,6 +15,7 @@ pkill -f "node ./build/src/JS/controller_build.js"
 pkill -f "node ./build/src/JS/controller_general.js"
 pkill -f "node ./build/src/JS/controller_itemData.js"
 pkill -f "node ./build/src/JS/controller_listings.js"
+pkill -f "node ./build/src/JS/controller_gemstore.js"
 
 pkill -f "node ./build/src/JS/controller_listingsProcessing.js"
 pkill -f "node ./build/src/JS/controller_listingsProcessing.js min"
