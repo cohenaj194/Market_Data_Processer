@@ -152,7 +152,7 @@ async function processCatalog(dbManager: DB_Manager, url: string){
     }
   }
 
-  await dbManager.update_bulk<Gem_Store_Catalog>(Gem_Store_Catalog, items);
+  await dbManager.update_bulk(Gem_Store_Catalog, items,undefined, "uuid" );
 }
 
 async function processCategories(dbManager: DB_Manager, url: string){
@@ -173,7 +173,7 @@ async function processCategories(dbManager: DB_Manager, url: string){
     items.push(item)
   }
 
-  await dbManager.update_bulk<Gem_Store_Categories>(Gem_Store_Categories, items);
+  await dbManager.update_bulk(Gem_Store_Categories, items, undefined, "uuid");
 }
 
 async function processSearchIndex(dbManager: DB_Manager, url: string, build_id: number){
@@ -190,7 +190,7 @@ async function processSearchIndex(dbManager: DB_Manager, url: string, build_id: 
     items: itemsRaw.guids
   }
 
-  await dbManager.update_bulk<Gem_Store_Index>(Gem_Store_Index, [data]);
+  await dbManager.update_bulk(Gem_Store_Index, [data], undefined, "build");
 }
 
 function getDataUrls(body): string[]{
