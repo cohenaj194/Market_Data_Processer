@@ -1,6 +1,6 @@
 import {Ctx} from "../Gw2_API";
 import {defaultPath} from '../JS/functions';
-import {All_Info} from "../config/db_entities"
+import {All_Info, Item} from "../config/db_entities"
 
 export const Items = (ctx: Ctx) =>  {
   const {database,server} = ctx;
@@ -38,6 +38,17 @@ export const Items = (ctx: Ctx) =>  {
 
   server.get('/gw2/v1/items/keys', async (req, res, next) => {
     await defaultPath(database, req, res, All_Info, req.url, active, defaultFields, 'key')
+    next()
+  })
+
+  let defaultFields_v2 = "id,chat_link,default_skin,description,description_de,description_es,description_fr,details,firstAdded,lastUpdate,flags,game_types,icon,level,name,name_de,name_es,name_fr,rarity,restrictions,type,upgrades_from,upgrades_into,vendor_value"
+  server.get('/gw2/v1/item_data/json', async (req, res, next) => {
+    await defaultPath(database, req, res, Item, req.url, active, defaultFields_v2)
+    next()
+  })
+
+  server.get('/gw2/v1/item_data/keys', async (req, res, next) => {
+    await defaultPath(database, req, res, Item, req.url, active, defaultFields_v2, 'key')
     next()
   })
 }
