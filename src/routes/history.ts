@@ -1,5 +1,5 @@
 import {Ctx} from "../Gw2_API";
-import {defaultPath} from '../JS/functions';
+import {defaultPath, beautifyJSON} from '../JS/functions';
 import restify from "restify"
 import {Market_Total, Market_Day, Market_Hour} from "../config/db_entities"
 
@@ -38,6 +38,18 @@ export const History = (ctx: Ctx) =>  {
   })
   server.get('/gw2/v2/history/hourly/csv', async (req, res, next) => {
     await defaultPath(database, req, res, Market_Hour, req.url, active, defaultFields, "csv", {itemID:0}, sorter(req))
+    next()
+  })
+
+  server.get('/gw2/v2/history/day/json', async (req, res, next) => {
+    let day = req.query["date"] || new Date().toISOString();
+    let day_start = day.substring(0,10);
+
+    // some earlier entries have dates ending in all zeros
+    let query = { $or: [ { date: `${day_start}T00:00:01.000Z` }, { date: `${day_start}T00:00:00.000Z` } ] };
+
+    let result = await database.get_items(Market_Day, query, undefined, 0, 0, {itemID: 1});
+    res.sendRaw(200, beautifyJSON(result, "human"), { 'Content-Type': 'application/json; charset=utf-8' })
     next()
   })
 
