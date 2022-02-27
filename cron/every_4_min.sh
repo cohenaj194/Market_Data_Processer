@@ -4,4 +4,4 @@ cd "$parent_path"
 cd ../
 
 echo "Controller: Listings - Get"
-node ./build/src/JS/controller_listings.js
+#node ./build/src/JS/controller_listings.js

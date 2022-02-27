@@ -7,4 +7,4 @@ cd ../
 pkill -f "node ./build/src/JS/controller_gems.js"
 
 echo "Controller: Gems"
-node ./build/src/JS/controller_gems.js
+#node ./build/src/JS/controller_gems.js

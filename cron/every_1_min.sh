@@ -4,4 +4,4 @@ cd "$parent_path"
 cd ../
 
 echo "Controller: Build"
-node ./build/src/JS/controller_build.js
+#node ./build/src/JS/controller_build.js
