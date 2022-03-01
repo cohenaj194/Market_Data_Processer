@@ -15,7 +15,7 @@ async function controller() {
 
   let processed = processItemData (items, itemStats)
 
-  await dbManager.update_bulk<All_Info>(All_Info, processed)
+  await dbManager.update_bulk<All_Info>(All_Info, processed, undefined, undefined, { firstAdded: new Date().toISOString() })
 
   await dbManager.down();
 }
