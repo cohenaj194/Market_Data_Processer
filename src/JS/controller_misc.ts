@@ -200,7 +200,7 @@ async function get_recipes_mystic_forge (dbManager: DB_Manager){
     }
     return tmp;
   })
-  await dbManager.update_bulk(All_Info, results_all_info);
+  await dbManager.update_bulk(All_Info, results_all_info, undefined, undefined, { firstAdded: new Date().toISOString() });
 
   let total_time_all_info = (Date.now() - timer) / 1000;
   console.log(`recipes_mystic_forge_all_info: ${forge_data.length} items in ${total_time_all_info}s`)

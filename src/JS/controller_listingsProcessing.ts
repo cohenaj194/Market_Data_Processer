@@ -514,7 +514,7 @@ async function processHoursToDays(dbManager: DB_Manager, ids: number[]){
     await Promise.all(promises)
 
     await dbManager.update_bulk(Market_Day, days)
-    await dbManager.update_bulk(All_Info, allData)
+    await dbManager.update_bulk(All_Info, allData, undefined, undefined, { firstAdded: new Date().toISOString() })
 
     totals = processTotals(totals, days)
   }
@@ -570,7 +570,7 @@ async function processDaysToMonths(dbManager: DB_Manager, ids: number[]){
     })
     await Promise.all(promises)
 
-    await dbManager.update_bulk(All_Info, allData)
+    await dbManager.update_bulk(All_Info, allData, undefined, undefined, { firstAdded: new Date().toISOString() })
   }
 }
 

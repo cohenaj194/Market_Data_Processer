@@ -101,9 +101,8 @@ export async function controller_recipes(dbManager:DB_Manager, baseURL: string, 
     }
     return tmp;
   })
-  let contains_24 = results_all_info.filter(item => item.id == 24)
-  console.log(contains_24)
-  await dbManager.update_bulk(All_Info, results_all_info);
+
+  await dbManager.update_bulk(All_Info, results_all_info , undefined, undefined, { firstAdded: new Date().toISOString() });
 
   let total_time_all_info = (Date.now() - timer) / 1000;
   console.log(`${controller}_all_info: ${results.length} items in ${total_time_all_info}s`)
@@ -133,7 +132,7 @@ export async function controller_items<T>(dbManager:DB_Manager, baseURL: string,
   let results_locale = await get_endpoint_data_locale(idStr, baseURL);
 
   // add to all_info
-  await dbManager.update_bulk<All_Info>(All_Info, results_locale);
+  await dbManager.update_bulk<All_Info>(All_Info, results_locale, undefined, undefined, { firstAdded: new Date().toISOString() });
   let locale_time =  (Date.now() - timer_locale) / 1000;
   console.log(`${controller}_locale: ${results_locale.length} items in ${locale_time}s`)
   end_messages.push({migration: `${controller}_locale`, items: results_locale.length, time: locale_time})
