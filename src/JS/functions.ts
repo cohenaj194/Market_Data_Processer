@@ -20,10 +20,10 @@ export default functions
 /*
   General functions
  */
-export function getDarthsCDN (url: string) {
+export function getDarthsCDN (url: string): string {
   // using Darth's CDN
   let imgRegex = /https:\/\/render\.guildwars2\.com\/file\/(.*?)\.png/
-  let imgDarth = 'https://icons-gw2.darthmaim-cdn.de/$1.png'
+  let imgDarth = 'https://icons-gw2.darthmaim-cdn.com/$1.png'
   if (typeof url === 'string') {
     return url.replace(imgRegex, imgDarth)
   } else {
