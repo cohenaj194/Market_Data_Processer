@@ -19,6 +19,17 @@ export const Items = (ctx: Ctx) =>  {
     next()
   })
 
+  /*
+  special csv output field for google sheets
+  not perfect but it does reduce teh filesize by 1/8 and cells by 2/7
+  I am unsure which of these gsheets uses in deciding limits
+   */
+  server.get('/gw2/v1/items/g_csv', async (req, res, next) => {
+    let fields =  'id,name,lastUpdate,buy_price,sell_price';
+    await defaultPath(database, req, res, All_Info, req.url, active, fields, 'csv', defaultFind)
+    next()
+  })
+
   server.get('/gw2/v1/items/feed/:type', async (req, res, next) => {
     await defaultPath(database, req, res, All_Info, req.url, active, defaultFields, "feed", undefined, {firstAdded: -1})
     next()
