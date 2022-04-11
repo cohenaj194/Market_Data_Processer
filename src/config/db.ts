@@ -169,7 +169,7 @@ export class DB_Manager {
     }
 
     // takes an array of items, converts it to
-    private static bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>): BulkArray<T> {
+    private static bulk_update_array<T> (data:Array<Partial<T>>, limit:number= 25000, accessor:string = "id", setOnInsert?:Partial<T>, lastUpdate?:String): BulkArray<T> {
         let tmp: BulkArray<T> = { arrays: 0, 0: [] };
         for (let j = 0; j < data.length; j++) {
             let temp: UpdateOne<T> = {
@@ -186,6 +186,9 @@ export class DB_Manager {
 
             if (setOnInsert) {
                 temp.updateOne.update["$setOnInsert"] = setOnInsert
+            }
+            if (lastUpdate) {
+                temp.updateOne.update["$set"]["lastUpdate"] = lastUpdate;
             }
             if (tmp[tmp.arrays].length < limit) {
                 tmp[tmp.arrays].push(temp)
@@ -220,7 +223,7 @@ export class DB_Manager {
     }
 
     // bulk update a lot of individual items
-    public async update_bulk<T>(collection: (new () => T) | string, items: Partial<T>[], limit: number = 100000, accessor: string = "id", setOnInsert?:Partial<T>){
+    public async update_bulk<T>(collection: (new () => T) | string, items: Partial<T>[], limit: number = 100000, accessor: string = "id", setOnInsert?:Partial<T>, lastUpdate?:String){
         // check if the db is initialised
         if(!this.active){return}
 
@@ -232,7 +235,7 @@ export class DB_Manager {
         // take the data
         // bulk it
 
-        let processed = DB_Manager.bulk_update_array(items, limit, accessor, setOnInsert);
+        let processed = DB_Manager.bulk_update_array(items, limit, accessor, setOnInsert, lastUpdate);
 
         // save it
         await this.bulk(collection_string, processed)

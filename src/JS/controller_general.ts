@@ -62,7 +62,7 @@ export async function controller_general<T>(dbManager:DB_Manager, baseURL: strin
 
   let results = await get_endpoint_data<T> (idStr, baseURL, proxy);
 
-  await dbManager.update_bulk<T>(table, results);
+  await dbManager.update_bulk<T>(table, results, undefined, undefined, undefined, new Date().toISOString());
 
   let total_time =  (Date.now() - timer) / 1000;
 
@@ -81,7 +81,7 @@ export async function controller_recipes(dbManager:DB_Manager, baseURL: string, 
 
   let results = await get_endpoint_data<Recipes> (idStr, baseURL, proxy);
 
-  await dbManager.update_bulk<Recipes>(table, results);
+  await dbManager.update_bulk<Recipes>(table, results, undefined, undefined, undefined, new Date().toISOString());
 
   let total_time = (Date.now() - timer) / 1000;
 
@@ -120,7 +120,7 @@ export async function controller_items<T>(dbManager:DB_Manager, baseURL: string,
   // general item info
   let results = await get_endpoint_data<T> (idStr, baseURL, proxy);
 
-  await dbManager.update_bulk<T>(table, results);
+  await dbManager.update_bulk<T>(table, results, undefined, undefined, undefined, new Date().toISOString());
 
   let main_time =  (Date.now() - timer) / 1000;
   console.log(`${controller}_main: ${results.length} items in ${main_time}s`)
@@ -132,7 +132,7 @@ export async function controller_items<T>(dbManager:DB_Manager, baseURL: string,
   let results_locale = await get_endpoint_data_locale(idStr, baseURL);
 
   // add to all_info
-  await dbManager.update_bulk<All_Info>(All_Info, results_locale, undefined, undefined, { firstAdded: new Date().toISOString() });
+  await dbManager.update_bulk<All_Info>(All_Info, results_locale, undefined, undefined, { firstAdded: new Date().toISOString() }, new Date().toISOString());
   let locale_time =  (Date.now() - timer_locale) / 1000;
   console.log(`${controller}_locale: ${results_locale.length} items in ${locale_time}s`)
   end_messages.push({migration: `${controller}_locale`, items: results_locale.length, time: locale_time})
