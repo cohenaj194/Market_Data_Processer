@@ -4,7 +4,7 @@ cd "$parent_path"
 cd ../
 
 # Kill previous build
-pkill -f "node ./build/src/JS/controller_gems.js"
+#pkill -f "node ./build/src/JS/controller_gems.js"
 
 echo "Controller: Gems"
 node ./build/src/JS/controller_gems.js
