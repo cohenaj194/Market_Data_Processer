@@ -780,11 +780,6 @@ fast-decode-uri-component@^1.0.0:
   resolved "https://registry.yarnpkg.com/fast-decode-uri-component/-/fast-decode-uri-component-1.0.1.tgz#46f8b6c22b30ff7a81357d4f59abfae938202543"
   integrity sha512-WKgKWg5eUxvRZGwW8FvfbaH7AXSh2cL+3j5fMGzUMCxWBJ3dV3a7Wz8y2f/uQ0e3B6WmodD3oS54jTQ9HVTIIg==
 
-fast-get@^1.0.2:
-  version "1.0.5"
-  resolved "https://registry.yarnpkg.com/fast-get/-/fast-get-1.0.5.tgz#1127d88dcc56071aa1f73b4b304eefd3139c4f6f"
-  integrity sha512-h+iynCuKyg1Xi86mK85/PgpXHYPWasKuipHsygn6A+6Ck2SgwweCMMEl5y5ycqRXLDWHDtWRnuHbdx/FkXIjvg==
-
 feed@^4.0.0:
   version "4.2.2"
   resolved "https://registry.yarnpkg.com/feed/-/feed-4.2.2.tgz#865783ef6ed12579e2c44bbef3c9113bc4956a7e"
@@ -922,13 +917,6 @@ graceful-fs@^4.1.11, graceful-fs@^4.1.2:
   version "4.2.6"
   resolved "https://registry.yarnpkg.com/graceful-fs/-/graceful-fs-4.2.6.tgz#ff040b2b0853b23c3d31027523706f1885d76bee"
   integrity sha512-nTnJ528pbqxYanhpDYsi4Rd8MAeaBA67+RZ10CM1m3bTAVFEDcd5AuA4a6W5YkGZ1iNXHzZz8T6TBKLeBuNriQ==
-
-gw2e-item-value@^3.4.11:
-  version "3.4.12"
-  resolved "https://registry.yarnpkg.com/gw2e-item-value/-/gw2e-item-value-3.4.12.tgz#c643cb974dfdaaf0d8c192de669933eeb3ecac16"
-  integrity sha512-RZUUXsDS2hg//vJxqVhLDoz3dzu4yhI1+lJ5wsoS6mnMqHFnVU5Jlmi8Ks9Hlx9kq1nQC+aDXmE+n1klK3aBhg==
-  dependencies:
-    fast-get "^1.0.2"
 
 handle-thing@^2.0.0:
   version "2.0.1"

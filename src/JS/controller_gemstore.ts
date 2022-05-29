@@ -4,7 +4,7 @@
 
 let cheerio = require('cheerio');
 import {array_to_keyed_object} from "./functions"
-import { itemGems } from "gw2e-item-value";
+//import { itemGems } from "gw2e-item-value";
 import Proxy from "../classes/Proxy"
 import { DB_Manager } from "../config/db"
 import { Gem_Store_Catalog, Gem_Store_Categories, Gem_Store_Index } from "../config/db_entities"
@@ -120,10 +120,12 @@ async function processCatalog(dbManager: DB_Manager, url: string){
     item.categoriesOld = item.categoriesOld.filter((v,i,a)=>a.findIndex(t=>(JSON.stringify(t) === JSON.stringify(v)))===i)
 
     if(typeof item.dataId !== "undefined"){
+      /*
       let gemPrice = itemGems(item.dataId)
       if(gemPrice){
         item.gemPrice = gemPrice.gems
       }
+       */
     }
 
     item.uuid = uuid
