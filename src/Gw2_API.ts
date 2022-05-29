@@ -1,4 +1,4 @@
-import { name,version, port, env, ga, db } from "./config/config"
+import { name,version, port, env, db } from "./config/config"
 import restify from "restify"
 import { DB_Manager } from "./config/db"
 import { db_entities } from './config/db_entities'
@@ -8,7 +8,6 @@ import corsMiddleware from "restify-cors-middleware";
 export interface Ctx {
   database: DB_Manager
   server:  restify.Server
-  ga: string
 }
 
 // setup server
@@ -30,7 +29,7 @@ server.listen(port, async () => {
   let database = new DB_Manager()
   await database.lift(db.uri, db.database, db_entities)
 
-  routes({ database, server, ga })
+  routes({ database, server })
 
   // report success
   console.log(`[info]: ${name} ${version} ready to accept connections on port ${port} in ${env} environment.`)

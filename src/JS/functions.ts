@@ -1,11 +1,8 @@
-import ua from "universal-analytics"
-let uuid = require('uuid-by-string')
 import * as csv from 'fast-csv';
 const JsonStreamStringify = require('json-stream-stringify');
 let Feed = require('feed').Feed;
 import restify from "restify"
 
-import {key, ga} from "../config/config"
 import {DB_Manager} from "../config/db";
 import Proxy from "../classes/Proxy";
 import {FilterQuery} from "mongodb";
@@ -330,19 +327,6 @@ export function filterSorter (filterQuery: string): FilterQuery<any> {
   return filter
 }
 
-export function sendPageView (req: restify.Request) {
-  let currentUuid: string = uuid(`${req.userAgent()}_${req.headers['accept-language']}_${req.headers['x-forwarded-for']}`);
-  let pageView = {
-    dp: req.href(),
-    ua: req.userAgent(),
-    uip: req.headers['x-forwarded-for']
-  }
-
-  ua(ga, currentUuid, { https: true })
-      .pageview(pageView)
-      .send()
-}
-
 /*
   These manage teh endpoints
  */
@@ -365,7 +349,7 @@ export async function defaultPath<T> (
     defaultHeaders?: string,
     transform?: (row: any) => any
 ) {
-  if (req.header('auth') !== key) { sendPageView(req) }
+
   if (typeof defaultSort === 'undefined') { defaultSort = { id: 1 } }
   let sortedQuery = querySorter(req.query, active, defaultFields, defaultFind)
   let limit = 0
