@@ -4,7 +4,10 @@
 /.idea
 /coverage
 
+# outputs
 /build
+/result
+result
 
 /rust/target
 
