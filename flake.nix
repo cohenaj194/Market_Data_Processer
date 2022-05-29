@@ -214,7 +214,7 @@
               };
             };
              
-            systemd.timers."${cfg.prefix}${cfg.user}_hour_01" = {
+            systemd.timers."${cfg.prefix}${cfg.user}_hour_02" = {
               description="Run Dw2 API Hour 02";
               
               wantedBy = [ "timers.target" ];
