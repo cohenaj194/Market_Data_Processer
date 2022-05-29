@@ -99,7 +99,158 @@
             };
             
             # add timers ehre
+            systemd.services."${cfg.prefix}${cfg.user}_min_01" = {
+              description = "Dw2 API Min 01";
+              
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network-online.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${pkgs.bash}/bin/bash -c 'PATH=${nodejs}/bin:$PATH && ${self.defaultPackage."${system}"}/cron/min_01.sh'";
+                EnvironmentFile = "${cfg.config}";
+              };
+            };
+             
+            systemd.timers."${cfg.prefix}${cfg.user}_min_01" = {
+              description="Run Dw2 API Min 01";
+              
+              wantedBy = [ "timers.target" ];
+              partOf = [ "${cfg.user}_update.service" ];
+              timerConfig = {
+                OnCalendar = "*-*-* *:*:00";
+                Unit = "${cfg.prefix}${cfg.user}_min_01.service";
+                Persistent=true;
+              };
+            };
             
+            
+            systemd.services."${cfg.prefix}${cfg.user}_min_04" = {
+              description = "Dw2 API Min 04";
+              
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network-online.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${pkgs.bash}/bin/bash -c 'PATH=${nodejs}/bin:$PATH && ${self.defaultPackage."${system}"}/cron/min_04.sh'";
+                EnvironmentFile = "${cfg.config}";
+              };
+            };
+             
+            systemd.timers."${cfg.prefix}${cfg.user}_min_04" = {
+              description="Run Dw2 API Min 04";
+              
+              wantedBy = [ "timers.target" ];
+              partOf = [ "${cfg.user}_update.service" ];
+              timerConfig = {
+                OnCalendar = "*-*-* *:*:00/4";
+                Unit = "${cfg.prefix}${cfg.user}_min_04.service";
+                Persistent=true;
+              };
+            };
+            
+            systemd.services."${cfg.prefix}${cfg.user}_min_15" = {
+              description = "Dw2 API Min 15";
+              
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network-online.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${pkgs.bash}/bin/bash -c 'PATH=${nodejs}/bin:$PATH && ${self.defaultPackage."${system}"}/cron/min_15.sh'";
+                EnvironmentFile = "${cfg.config}";
+              };
+            };
+             
+            systemd.timers."${cfg.prefix}${cfg.user}_min_15" = {
+              description="Run Dw2 API Min 15";
+              
+              wantedBy = [ "timers.target" ];
+              partOf = [ "${cfg.user}_update.service" ];
+              timerConfig = {
+                OnCalendar = "*-*-* *:*:00/15";
+                Unit = "${cfg.prefix}${cfg.user}_min_15.service";
+                Persistent=true;
+              };
+            };
+            
+            
+            systemd.services."${cfg.prefix}${cfg.user}_hour_01" = {
+              description = "Dw2 API Hour 01";
+              
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network-online.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${pkgs.bash}/bin/bash -c 'PATH=${nodejs}/bin:$PATH && ${self.defaultPackage."${system}"}/cron/hour_01.sh'";
+                EnvironmentFile = "${cfg.config}";
+              };
+            };
+             
+            systemd.timers."${cfg.prefix}${cfg.user}_hour_01" = {
+              description="Run Dw2 API Hour 01";
+              
+              wantedBy = [ "timers.target" ];
+              partOf = [ "${cfg.user}_update.service" ];
+              timerConfig = {
+                OnCalendar = "*-*-* *:00:00";
+                Unit = "${cfg.prefix}${cfg.user}_hour_01.service";
+                Persistent=true;
+              };
+            };
+            
+            systemd.services."${cfg.prefix}${cfg.user}_hour_02" = {
+              description = "Dw2 API Hour 02";
+              
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network-online.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${pkgs.bash}/bin/bash -c 'PATH=${nodejs}/bin:$PATH && ${self.defaultPackage."${system}"}/cron/hour_02.sh'";
+                EnvironmentFile = "${cfg.config}";
+              };
+            };
+             
+            systemd.timers."${cfg.prefix}${cfg.user}_hour_01" = {
+              description="Run Dw2 API Hour 02";
+              
+              wantedBy = [ "timers.target" ];
+              partOf = [ "${cfg.user}_update.service" ];
+              timerConfig = {
+                OnCalendar = "*-*-* *:00:00/2";
+                Unit = "${cfg.prefix}${cfg.user}_hour_02.service";
+                Persistent=true;
+              };
+            };
+            
+            
+            systemd.services."${cfg.prefix}${cfg.user}_day_01" = {
+              description = "Dw2 API Day 01";
+              
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network-online.target" ];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${pkgs.bash}/bin/bash -c 'PATH=${nodejs}/bin:$PATH && ${self.defaultPackage."${system}"}/cron/day_01.sh'";
+                EnvironmentFile = "${cfg.config}";
+              };
+            };
+             
+            systemd.timers."${cfg.prefix}${cfg.user}_day_01" = {
+              description="Run Dw2 API Day 01";
+              
+              wantedBy = [ "timers.target" ];
+              partOf = [ "${cfg.user}_update.service" ];
+              timerConfig = {
+                OnCalendar = "*-*-* 00:30:00";
+                Unit = "${cfg.prefix}${cfg.user}_day_01.service";
+                Persistent=true;
+              };
+            };
             
           };
 
