@@ -505,13 +505,13 @@ export async function defaultPathFeed<T>(dbManager: DB_Manager, res: restify.Res
       }
 
       if(item.blurb){
-        content += item.blurb.replace(/(?:\r\n|\r|\n)/g, newLine);
+        content += item.blurb.replace(/\r\n|\r|\n/g, newLine);
         content += newLine
         content += newLine
       }
 
       if(item.description){
-        content += item.description.replace(/(?:\r\n|\r|\n)/g, newLine);
+        content += item.description.replace(/\r\n|\r|\n/g, newLine);
         content += newLine
         content += newLine
       }
@@ -560,7 +560,7 @@ export async function defaultPathFeed<T>(dbManager: DB_Manager, res: restify.Res
       }
 
       if(item.description){
-        content += item.description.replace(/(?:\r\n|\r|\n)/g, newLine);
+        content += item.description.replace(/\r\n|\r|\n/g, newLine);
         content += newLine
         content += newLine
       }
