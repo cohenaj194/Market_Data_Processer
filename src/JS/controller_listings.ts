@@ -38,7 +38,7 @@ async function main(){
 
   let {all_info, market_data} = process_data_raw_controller(data_raw, existingItems);
 
-  await dbManager.update_bulk(All_Info, all_info, undefined, undefined, { firstAdded: new Date().toISOString() });
+  await dbManager.update_bulk(All_Info, all_info, undefined, undefined, { firstAdded: new Date().toISOString() }, new Date().toISOString());
   await dbManager.update_bulk(Market_Minute, market_data);
 
   let total_time =  (Date.now() - timer) / 1000;
