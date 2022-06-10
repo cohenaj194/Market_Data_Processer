@@ -9,57 +9,32 @@ cache:
   paths:
     - node_modules/
 
-before_script:
-  # Check for ssh-agent + rsync and install if not present
-  - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y  )'
-  - eval $(ssh-agent -s)
-  # Inject the remote's private key
-  - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
-  - mkdir -p ~/.ssh
-  - chmod 700 ~/.ssh
-  # Append keyscan output into known hosts
-  - ssh-keyscan $SERVER_IP_FRONTEND >> ~/.ssh/known_hosts
-  - ssh-keyscan $SERVER_IP_BACKEND >> ~/.ssh/known_hosts
-  - chmod 644 ~/.ssh/known_hosts
 
-install_dependencies:
+install_build:
   stage: build
   script:
     - yarn
+    - yarn build
   artifacts:
     paths:
       - node_modules/
   only:
     refs:
-      - master
+      - main
     changes:
-      - cron/**/*
       - src/**/*
 
-testing:
-  stage: test
-  script: yarn test
-  only:
-    refs:
-      - master
-    changes:
-      - cron/**/*
-      - src/**/*
-
-frontend:
+# from https://docs.gitlab.com/ee/ci/pipelines/multi_project_pipelines.html
+# so simple to deploy now
+nixos:
   stage: deploy
-  script:
-    - ssh $SERVER_USER@$SERVER_IP_FRONTEND "cd ${FOLDER_PATH_FRONTEND} && yarn ${UPDATE_CMD_FRONTEND}"
+  variables:
+    PACKAGE_NAME: "silver_api_dw2"
+    UPDATE_FLAKE: "yes"
+  trigger: nix17/nixos-config
   only:
     refs:
       - master
     changes:
-      - cron/**/*
       - src/**/*
 
-#backend:
-#  stage: deploy
-#  script:
-#    - ssh $SERVER_USER@$SERVER_IP_BACKEND "cd ${FOLDER_PATH_BACKEND} && yarn ${UPDATE_CMD_BACKEND}"
-#  only:
-#    - master
