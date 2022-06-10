@@ -34,7 +34,6 @@ nixos:
   trigger: nix17/nixos-config
   only:
     refs:
-      - master
+      - main
     changes:
       - src/**/*
-
