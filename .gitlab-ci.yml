@@ -21,8 +21,6 @@ install_build:
   only:
     refs:
       - main
-    changes:
-      - src/**/*
 
 # from https://docs.gitlab.com/ee/ci/pipelines/multi_project_pipelines.html
 # so simple to deploy now
@@ -35,5 +33,3 @@ nixos:
   only:
     refs:
       - main
-    changes:
-      - src/**/*
