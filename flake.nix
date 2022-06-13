@@ -101,7 +101,7 @@
 
             # controller_listingsProcessing
             "controller_listingsProcessing.js min"  = "*:00/15";
-            "controller_listingsProcessing.js hour" = "*:00/4:00";
+            "controller_listingsProcessing.js hour" = "00/4:00";
             "controller_listingsProcessing.js day"  = "00:30:00";
 
           };
