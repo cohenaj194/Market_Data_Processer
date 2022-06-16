@@ -26,7 +26,7 @@ function processItemData (items: Item[], stats: {[p: string]: Item_Stats}): Part
     let item = items[i]
 
     let itemData:Partial<All_Info> = {}
-    itemData.lastUpdate = item.lastUpdate
+    //itemData.lastUpdate = item.lastUpdate
     itemData.id = item.id
     itemData.name = item.name
     itemData.level = item.level
