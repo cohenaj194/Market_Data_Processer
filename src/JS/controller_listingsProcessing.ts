@@ -109,9 +109,13 @@ function calculateSoldController (tmp: Keyed_Market_Merged, accessor: string, cu
       if(lastMarketData[category + "_cutoff_price_before"][progressionValues[j]] !== currentMarketData[category + "_cutoff_price_after"][progressionValues[j]]){continue}
     }
 
-    cutoffValue = progressionValues[j]
-    cutoffChange = currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] - lastMarketData[category + "_cutoff_qty_before"][progressionValues[j]]
-    break
+	  cutoffValue = progressionValues[j]
+	  cutoffChange = currentMarketData[category + "_cutoff_qty_after"][progressionValues[j]] - lastMarketData[category + "_cutoff_qty_before"][progressionValues[j]]
+		//console.log(cutoffValue, cutoffChange)
+	  // try again
+	  if(cutoffChange === 0){continue}
+
+	  break
   }
 
   let sold, listed, delisted
