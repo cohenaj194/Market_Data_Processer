@@ -107,8 +107,9 @@ export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string
   let chunked = chunkArray (ids_strings, perChunk)
   for(let i=0;i<chunked.length;i++){
     let promises = chunked[i].map(async (idStr) => {
-      let result:T[] = await proxyFunction.get(`${baseURL}?ids=${idStr}`).then(result => result.data).catch(err => {console.log(err); return []})
-      details.push(...result)
+      await proxyFunction.get(`${baseURL}?ids=${idStr}`)
+        .then(result => {if(result.data.length > 0){details.push(...result.data)}})
+        .catch(err => {console.log(err)})
     })
     await Promise.all(promises)
   }
