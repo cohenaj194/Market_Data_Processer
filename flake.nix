@@ -98,6 +98,7 @@
             "controller_general.js"   = "*:00:00";
             "controller_itemData.js"  = "*:00:00";
             "controller_misc.js"      = "*:00:00";
+            "controller_gemstore.js"  = "*:00:00";
 
             # controller_listingsProcessing
             "controller_listingsProcessing.js min"  = "*:00/15";
