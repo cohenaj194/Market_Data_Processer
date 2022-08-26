@@ -41,12 +41,10 @@ function processItemData (items: Item[], stats: {[p: string]: Item_Stats}): Part
     itemData.AccountBound = false
     if (item.details) {
       itemData.weaponType = item.details.type
-      if (item.details.infix_udbManagerrade) {
-        if (item.details.infix_udbManagerrade.id && item.details.infix_udbManagerrade.id !== '') {
-          itemData.statID = item.details.infix_udbManagerrade.id
-          if (stats[itemData.statID]) {
-            itemData.statName = stats[itemData.statID].name
-          }
+      if (item.details.infix_upgrade && item.details.infix_upgrade.id && item.details.infix_upgrade.id !== '') {
+        itemData.statID = item.details.infix_upgrade.id
+        if (stats[itemData.statID]) {
+          itemData.statName = stats[itemData.statID].name
         }
       }
       if (item.details.suffix_item_id && item.details.suffix_item_id !== '') {
