@@ -89,21 +89,21 @@
           # modify these
           scripts_path = "/build/src/JS/";
           scripts = {
-            # minute
-            "controller_build.js"     = "*-*-* *:*:00";
-            "controller_listings.js"  = "*:0/4";
-            "controller_gems.js"      = "*:0/15";
-            
-            # hour
-            "controller_general.js"   = "*:00:00";
-            "controller_itemData.js"  = "*:00:00";
-            "controller_misc.js"      = "*:00:00";
+#            # minute
+#            "controller_build.js"     = "*-*-* *:*:00";
+#            "controller_listings.js"  = "*:0/4";
+#            "controller_gems.js"      = "*:0/15";
+#
+#            # hour
+#            "controller_general.js"   = "*:00:00";
+#            "controller_itemData.js"  = "*:00:00";
+#            "controller_misc.js"      = "*:00:00";
             "controller_gemstore.js"  = "*:00:00";
-
-            # controller_listingsProcessing
-            "controller_listingsProcessing.js min"  = "*:00/15";
-            "controller_listingsProcessing.js hour" = "00/4:00";
-            "controller_listingsProcessing.js day"  = "00:30:00";
+#
+#            # controller_listingsProcessing
+#            "controller_listingsProcessing.js min"  = "*:00/15";
+#            "controller_listingsProcessing.js hour" = "00/4:00";
+#            "controller_listingsProcessing.js day"  = "00:30:00";
 
           };
           
