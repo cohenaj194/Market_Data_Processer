@@ -6,6 +6,8 @@
     utils.url = "github:numtide/flake-utils";
   };
 
+  nixConfig.bash-prompt-suffix = "[Dw2 Dev] ";
+
   outputs = { self, nixpkgs, utils, ... }: utils.lib.eachDefaultSystem (system:
     let
 
@@ -22,6 +24,14 @@
       nodejs = pkgs.pkgs.nodejs-16_x;
 
     in rec {
+
+      devShell = pkgs.mkShell {
+        name = "Dw2 build env";
+        nativeBuildInputs = [
+          nodejs
+        ];
+        shellHook = ''export EDITOR="${pkgs.nano}/bin/nano --nonewlines"'';
+      };
 
       packages."${package_name}" = let
           original = pkgs.mkYarnPackage {
