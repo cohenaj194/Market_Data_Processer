@@ -121,6 +121,20 @@ function get_progression_defaults (): Cutoff {
 }
 
 function process_data_raw (dataRaw: Listings_API, existingItems: {[p: string]: All_Info}): { data_AllData: Partial<All_Info>, data_market: Market_Minute} {
+  // just in case
+  if (typeof dataRaw === 'undefined') {
+    return;
+  }
+  if (typeof dataRaw.sells === 'undefined') {
+    return;
+  }
+  if (typeof dataRaw.buys === 'undefined') {
+    return;
+  }
+  if (typeof dataRaw.id === 'undefined') {
+    return;
+  }
+
   let tmp: Partial<All_Info> = {}
   tmp.id = dataRaw.id
   tmp.marketable = true
