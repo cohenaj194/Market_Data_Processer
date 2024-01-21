@@ -85,9 +85,11 @@ function process_data_raw_controller (data_raw: Listings_API[], existingItems: A
   let existing_keyed = array_to_keyed_object(existingItems, "id")
 
   for(let i=0;i< data_raw.length;i++){
-    let {data_AllData, data_market} = process_data_raw(data_raw[i], existing_keyed)
-    all_info_array.push(data_AllData);
-    market_data_array.push(data_market);
+    let tmp = process_data_raw(data_raw[i], existing_keyed);
+    if(tmp !== null){
+      all_info_array.push(tmp.data_AllData);
+      market_data_array.push(tmp.data_market);
+    }
   }
 
   return {
@@ -123,16 +125,16 @@ function get_progression_defaults (): Cutoff {
 function process_data_raw (dataRaw: Listings_API, existingItems: {[p: string]: All_Info}): { data_AllData: Partial<All_Info>, data_market: Market_Minute} {
   // just in case
   if (typeof dataRaw === 'undefined') {
-    return;
+    return null;
   }
   if (typeof dataRaw.sells === 'undefined') {
-    return;
+    return null;
   }
   if (typeof dataRaw.buys === 'undefined') {
-    return;
+    return null;
   }
   if (typeof dataRaw.id === 'undefined') {
-    return;
+    return null;
   }
 
   let tmp: Partial<All_Info> = {}
