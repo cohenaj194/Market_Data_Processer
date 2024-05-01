@@ -21,7 +21,7 @@ async function controller () {
   await dbManager.lift(db.uri, db.database)
 
   // run all of these in parallel
-  await Promise.all([
+  await Promise.allSettled([
     get_raid(dbManager),
     get_festival_four_winds(dbManager),
     get_recipes_mystic_forge(dbManager)

@@ -452,7 +452,7 @@ async function processMinToHours(dbManager: DB_Manager, ids: number[]){
       }
       
     })
-    await Promise.all(promises)
+    await Promise.allSettled(promises)
 
     await dbManager.update_bulk(Market_Hour, hours)
   }
@@ -515,7 +515,7 @@ async function processHoursToDays(dbManager: DB_Manager, ids: number[]){
         allData.push(temp)
       }
     })
-    await Promise.all(promises)
+    await Promise.allSettled(promises)
 
     await dbManager.update_bulk(Market_Day, days)
     await dbManager.update_bulk(All_Info, allData, undefined, undefined, { firstAdded: new Date().toISOString() })
@@ -572,7 +572,7 @@ async function processDaysToMonths(dbManager: DB_Manager, ids: number[]){
         allData.push(temp)
       }
     })
-    await Promise.all(promises)
+    await Promise.allSettled(promises)
 
     await dbManager.update_bulk(All_Info, allData, undefined, undefined, { firstAdded: new Date().toISOString() })
   }

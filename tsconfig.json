@@ -9,7 +9,10 @@
     "target": "es6",
     "sourceMap": true,
     "outDir": "build",
-    "rootDir": "./"
+    "rootDir": "./",
+    "lib": [
+      "es2020"
+    ]
   },
   "exclude": [
     "node_modules",

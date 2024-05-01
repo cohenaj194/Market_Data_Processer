@@ -109,9 +109,9 @@ export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string
     let promises = chunked[i].map(async (idStr) => {
       await proxyFunction.get(`${baseURL}?ids=${idStr}`)
         .then(result => {if(result.data.length > 0){details.push(...result.data)}})
-        .catch(err => {console.log(err)})
+        .catch(() => {console.log(`Failed to fetch ID's: ${idStr}`)})
     })
-    await Promise.all(promises)
+    await Promise.allSettled(promises)
   }
 
   return details

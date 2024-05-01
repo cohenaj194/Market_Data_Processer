@@ -33,7 +33,7 @@ async function controller (option:string = "normal") {
       controller_general(dbManager, "https://api.guildwars2.com/v2/itemstats", "item_stats", Item_Stats, 170, full_refresh).catch(err => console.log(err)),
     ]
 
-    await Promise.all(running).then(()=>{console.log("Incremental Complete")})
+    await Promise.allSettled(running).then(()=>{console.log("Incremental Complete")})
   }else{
     let full_refresh = true;
     // in series
@@ -212,7 +212,7 @@ export async function get_endpoint_data_locale(ids_strings: string[], baseURL:st
         }
       })
 
-      await Promise.all(promises)
+      await Promise.allSettled(promises)
     }
   }
 
