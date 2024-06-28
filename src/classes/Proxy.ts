@@ -25,16 +25,22 @@ export default class Proxy{
     }
   }
 
-  get(input){
-    if(typeof input !== "string" && typeof input !== "object"){return}
+  get(input: string | AxiosRequestConfig, error_res?: string) {
+    if (typeof input !== "string" && typeof input !== "object") {
+      return;
+    }
 
     let config = this.generateConfig(input)
 
-    return Proxy.getData(config)
-  }
-
-  private static getData(config: AxiosRequestConfig){
     return axios(config)
+    .then((res) => res)
+    .catch(() => {
+      if (error_res) {
+        throw error_res;
+      } else {
+        throw input
+      }
+    });
   }
 
   private generateConfig(input: string | AxiosRequestConfig): AxiosRequestConfig{

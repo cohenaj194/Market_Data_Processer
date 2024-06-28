@@ -101,17 +101,29 @@ export function sorter (a: number | string, b: number | string, reverse: boolean
   return 0
 }
 
-export async function get_endpoint_data<T>(ids_strings: string[], baseURL:string, proxyFunction: Proxy, perChunk:  number=20):Promise<T[]> {
-  let details:T[] = []
+export async function get_endpoint_data<T>(ids_strings: string[], baseURL: string, proxyFunction: Proxy, perChunk: number = 20): Promise<T[]> {
+  let details: T[] = []
 
-  let chunked = chunkArray (ids_strings, perChunk)
-  for(let i=0;i<chunked.length;i++){
-    let promises = chunked[i].map(async (idStr) => {
-      await proxyFunction.get(`${baseURL}?ids=${idStr}`)
-        .then(result => {if(result.data.length > 0){details.push(...result.data)}})
-        .catch(() => {console.log(`Failed to fetch ID's: ${idStr}`)})
-    })
-    await Promise.allSettled(promises)
+  for(const chunk of chunkArray(ids_strings, perChunk)){
+    let promises = chunk.map(
+      (idStr) => proxyFunction.get(`${baseURL}?ids=${idStr}`, idStr)
+    );
+
+    await Promise.allSettled(promises).then((results) =>
+      results.forEach((result) => {
+        switch (result.status) {
+          case "fulfilled":
+            if (result.value.data.length > 0) {
+              details.push(...result.value.data)
+            }
+            break;
+          case "rejected":
+            console.error(`Failed to fetch ID's: ${result.reason}`)
+            break;
+        }
+      }),
+    );
+
   }
 
   return details
