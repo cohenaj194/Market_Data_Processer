@@ -5,7 +5,7 @@ import restify from "restify"
 
 import {DB_Manager} from "../config/db";
 import Proxy from "../classes/Proxy";
-import {FilterQuery} from "mongodb";
+import {Filter} from "mongodb";
 
 const functions = {
   // used for teh JS modules
@@ -177,9 +177,9 @@ interface QuerySorter {
   beautify: string;
   fields: string;
   project: string[];
-  find: FilterQuery<any>
+  find: Filter<any>
 }
-export function querySorter (query: Query, active: Active, defaultFields: string, defaultFind: FilterQuery<any>): QuerySorter {
+export function querySorter (query: Query, active: Active, defaultFields: string, defaultFind: Filter<any>): QuerySorter {
   let result: QuerySorter = {
     beautify: "",
     fields: "",
@@ -276,11 +276,11 @@ export function querySorter (query: Query, active: Active, defaultFields: string
   return result
 }
 
-export function filterSorter (filterQuery: string): FilterQuery<any> {
-  let filter: FilterQuery<any> = {}
+export function filterSorter (Filter: string): Filter<any> {
+  let filter: Filter<any> = {}
 
-  if (filterQuery.length >= 3 && filterQuery.indexOf(':') !== -1) {
-    let splitFilter = filterQuery.split(',')
+  if (Filter.length >= 3 && Filter.indexOf(':') !== -1) {
+    let splitFilter = Filter.split(',')
     if (typeof splitFilter === 'object') {
       for (let i = 0; i < splitFilter.length; i++) {
         if (splitFilter[i].length >= 3) {

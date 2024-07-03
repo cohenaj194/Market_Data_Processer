@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@types/axios": "^0.14.0",
-    "@types/mongodb": "^3.6.8",
+    "@types/mongodb": "3.6.20",
     "@types/node": "^13.13.5",
     "@types/restify": "^8.4.2",
     "@types/restify-cors-middleware": "^1.0.1",
@@ -40,7 +40,7 @@
     "fast-csv": "^3.4.0",
     "feed": "^4.0.0",
     "json-stream-stringify": "^2.0.1",
-    "mongodb": "^3.6.4",
+    "mongodb": "4.17.2",
     "restify": "^8.2.0",
     "restify-cors-middleware": "^1.1.1"
   }

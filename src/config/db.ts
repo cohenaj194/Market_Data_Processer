@@ -1,4 +1,4 @@
-import {MongoClient, Db, FilterQuery} from "mongodb"
+import {MongoClient, Db, Filter} from "mongodb"
 
 export interface MongoIndex {
     [propName: string]: number
@@ -95,7 +95,7 @@ export class DB_Manager {
     public async lift(connection_url: string, database: string, db_entities?: {new(): any}[]){
         console.time("Database: Total");
         console.time("Database: Connecting");
-        this.client = await MongoClient.connect(connection_url, { useNewUrlParser: true, useUnifiedTopology: true }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
+        this.client = await MongoClient.connect(connection_url, { }).catch(async(err) => {err.misc = "MongoDB failed to connect, exiting"; await console.log(err); process.exit(1) });
         this.db = this.client.db(database);
         console.timeEnd("Database: Connecting");
 
@@ -243,7 +243,7 @@ export class DB_Manager {
 
     // ive found that I can go OOM if the quantity of items to delete is too big.
     // this si a workaround
-    public async delete_bulk<T>(collection: (new () => T) | string, query: FilterQuery<T>, accessor:string = "id", limit: number = 100000){
+    public async delete_bulk<T>(collection: (new () => T) | string, query: Filter<T>, accessor:string = "id", limit: number = 100000){
         if(!this.active){return}
 
         // first check the collection
@@ -269,11 +269,14 @@ export class DB_Manager {
         }
         for(let i=0;i<project.length;i++){
             tmp[project[i]] = 1;
+            if(project[i] === ''){
+                delete tmp[project[i]];
+            }
         }
         return tmp;
     }
 
-    public async get_items<T>(collection: (new () => T) | string, query: FilterQuery<T>, project?: string[], limit:number=0, skip:number=0, sort: Projection_Sort = {}):Promise<T[]>{
+    public async get_items<T>(collection: (new () => T) | string, query: Filter<T>, project?: string[], limit:number=0, skip:number=0, sort: Projection_Sort = {}):Promise<T[]>{
         if(!this.active){return []}
 
         // first check the collection
@@ -282,16 +285,21 @@ export class DB_Manager {
 
         let projection = this.process_project(project);
 
-        return this.db
-            .collection(collection_string)
-            .find(query)
-            .project(projection)
-            .skip(skip)
-            .limit(limit)
-            .sort(sort)
-            .toArray()
 
-            .catch((err) => {console.log(err);return []});
+        return this.db
+        .collection(collection_string)
+        .find(query)
+        .project(projection)
+        .skip(skip)
+        .limit(limit)
+        // @ts-ignore
+        .sort(sort)
+        .toArray()
+        .catch((err) => {
+            console.log("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+            console.log(err);
+            return [];
+        }) as unknown as T[];
 
     }
 }
