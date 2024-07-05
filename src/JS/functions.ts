@@ -104,8 +104,7 @@ export function sorter (a: number | string, b: number | string, reverse: boolean
 export async function get_endpoint_data<T>(ids_strings: string[], baseURL: string, proxyFunction: Proxy, perChunk: number = 20): Promise<T[]> {
   let details: T[] = []
 
-  for(const chunk of chunkArray(ids_strings, perChunk)){
-    let promises = chunk.map(
+    let promises = ids_strings.map(
       (idStr) => proxyFunction.get(`${baseURL}?ids=${idStr}`, idStr)
     );
 
@@ -123,8 +122,6 @@ export async function get_endpoint_data<T>(ids_strings: string[], baseURL: strin
         }
       }),
     );
-
-  }
 
   return details
 }
