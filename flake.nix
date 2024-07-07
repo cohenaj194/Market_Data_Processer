@@ -69,53 +69,51 @@
           root_dir = self.defaultPackage."${system}";
           
           # oneshot scripts to run
-          serviceGenerator = mapAttrs' (script: time: nameValuePair (service_name script) {
-            description = "Dw2 API ${script}";
-
-            wantedBy = [  ];
-            after = [ "network-online.target" ];
+          serviceGenerator = entry: (nameValuePair (service_name entry.script) {
+            description = "Dw2 API ${entry.script}";
+            wantedBy = [];
+            after = [];
             serviceConfig = {
               Type = "oneshot";
               DynamicUser=true;
-              ExecStart = "${nodejs}/bin/node ${root_dir}${scripts_path}${script}";
+              ExecStart = "${nodejs}/bin/node ${root_dir}${scripts_path}${entry.script}";
               WorkingDirectory="${root_dir}";
               EnvironmentFile = "${cfg.config}";
-            };
+            } // lib.optionalAttrs (!(isNull entry.timeout)) {TimeoutStartSec="${entry.timeout}";};
           });
           
           # each timer will run the above service
-          timerGenerator = mapAttrs' (script: time: nameValuePair (service_name script) {
-            description="Run Dw2 API ${script}";
-            
-            wantedBy = [ "timers.target" ];
-            partOf = [ "${service_name script}.service" ];
+          timerGenerator = entry: (nameValuePair (service_name entry.script) {
+            description="Run Dw2 API ${entry.script}";
+            wantedBy = ["timers.target"];
+            partOf = ["${service_name entry.script}.service"];
             timerConfig = {
-              OnCalendar = time;
-              Unit = "${service_name script}.service";
+              OnCalendar = entry.time;
+              Unit = "${service_name entry.script}.service";
               Persistent=true;
             };
           });
           
           # modify these
           scripts_path = "/build/src/JS/";
-          scripts = {
+          scripts = [
             # minute
-            "controller_build.js"     = "*-*-* *:*:00";
-            "controller_listings.js"  = "*:0/4";
-            "controller_gems.js"      = "*:0/15";
+            {script = "controller_build.js"; timer="*-*-* *:*:00"; timeout=null;}
+            {script = "controller_listings.js"; timer="*:0/4"; timeout="180";}
+            {script = "controller_gems.js"; timer="*:0/15"; timeout=null;}
 
             # hour
-            "controller_general.js"   = "*:00:00";
-            "controller_itemData.js"  = "*:00:00";
-            "controller_misc.js"      = "*:00:00";
-            "controller_gemstore.js"  = "*:00:00";
+            {script = "controller_general.js"; timer="*:00:00"; timeout=null;}
+            {script = "controller_itemData.js"; timer="*:00:00"; timeout=null;}
+            {script = "controller_misc.js"; timer="*:00:00"; timeout=null;}
+            {script = "controller_gemstore.js"; timer="*:00:00"; timeout=null;}
 
             # controller_listingsProcessing
-            "controller_listingsProcessing.js min"  = "*:00/15";
-            "controller_listingsProcessing.js hour" = "00/4:00";
-            "controller_listingsProcessing.js day"  = "00:30:00";
+            {script = "controller_listingsProcessing.js min"; timer="*:00/15"; timeout=null;}
+            {script = "controller_listingsProcessing.js hour"; timer="00/4:00"; timeout=null;}
+            {script = "controller_listingsProcessing.js day"; timer="00:30:00"; timeout=null;}
 
-          };
+          ];
           
         in {
           options.services."${package_name}" = {
@@ -164,10 +162,10 @@
               };
             
             # add the other services
-            } // serviceGenerator scripts;
+            } // lib.mkMerge (lib.lists.forEach scripts serviceGenerator);
              
             # timers to run the above services
-            systemd.timers = timerGenerator scripts;
+            systemd.timers = lib.mkMerge (lib.lists.forEach scripts timerGenerator);
    
           };
 
