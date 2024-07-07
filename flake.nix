@@ -91,7 +91,7 @@
               wantedBy = ["timers.target"];
               partOf = ["${service_name entry.script}.service"];
               timerConfig = {
-                OnCalendar = entry.time;
+                OnCalendar = entry.timer;
                 Unit = "${service_name entry.script}.service";
                 Persistent=true;
               };
