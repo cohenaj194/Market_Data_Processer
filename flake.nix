@@ -148,25 +148,30 @@
 
           config = mkIf cfg.enable {
 
-            systemd.services = {
-              "${cfg.prefix}${cfg.user}" = {
-                description = "Dw2 API";
+            systemd.services = lib.mkMerge (
+              [
+                {
+                  "${cfg.prefix}${cfg.user}" = {
+                    description = "Dw2 API";
 
-                wantedBy = [ "multi-user.target" ];
-                after = [ "network-online.target" ];
-                wants = [ ];
-                serviceConfig = {
-                  # fill figure this out in teh future
-                  DynamicUser=true;
-                  Restart = "always";
-                  ExecStart = "${nodejs}/bin/node ${root_dir}";
-                  WorkingDirectory="${root_dir}";
-                  EnvironmentFile = "${cfg.config}";
-                };
-              };
-            
-            # add the other services
-            } // lib.mkMerge (lib.lists.forEach scripts serviceGenerator);
+                    wantedBy = [ "multi-user.target" ];
+                    after = [ ];
+                    wants = [ ];
+                    serviceConfig = {
+                      # fill figure this out in teh future
+                      DynamicUser=true;
+                      Restart = "always";
+                      ExecStart = "${nodejs}/bin/node ${root_dir}";
+                      WorkingDirectory="${root_dir}";
+                      EnvironmentFile = "${cfg.config}";
+                    };
+                  };
+
+                # add the other services
+                }
+              ]
+              ++ (lib.lists.forEach scripts serviceGenerator)
+            );
              
             # timers to run the above services
             systemd.timers = lib.mkMerge (lib.lists.forEach scripts timerGenerator);
