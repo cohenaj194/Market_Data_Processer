@@ -69,30 +69,34 @@
           root_dir = self.defaultPackage."${system}";
           
           # oneshot scripts to run
-          serviceGenerator = entry: (nameValuePair (service_name entry.script) {
-            description = "Dw2 API ${entry.script}";
-            wantedBy = [];
-            after = [];
-            serviceConfig = {
-              Type = "oneshot";
-              DynamicUser=true;
-              ExecStart = "${nodejs}/bin/node ${root_dir}${scripts_path}${entry.script}";
-              WorkingDirectory="${root_dir}";
-              EnvironmentFile = "${cfg.config}";
-            } // lib.optionalAttrs (!(isNull entry.timeout)) {TimeoutStartSec="${entry.timeout}";};
-          });
+          serviceGenerator = entry: {
+            "${service_name entry.script}" = {
+              description = "Dw2 API ${entry.script}";
+              wantedBy = [];
+              after = [];
+              serviceConfig = {
+                Type = "oneshot";
+                DynamicUser=true;
+                ExecStart = "${nodejs}/bin/node ${root_dir}${scripts_path}${entry.script}";
+                WorkingDirectory="${root_dir}";
+                EnvironmentFile = "${cfg.config}";
+              } // lib.optionalAttrs (!(isNull entry.timeout)) {TimeoutStartSec="${entry.timeout}";};
+            };
+          };
           
           # each timer will run the above service
-          timerGenerator = entry: (nameValuePair (service_name entry.script) {
-            description="Run Dw2 API ${entry.script}";
-            wantedBy = ["timers.target"];
-            partOf = ["${service_name entry.script}.service"];
-            timerConfig = {
-              OnCalendar = entry.time;
-              Unit = "${service_name entry.script}.service";
-              Persistent=true;
+          timerGenerator = entry: {
+            "${service_name entry.script}" = {
+              description="Run Dw2 API ${entry.script}";
+              wantedBy = ["timers.target"];
+              partOf = ["${service_name entry.script}.service"];
+              timerConfig = {
+                OnCalendar = entry.time;
+                Unit = "${service_name entry.script}.service";
+                Persistent=true;
+              };
             };
-          });
+          };
           
           # modify these
           scripts_path = "/build/src/JS/";
