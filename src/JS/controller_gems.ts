@@ -27,7 +27,7 @@ interface Price_Result {
 // probably smarter ways to do it but this is pretty clear
 
 async function get_price_coins(dbManager: DB_Manager){
-    let result: Price_Result = await proxy.get(`https://api.guildwars2.com/v2/commerce/exchange/coins?quantity=100000`)
+    let result: Price_Result = await proxy.get(`https://api.guildwars2.com/v2/commerce/exchange/coins?quantity=1000000`)
         .then((result)=> result.data )
         .catch((err) => {console.log(err); return {coins_per_gem: 0, quantity: 0}});
 
