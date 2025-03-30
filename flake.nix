@@ -29,6 +29,7 @@
         name = "Dw2 build env";
         nativeBuildInputs = [
           nodejs
+          pkgs.yarn
         ];
         shellHook = ''export EDITOR="${pkgs.nano}/bin/nano --nonewlines"'';
       };
