@@ -332,6 +332,9 @@ export class gem_store_catalog_contents {
 export class gem_store_catalog_passwords {
     [propName: string]: string
 }
+export class galleryHashesItem {
+    [propName: string]: string
+}
 
 @Collection()
 @Index(["uuid"])
@@ -349,6 +352,7 @@ export class Gem_Store_Catalog {
     description: string;
     excludedFeatures: number[];
     firstAdded?: string;
+    galleryHashes?: galleryHashesItem
     gemPrice?: number;
     gemStoreBannerItem?: string;
     giftable?: boolean;
