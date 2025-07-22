@@ -16,3 +16,7 @@ data.json
 test.*
 *.test.*
 .env
+
+# Added by cargo
+
+/target
