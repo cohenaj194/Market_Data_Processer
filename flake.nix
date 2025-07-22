@@ -2,7 +2,7 @@
   description = "DataWars2 API";
 
   inputs = {
-    nixpkgs.url = "nixpkgs/nixos-22.05";
+    nixpkgs.url = "nixpkgs/nixos-unstable";
     utils.url = "github:numtide/flake-utils";
   };
 
@@ -21,7 +21,7 @@
       package_name_alt = "gw2_api_market_data";
 
       # set the node version here
-      nodejs = pkgs.pkgs.nodejs-16_x;
+      nodejs = pkgs.pkgs.nodejs_24;
 
     in rec {
 
