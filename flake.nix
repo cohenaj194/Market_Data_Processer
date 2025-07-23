@@ -53,7 +53,10 @@
             mkdir -p $out
             cp -R $src/libexec/${package_name_alt}/deps/${package_name_alt}/. $out
             rm $out/node_modules
+            mkdir -p $out/node_modules
             cp -R $src/libexec/${package_name_alt}/node_modules/. $out/node_modules
+            rm $out/gw2_api_market_data
+            rm $out/node_modules/gw2_api_market_data
           '';
         };
 
