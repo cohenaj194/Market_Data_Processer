@@ -21,7 +21,7 @@
       package_name_alt = "gw2_api_market_data";
 
       # set the node version here
-      nodejs = pkgs.pkgs.nodejs_24;
+      nodejs = pkgs.pkgs.nodejs_22;
 
     in rec {
 
