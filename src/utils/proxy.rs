@@ -1,6 +1,9 @@
 
 use serde::{Deserialize, Serialize};
 use surf::{StatusCode, get};
+use dotenv::dotenv;
+use std::env;
+
 
 pub struct Proxy {
     use_proxy: bool,
@@ -17,25 +20,28 @@ struct ProxyConf<'a> {
 
 impl Proxy {
     /// Test if the proxy is operational to decide if to use it or not
-    pub async fn new(proxy_url: &str, program: &str) -> Self {
+    pub async fn new(program: &str) -> Self {
+        dotenv().ok();
+        let proxy_url = env::var("PROXY").expect("PROXY not set in .env");
+
         let header = ProxyConf {
             url: "https://api.guildwars2.com/v2/quaggans",
             category: "guildwars2",
             program,
         };
         let header = serde_json::to_string(&header).unwrap_or_default();
-        match get(proxy_url).header("proxy-conf", header).await {
+        match get(&proxy_url).header("proxy-conf", header).await {
             Ok(res) => match &res.status() {
                 StatusCode::Ok => Self {
                     use_proxy: true,
-                    proxy_url: proxy_url.to_string(),
+                    proxy_url,
                     program: program.to_string(),
                 },
                 _ => {
                     dbg!(&res);
                     Self {
                         use_proxy: false,
-                        proxy_url: proxy_url.to_string(),
+                        proxy_url,
                         program: program.to_string(),
                     }
                 }
@@ -44,7 +50,7 @@ impl Proxy {
                 dbg!(e);
                 Self {
                     use_proxy: false,
-                    proxy_url: proxy_url.to_string(),
+                    proxy_url,
                     program: program.to_string(),
                 }
             }
