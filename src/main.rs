@@ -1,5 +1,6 @@
-use datawars2_api::Proxy;
+mod utils;
 use serde::{Deserialize, Serialize};
+use crate::utils::proxy::Proxy;
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Build {

@@ -1,0 +1,81 @@
+
+use serde::{Deserialize, Serialize};
+use surf::{StatusCode, get};
+
+pub struct Proxy {
+    use_proxy: bool,
+    proxy_url: String,
+    program: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ProxyConf<'a> {
+    url: &'a str,
+    category: &'a str,
+    program: &'a str,
+}
+
+impl Proxy {
+    /// Test if the proxy is operational to decide if to use it or not
+    pub async fn new(proxy_url: &str, program: &str) -> Self {
+        let header = ProxyConf {
+            url: "https://api.guildwars2.com/v2/quaggans",
+            category: "guildwars2",
+            program,
+        };
+        let header = serde_json::to_string(&header).unwrap_or_default();
+        match get(proxy_url).header("proxy-conf", header).await {
+            Ok(res) => match &res.status() {
+                StatusCode::Ok => Self {
+                    use_proxy: true,
+                    proxy_url: proxy_url.to_string(),
+                    program: program.to_string(),
+                },
+                _ => {
+                    dbg!(&res);
+                    Self {
+                        use_proxy: false,
+                        proxy_url: proxy_url.to_string(),
+                        program: program.to_string(),
+                    }
+                }
+            },
+            Err(e) => {
+                dbg!(e);
+                Self {
+                    use_proxy: false,
+                    proxy_url: proxy_url.to_string(),
+                    program: program.to_string(),
+                }
+            }
+        }
+    }
+
+    pub async fn get<T: for<'de> Deserialize<'de> + std::fmt::Debug>(&self, endpoint: &str) -> Option<T> {
+        let header = ProxyConf {
+            url: endpoint,
+            category: "guildwars2",
+            program: &self.program,
+        };
+        let header = serde_json::to_string(&header).unwrap_or_default();
+
+        let (url, headers) = if self.use_proxy {
+            (self.proxy_url.as_str(), vec![("proxy-conf", header)])
+        } else {
+            (endpoint, vec![])
+        };
+
+        let mut request = get(url);
+        for (header, value) in headers {
+            request = request.header(header, value);
+        }
+
+        match request.recv_json::<T>().await {
+            Ok(res) => Some(res),
+            Err(e) => {
+                dbg!(e);
+                None
+            }
+        }
+    }
+}
