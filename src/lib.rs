@@ -1,5 +1,7 @@
 // proxy
 
+mod utils;
+
 use serde::{Deserialize, Serialize};
 use surf::{StatusCode, get};
 
