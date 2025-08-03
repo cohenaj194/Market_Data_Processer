@@ -35,7 +35,7 @@ async fn main() {
   };
 
   dbg!(&build);
-  let existing = db.get_items::<Build>("Build", doc! {"id": build}).await;
+  let existing = db.get_items::<Build>("Build", doc! {"id": build}, &[]).await;
 
   if existing.is_empty() {
     let now: DateTime<Utc> = Utc::now();

@@ -66,10 +66,19 @@ impl DB {
       })
   }
 
-  pub async fn get_items<T: GetID + DeserializeOwned + Serialize + Send + Sync>(&self, collection: &str, filter: Document) -> Vec<T> {
+  pub async fn get_items<T: GetID + DeserializeOwned + Serialize + Send + Sync>(&self, collection: &str, filter: Document, projection: &Vec<String>) -> Vec<T> {
     let collection: Collection<T> = self.db.collection(collection);
 
-    match collection.find(filter).await {
+      let mut query = collection.find(filter);
+      if !projection.is_empty() {
+          let mut doc = Document::new();
+          for field in projection {
+              doc.insert(field.to_string(), 1);
+          }
+          query = query.projection(doc);
+      }
+
+    match query.await {
       Ok(mut cursor) => {
         let mut result = vec![];
         while let Some(doc) = cursor.next().await {
