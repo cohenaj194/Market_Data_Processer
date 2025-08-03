@@ -18,7 +18,7 @@ impl GetID for Build {
 
 #[tokio::main]
 async fn main() {
-  let proxy = Proxy::new("testing").await;
+  let proxy = Proxy::new("Dw2_Get-Build").await;
   let res = match proxy.get_str("http://assetcdn.101.arenanetworks.com/latest/101").await {
     None => {
       return;
