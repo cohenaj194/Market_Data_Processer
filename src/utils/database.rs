@@ -28,6 +28,10 @@ pub trait GetID {
     fn new() -> Self;
 }
 
+// thanks to https://users.rust-lang.org/t/is-there-a-way-to-combine-generic-trait-bounds/49233/2
+pub trait GetIDFull: GetID + DeserializeOwned + Serialize + Send + Sync {}
+impl<T: GetID + DeserializeOwned + Serialize + Send + Sync> GetIDFull for T {}
+
 #[derive(Clone, Debug)]
 pub struct DB {
   pub db: Database,
@@ -58,7 +62,7 @@ impl DB {
     self.client.shutdown().await;
   }
 
-  pub async fn get_item<T: GetID + DeserializeOwned + Serialize + Send + Sync>(&self, collection: &str, filter: Document) -> Option<T> {
+  pub async fn get_item<T: GetIDFull>(&self, collection: &str, filter: Document) -> Option<T> {
     let collection: Collection<T> = self.db.collection(collection);
 
       collection.find_one(filter).await.unwrap_or_else(|e| {
@@ -67,7 +71,7 @@ impl DB {
       })
   }
 
-  pub async fn get_items<T: GetID + DeserializeOwned + Serialize + Send + Sync>(&self, collection: &str, filter: Document, projection: &Vec<String>) -> Vec<T> {
+  pub async fn get_items<T: GetIDFull>(&self, collection: &str, filter: Document, projection: &Vec<String>) -> Vec<T> {
     let collection: Collection<T> = self.db.collection(collection);
 
       let mut query = collection.find(filter);
@@ -102,7 +106,7 @@ impl DB {
     }
   }
 
-  pub async fn set_item_bulk<T: GetID + Serialize + Send + Sync>(
+  pub async fn set_item_bulk<T: GetIDFull>(
     &self, collection_str: &str, items: &Vec<T>, ordered: bool,
   ) -> Result<(), Box<dyn Error>> {
     let collection: Collection<T> = self.db.collection(collection_str);
