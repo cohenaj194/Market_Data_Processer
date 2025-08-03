@@ -9,7 +9,7 @@ use std::env;
 use std::error::Error;
 use std::fmt::Debug;
 
-#[derive(Debug)]
+#[derive(Debug, Hash, Eq, PartialEq)]
 pub enum GetIDTypes {
   S(String),
   I(i64),
