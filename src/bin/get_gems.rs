@@ -14,6 +14,13 @@ impl GetID for GemPrice {
   fn get_id(&self) -> (String, GetIDTypes) {
     (String::from("iso"), GetIDTypes::S(self.iso.to_string()))
   }
+
+    fn new() -> Self {
+        Self{
+            iso: "".to_string(),
+            price: 0,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug)]

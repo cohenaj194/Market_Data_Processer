@@ -183,6 +183,9 @@ impl GetID for GemStoreCatalog {
   fn get_id(&self) -> (String, GetIDTypes) {
     (String::from("uuid"), GetIDTypes::S(self.uuid.to_string()))
   }
+    fn new() -> Self {
+        Self::new()
+    }
 }
 
 #[tokio::main]
@@ -359,6 +362,22 @@ impl GetID for GemStoreCategories {
     fn get_id(&self) -> (String, GetIDTypes) {
         (String::from("uuid"), GetIDTypes::S(self.uuid.to_string()))
     }
+
+    fn new() -> Self {
+        Self{
+            uuid: "".to_string(),
+            addendum: "".to_string(),
+            childCategories: vec![],
+            childLifespans: None,
+            description: "".to_string(),
+            displayname: "".to_string(),
+            featuredItemLifespan: None,
+            featuredItems: vec![],
+            firstAdded: None,
+            name: "".to_string(),
+            parentCategories: vec![],
+        }
+    }
 }
 async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
     let res = match proxy
@@ -399,6 +418,13 @@ struct GemStoreIndex {
 impl GetID for GemStoreIndex {
     fn get_id(&self) -> (String, GetIDTypes) {
         (String::from("build"), GetIDTypes::I(self.build))
+    }
+
+    fn new() -> Self {
+        Self {
+            build: 0,
+            items: vec![],
+        }
     }
 }
 

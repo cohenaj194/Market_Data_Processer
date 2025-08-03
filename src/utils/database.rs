@@ -25,6 +25,7 @@ impl From<GetIDTypes> for Bson {
 
 pub trait GetID {
   fn get_id(&self) -> (String, GetIDTypes);
+    fn new() -> Self;
 }
 
 #[derive(Clone, Debug)]

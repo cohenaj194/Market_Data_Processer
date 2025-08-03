@@ -15,6 +15,13 @@ impl GetID for Build {
   fn get_id(&self) -> (String, GetIDTypes) {
     (String::from("id"), GetIDTypes::I(self.id))
   }
+
+    fn new() -> Self {
+        Self{
+            id: 0,
+            iso: "".to_string(),
+        }
+    }
 }
 
 #[tokio::main]
