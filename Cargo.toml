@@ -3,12 +3,15 @@ name = "datawars2_api"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "build_get"
 
 [dependencies]
 serde = "1"
 serde_json = { version = "1", features = ["raw_value"] }
 surf = "2.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "full"] }
-mongodb = "3.2.4"
+mongodb = "3.2"
 dotenv = "0.15"
-futures = "0.3.31"
+futures = "0.3"
+chrono = "0.4"
