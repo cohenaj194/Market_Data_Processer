@@ -6,6 +6,9 @@ edition = "2024"
 [[bin]]
 name = "build_get"
 
+[[bin]]
+name = "build_gems"
+
 [dependencies]
 serde = "1"
 serde_json = { version = "1", features = ["raw_value"] }
