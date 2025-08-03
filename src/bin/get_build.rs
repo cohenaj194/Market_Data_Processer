@@ -4,6 +4,7 @@ use datawars2_api::utils::database::{DB, GetID, GetIDTypes};
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
+use datawars2_api::get_build;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Build {
@@ -19,22 +20,10 @@ impl GetID for Build {
 #[tokio::main]
 async fn main() {
   let proxy = Proxy::new("Dw2_Get-Build").await;
-  let res = match proxy.get_str("http://assetcdn.101.arenanetworks.com/latest/101").await {
-    None => {
-      return;
-    }
-    Some(x) => x,
-  };
-  let split = res.split(" ").collect::<Vec<_>>();
-  if split.is_empty() {
-    return;
-  }
-  let build = match split[0].parse::<i64>() {
-    Ok(x) => x,
-    Err(e) => {
-      dbg!(e);
-      return;
-    }
+
+  let build = match get_build(&proxy).await {
+      None => {return;}
+      Some(x) => {x}
   };
 
   let db = match DB::new().await {
