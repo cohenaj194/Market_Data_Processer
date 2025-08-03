@@ -5,6 +5,7 @@ use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
 use visdom::Vis;
+use datawars2_api::get_build;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
 struct gem_store_catalog_categoryLifespans_items {
@@ -217,6 +218,7 @@ async fn main() {
 
     process_catalog(&db, &proxy, &data_urls).await;
     process_categories(&db, &proxy, &data_urls).await;
+    process_search_indexes(&db, &proxy, &data_urls).await;
 
     db.down().await;
 }
@@ -381,6 +383,60 @@ async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
     }
 
     match db.set_item_bulk("Gem_Store_Categories", &items, false).await {
+        Ok(_) => {}
+        Err(e) => {
+            dbg!(e);
+        }
+    };
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct GemStoreIndex {
+    build: i64,
+    #[serde(default)]
+    items: Vec<String>,
+}
+impl GetID for GemStoreIndex {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("build"), GetIDTypes::I(self.build))
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct GemStoreIndexResponse {
+    guids: Vec<String>,
+
+    // not correct but dont really care about this field anyways
+    #[serde(skip)]
+    index: Vec<String>,
+}
+
+
+async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
+    let res = match proxy
+        .get_str(&data_urls.search_index)
+        .await
+    {
+        None => {
+            return;
+        }
+        Some(x) => x,
+    };
+
+    let cleaned = match script_to_json::<GemStoreIndexResponse>(&res){
+        None => {return;}
+        Some(x) => {x}
+    };
+
+    let build = match get_build(&proxy).await {
+        None => {0}
+        Some(x) => {x}
+    };
+
+    match db.set_item_bulk("Gem_Store_Index", &vec![GemStoreIndex {
+        build,
+        items: cleaned.guids,
+    }], false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
