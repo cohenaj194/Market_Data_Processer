@@ -4,10 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [[bin]]
-name = "build_get"
+name = "get_build"
 
 [[bin]]
-name = "build_gems"
+name = "get_gems"
 
 [dependencies]
 serde = "1"
