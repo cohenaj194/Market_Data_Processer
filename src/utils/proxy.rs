@@ -1,7 +1,6 @@
 use dotenv::dotenv;
 use serde::{Deserialize, Serialize};
 use std::env;
-use surf::http::Mime;
 use surf::{StatusCode, get};
 
 pub struct Proxy {
