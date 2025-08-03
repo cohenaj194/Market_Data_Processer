@@ -9,6 +9,9 @@ name = "get_build"
 [[bin]]
 name = "get_gems"
 
+[[bin]]
+name = "get_gemstore"
+
 [dependencies]
 serde = "1"
 serde_json = { version = "1", features = ["raw_value"] }
@@ -18,3 +21,4 @@ mongodb = "3.2"
 dotenv = "0.15"
 futures = "0.3"
 chrono = "0.4"
+visdom = "1.0"
