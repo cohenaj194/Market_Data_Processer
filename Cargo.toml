@@ -12,6 +12,9 @@ name = "get_gems"
 [[bin]]
 name = "get_gemstore"
 
+[[bin]]
+name = "get_general"
+
 [dependencies]
 serde = "1"
 serde_json = { version = "1", features = ["raw_value"] }
