@@ -216,8 +216,7 @@ async fn main() {
 
 
     process_catalog(&db, &proxy, &data_urls).await;
-
-
+    process_categories(&db, &proxy, &data_urls).await;
 
     db.down().await;
 }
@@ -332,6 +331,62 @@ async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
     };
 }
 
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct gem_store_categories_childLifespans_element {
+    start: String,
+    end: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct GemStoreCategories {
+    #[serde(default)]
+    uuid: String,
+    addendum: String,
+    childCategories: Vec<String>,
+    childLifespans: Option<HashMap<String, Vec<gem_store_categories_childLifespans_element>>>,
+    description: String,
+    displayname: String,
+    featuredItemLifespan: Option<HashMap<String, Vec<gem_store_categories_childLifespans_element>>>,
+    featuredItems: Vec<String>,
+    firstAdded: Option<String>,
+    name: String,
+    parentCategories: Vec<String>,
+}
+
+impl GetID for GemStoreCategories {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("uuid"), GetIDTypes::S(self.uuid.to_string()))
+    }
+}
+async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
+    let res = match proxy
+        .get_str(&data_urls.categories)
+        .await
+    {
+        None => {
+            return;
+        }
+        Some(x) => x,
+    };
+
+    let cleaned = match script_to_json::<HashMap<String, GemStoreCategories>>(&res){
+        None => {return;}
+        Some(x) => {x}
+    };
+
+    let mut items = vec![];
+    for (uuid, mut item) in cleaned {
+        item.uuid = uuid;
+        items.push(item);
+    }
+
+    match db.set_item_bulk("Gem_Store_Categories", &items, false).await {
+        Ok(_) => {}
+        Err(e) => {
+            dbg!(e);
+        }
+    };
+}
 
 fn script_to_json<T: for<'a> Deserialize<'a>>(body: &str) -> Option<T> {
     let cleaned = body
