@@ -168,6 +168,12 @@ impl GemStoreCatalog {
             result.categoriesOld = categories_old.into_iter().collect();
         }
 
+        {
+            if other.gemPrice.is_some() {
+                result.gemPrice = other.gemPrice.to_owned();
+            }
+        }
+
         result
     }
 }
@@ -312,10 +318,11 @@ async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
         };
 
         items.push(merged);
-
-        // break;
-
     }
+
+    // there was a bit in teh older code to calculate teh gemprice
+    // see https://gitlab.com/Silvers_Gw2/Market_Data_Processer/-/blob/fc12a3abcd79acff205d362c35a445592c16540d/src/JS/controller_gemstore.ts#L136
+    // It previously used values from https://github.com/gw2efficiency/item-value/commit/17a3e7e6a320a62cb7d70b3d350486d62519e87e
 
     match db.set_item_bulk("Gem_Store_Catalog", &items, false).await {
         Ok(_) => {}
