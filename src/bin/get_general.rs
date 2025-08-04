@@ -186,6 +186,269 @@ impl GetID for ItemStat {
         }
     }
 }
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct ItemUpgrades {
+    item_id: i64,
+    upgrade: String,
+}
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct InfusionSlots {
+    flags: Vec<String>,
+    item_id: Option<i64>
+}
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct InfixUpgradeAttributes {
+    attribute: String,
+    modifier: i64,
+}
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct InfixUpgradeBuff {
+    skill_id: i64,
+    description: Option<String>
+}
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct InfixUpgrade {
+    id: i64,
+    attributes: Vec<InfixUpgradeAttributes>,
+    buff: Option<InfixUpgradeBuff>
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+enum ItemDetails {
+    Armor{
+        #[serde(rename = "type")]
+        item_type: String,
+        weight_class: String,
+        defense: i64,
+        infusion_slots: Vec<InfusionSlots>,
+        attribute_adjustment: i64,
+        infix_upgrade: Option<InfixUpgrade>,
+        suffix_item_id: Option<i64>,
+        secondary_suffix_item_id: String,
+        stat_choices: Option<Vec<i64>>,
+    },
+    Back {
+        infusion_slots: Vec<InfusionSlots>,
+        attribute_adjustment: i64,
+        infix_upgrade: Option<InfixUpgrade>,
+        suffix_item_id: Option<i64>,
+        secondary_suffix_item_id: String,
+        stat_choices: Option<Vec<i64>>,
+    },
+    Bag {
+        size: i64,
+        no_sell_or_sort: bool,
+    },
+    Consumable {
+        #[serde(rename = "type")]
+        item_type: String,
+        description: Option<String>,
+        duration_ms: Option<i64>,
+        unlock_type: Option<String>,
+        color_id : Option<i64>,
+        recipe_id : Option<i64>,
+        extra_recipe_ids : Option<Vec<i64>>,
+        guild_upgrade_id : Option<i64>,
+        apply_count  : Option<i64>,
+        name : Option<String>,
+        icon : Option<String>,
+        skins  : Option<Vec<i64>>,
+    },
+    Container {
+        #[serde(rename = "type")]
+        item_type: String,
+    },
+    Gathering {
+        #[serde(rename = "type")]
+        item_type: String,
+    },
+    Gizmo {
+        #[serde(rename = "type")]
+        item_type: String,
+        guild_upgrade_id : Option<i64>,
+        vendor_ids: Option<Vec<i64>>,
+    },
+    Miniature {
+        minipet_id: i64
+    },
+    SalvageKit {
+        #[serde(rename = "type")]
+        item_type: String,
+        charges: i64,
+    },
+    Trinket {
+        #[serde(rename = "type")]
+        item_type: String,
+        infusion_slots: Vec<InfusionSlots>,
+        attribute_adjustment: i64,
+        infix_upgrade: Option<InfixUpgrade>,
+        suffix_item_id: Option<i64>,
+        secondary_suffix_item_id: String,
+        stat_choices: Option<Vec<i64>>,
+    },
+    UpgradeComponent {
+        #[serde(rename = "type")]
+        item_type: String,
+        flags: Vec<String>,
+        infusion_upgrade_flags: Vec<String>,
+        suffix: String,
+        infix_upgrade: InfixUpgrade,
+        bonuses: Option<Vec<String>>
+    },
+    Weapon {
+        #[serde(rename = "type")]
+        item_type: String,
+        damage_type: String,
+        min_power : i64,
+        max_power : i64,
+        defense : i64,
+        infusion_slots: Vec<InfusionSlots>,
+        attribute_adjustment : i64,
+        infix_upgrade: Option<InfixUpgrade>,
+        suffix_item_id: Option<i64>,
+        secondary_suffix_item_id: String,
+        stat_choices: Option<Vec<i64>>,
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct Item {
+    id: i64,
+
+    chat_link: String,
+    default_skin: Option<i64>,
+    description: Option<String>,
+    description_de: Option<String>,
+    description_es: Option<String>,
+    description_fr: Option<String>,
+
+    // not going to map this out entirely
+    #[serde(flatten)]
+    details: Option<ItemDetails>,
+
+    firstAdded: Option<String>,
+    lastUpdate: Option<String>,
+
+    flags: Vec<String>,
+    game_types: Vec<String>,
+    icon: Option<String>,
+    level: i64,
+    name: String,
+    name_de: Option<String>,
+    name_es: Option<String>,
+    name_fr: Option<String>,
+
+    rarity: String,
+    restrictions: Vec<String>,
+    #[serde(rename = "type")]
+    item_type: String,
+    upgrades_from: Vec<ItemUpgrades>,
+    upgrades_into: Vec<ItemUpgrades>,
+    vendor_value: i64,
+}
+
+impl GetID for Item {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("id"), GetIDTypes::I(self.id))
+    }
+
+    fn new() -> Self {
+        Self {
+            id: 0,
+            chat_link: "".to_string(),
+            default_skin: None,
+            description: None,
+            description_de: None,
+            description_es: None,
+            description_fr: None,
+            details: None,
+            firstAdded: None,
+            lastUpdate: None,
+            flags: vec![],
+            game_types: vec![],
+            icon: None,
+            level: 0,
+            name: "".to_string(),
+            name_de: None,
+            name_es: None,
+            name_fr: None,
+            rarity: "".to_string(),
+            restrictions: vec![],
+            item_type: "".to_string(),
+            upgrades_from: vec![],
+            upgrades_into: vec![],
+            vendor_value: 0,
+        }
+    }
+}
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct RecipesGuildIngredients {
+    count: i64,
+    upgrade_id: i64,
+}
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct RecipesIngredients {
+    count: i64,
+    item_id: i64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Default)]
+#[serde(default)]
+struct Recipe {
+    id: i64,
+
+    achievement_id: Option<i64>,
+    chat_link: Option<String>,
+    disciplines: Vec<String>,
+    firstAdded: Option<String>,
+    lastUpdate: Option<String>,
+    flags: Option<Vec<String>>,
+    guild_ingredients: Option<Vec<RecipesGuildIngredients>>,
+    ingredients: Vec<RecipesIngredients>,
+    min_rating: Option<i64>,
+    name: Option<String>,
+    output_item_count: i64,
+    output_item_id: i64,
+    output_upgrade_id: Option<i64>,
+    time_to_craft_ms: Option<i64>,
+    #[serde(rename = "type")]
+    item_type: String,
+}
+
+impl GetID for Recipe {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("id"), GetIDTypes::I(self.id))
+    }
+
+    fn new() -> Self {
+        Self {
+            id: 0,
+            achievement_id: None,
+            chat_link: None,
+            disciplines: vec![],
+            firstAdded: None,
+            lastUpdate: None,
+            flags: None,
+            guild_ingredients: None,
+            ingredients: vec![],
+            min_rating: None,
+            name: None,
+            output_item_count: 0,
+            output_item_id: 0,
+            output_upgrade_id: None,
+            time_to_craft_ms: None,
+            item_type: "".to_string(),
+        }
+    }
+}
 
 #[tokio::main]
 async fn main() {
@@ -202,10 +465,12 @@ async fn main() {
     }
   };
 
-    controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
-    controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
-    controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
-    controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
+    // controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
+    // controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
+    // controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
+    // controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
+
+    controller_items::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
 
     db.down().await;
 }
@@ -222,6 +487,23 @@ async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, col
             dbg!(e);
         }
     };
+}
+
+
+async fn controller_items<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize){
+    let id_str = get_id_strings::<T>(proxy, db, collection, url, full_refresh, per_query).await;
+
+    let results = get_endpoint_data::<T>(collection,url, &id_str).await;
+
+    match db.set_item_bulk(collection, &results, false).await {
+        Ok(_) => {}
+        Err(e) => {
+            dbg!(e);
+        }
+    };
+
+    // get teh locale
+    // add to all_info
 }
 
 async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize) -> Vec<String> {
