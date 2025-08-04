@@ -424,12 +424,12 @@ struct AllInfoSnipeIt {
 }
 
 
-#[substruct(AllInfoLocale)]
+#[substruct(AllInfoLocale, AllInfoRecipe)]
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct AllInfo {
     // always available
-    #[substruct(AllInfoLocale)]
+    #[substruct(AllInfoLocale, AllInfoRecipe)]
     id: i64,
     AccountBindOnUse: Option<bool>,
     AccountBound: Option<bool>,
@@ -472,6 +472,7 @@ struct AllInfo {
     lastUpdate: String,
 
     marketable: Option<bool>,
+    #[substruct(AllInfoRecipe)]
     craftable: Option<bool>,
     
     
@@ -801,6 +802,16 @@ impl GetID for AllInfoLocale {
     }
 }
 
+impl GetID for AllInfoRecipe {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("id"), GetIDTypes::I(self.id))
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = env::args().collect();
@@ -821,7 +832,8 @@ async fn main() {
     // controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
     // controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
     //controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
-    controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    // controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    controller_recipe(&proxy, &db, "Recipes", "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
 
     db.down().await;
 }
@@ -1004,6 +1016,40 @@ async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url
 
     let values = cache.values().cloned().collect::<Vec<AllInfoLocale>>();
 
+    match db.set_item_bulk("All_Info", &values, false).await {
+        Ok(_) => {}
+        Err(e) => {
+            dbg!(e);
+        }
+    };
+}
+
+async fn controller_recipe(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize){
+    let id_str = get_id_strings::<Recipe>(proxy, db, collection, url, full_refresh, per_query, None).await;
+    let results = get_endpoint_data::<Recipe>(collection,url, &id_str, None).await;
+
+    // main insert into Recipes
+    match db.set_item_bulk(collection, &results, false).await {
+        Ok(_) => {}
+        Err(e) => {
+            dbg!(e);
+        }
+    };
+
+    // get the ID's of crafted objects
+    let mut ids = HashSet::new();
+    for result in results {
+        ids.insert(result.output_item_id);
+    }
+    let mut values = vec![];
+    for id in ids {
+        values.push(AllInfoRecipe {
+            id,
+            craftable: Some(true),
+        });
+    }
+
+    // now convert it to
     match db.set_item_bulk("All_Info", &values, false).await {
         Ok(_) => {}
         Err(e) => {
