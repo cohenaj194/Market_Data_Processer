@@ -70,7 +70,7 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, 
         HashSet::new()
     } else {
         let mut ids = HashSet::new();
-        for item in db.get_items::<T>(collection, doc! {}, &vec![index]).await {
+        for item in db.get_items::<T>(collection, doc! {}, &vec![]).await {
             let (_, value) = item.get_id();
 
             let id = match value {
