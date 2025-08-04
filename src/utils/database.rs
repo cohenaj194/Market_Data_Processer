@@ -126,14 +126,16 @@ impl DB {
       }
     }
 
-    match self.client.bulk_write(bulk_items).ordered(ordered).await {
-      Ok(x) => {
-        dbg!(x);
+      if !bulk_items.is_empty() {
+          match self.client.bulk_write(bulk_items).ordered(ordered).await {
+              Ok(x) => {
+                  dbg!(x);
+              }
+              Err(e) => {
+                  dbg!(e);
+              }
+          }
       }
-      Err(e) => {
-        dbg!(e);
-      }
-    }
 
     Ok(())
   }
