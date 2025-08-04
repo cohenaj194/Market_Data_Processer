@@ -6,6 +6,7 @@ use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::{doc, Bson, Document};
 use mongodb::Collection;
 use serde::{Deserialize, Serialize};
+use substruct::substruct;
 use tokio::task::JoinSet;
 use datawars2_api::utils::database::GetIDTypes::S;
 
@@ -423,10 +424,12 @@ struct AllInfoSnipeIt {
 }
 
 
+#[substruct(AllInfoLocale)]
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct AllInfo {
     // always available
+    #[substruct(AllInfoLocale)]
     id: i64,
     AccountBindOnUse: Option<bool>,
     AccountBound: Option<bool>,
@@ -444,12 +447,16 @@ struct AllInfo {
     binding: Option<String>,
 
     chat_link: Option<String>,
+
+    #[substruct(AllInfoLocale)]
     description: Option<String>,
 
     img: Option<String>,
     img_official: Option<String>,
 
     level: Option<i64>,
+
+    #[substruct(AllInfoLocale)]
     name: Option<String>,
     rarity: Option<String>,
     #[serde(rename = "type")]
@@ -469,11 +476,17 @@ struct AllInfo {
     
     
     // locales
+    #[substruct(AllInfoLocale)]
     name_es: Option<String>,
+    #[substruct(AllInfoLocale)]
     description_es : Option<String>,
+    #[substruct(AllInfoLocale)]
     name_de: Option<String>,
+    #[substruct(AllInfoLocale)]
     description_de : Option<String>,
+    #[substruct(AllInfoLocale)]
     name_fr: Option<String>,
+    #[substruct(AllInfoLocale)]
     description_fr : Option<String>,
 
     ////////////////////////////
@@ -778,6 +791,16 @@ impl GetID for AllInfo {
     }
 }
 
+impl GetID for AllInfoLocale {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("id"), GetIDTypes::I(self.id))
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = env::args().collect();
@@ -910,36 +933,6 @@ async fn get_endpoint_data<T: GetIDFull + 'static>(collection: &str, base_url: &
         }
     }
     result
-}
-
-
-
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
-#[serde(default)]
-struct AllInfoLocale {
-    // always available
-    id: i64,
-    description: Option<String>,
-    name: Option<String>,
-
-    // locales
-    name_es: Option<String>,
-    description_es : Option<String>,
-    name_de: Option<String>,
-    description_de : Option<String>,
-    name_fr: Option<String>,
-    description_fr : Option<String>,
-
-}
-
-impl GetID for AllInfoLocale {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
-    }
-
-    fn new() -> Self {
-        Self::default()
-    }
 }
 
 async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url: &str,  full_refresh: bool, per_query: usize) {

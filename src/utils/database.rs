@@ -42,7 +42,7 @@ impl DB {
   pub async fn new() -> Result<Self, Box<dyn Error>> {
     dotenv().ok();
 
-    let database = env::var("DB").expect("DB not set in .env");
+    let database = env::var("DB_TEST").expect("DB not set in .env");
     let location = env::var("DB_LOCATION").expect("DB_LOCATION not set in .env");
     let user = env::var("DB_USER").expect("DB_USER not set in .env");
     let pass = env::var("DB_PASS").expect("DB_PASS not set in .env");
