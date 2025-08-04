@@ -50,7 +50,7 @@ async fn main() {
       id: build,
       iso: now.to_rfc3339_opts(SecondsFormat::Millis, true),
     };
-    match db.set_item_bulk("Build", &vec![build_full], false).await {
+    match db.set_item_bulk("Build", &vec![build_full], false, None, false).await {
       Ok(e) => {
         dbg!(e);
       }

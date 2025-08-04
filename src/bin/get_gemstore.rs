@@ -1,11 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use chrono;
+use chrono::{DateTime, SecondsFormat, Utc};
 use datawars2_api::utils::database::{DB, GetID, GetIDTypes};
 use datawars2_api::utils::proxy::Proxy;
-use mongodb::bson::doc;
+use mongodb::bson::{doc, Document};
 use serde::{Deserialize, Serialize};
 use visdom::Vis;
-use datawars2_api::get_build;
+use datawars2_api::{get_build, set_on_insert};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
 struct gem_store_catalog_categoryLifespans_items {
@@ -328,7 +329,7 @@ async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
     // see https://gitlab.com/Silvers_Gw2/Market_Data_Processer/-/blob/fc12a3abcd79acff205d362c35a445592c16540d/src/JS/controller_gemstore.ts#L136
     // It previously used values from https://github.com/gw2efficiency/item-value/commit/17a3e7e6a320a62cb7d70b3d350486d62519e87e
 
-    match db.set_item_bulk("Gem_Store_Catalog", &items, false).await {
+    match db.set_item_bulk("Gem_Store_Catalog", &items, false, Some(&set_on_insert("firstAdded")), false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -401,7 +402,7 @@ async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
         items.push(item);
     }
 
-    match db.set_item_bulk("Gem_Store_Categories", &items, false).await {
+    match db.set_item_bulk("Gem_Store_Categories", &items, false, Some(&set_on_insert("firstAdded")), false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -462,7 +463,7 @@ async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
     match db.set_item_bulk("Gem_Store_Index", &vec![GemStoreIndex {
         build,
         items: cleaned.guids,
-    }], false).await {
+    }], false, None, false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);

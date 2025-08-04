@@ -1,5 +1,7 @@
 // proxy
 
+use chrono::{DateTime, SecondsFormat, Utc};
+use mongodb::bson::Document;
 use crate::utils::proxy::Proxy;
 
 pub mod utils;
@@ -23,4 +25,11 @@ pub async fn get_build(proxy: &Proxy) -> Option<i64>{
             None
         }
     }
+}
+
+pub fn set_on_insert (field: &str) -> Document{
+    let now: DateTime<Utc> = Utc::now();
+    let mut first_added = Document::new();
+    first_added.insert(field, now.to_rfc3339_opts(SecondsFormat::Millis, true));
+    first_added
 }

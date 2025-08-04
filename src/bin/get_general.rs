@@ -8,6 +8,7 @@ use mongodb::Collection;
 use serde::{Deserialize, Serialize};
 use substruct::substruct;
 use tokio::task::JoinSet;
+use datawars2_api::set_on_insert;
 use datawars2_api::utils::database::GetIDTypes::S;
 
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -17,6 +18,8 @@ pub struct Currency {
     icon: String,
     name: String,
     order: i64,
+    firstAdded: Option<String>,
+    lastUpdate: Option<String>,
 }
 impl GetID for Currency {
   fn get_id(&self) -> (String, GetIDTypes) {
@@ -65,6 +68,8 @@ pub struct Achievement {
     rewards: Option<Vec<AchievementsRewards>>,
     bits: Option<Vec<AchievementsBits>>,
     point_cap: Option<i64>,
+    firstAdded: Option<String>,
+    lastUpdate: Option<String>,
 }
 impl GetID for Achievement {
     fn get_id(&self) -> (String, GetIDTypes) {
@@ -138,7 +143,7 @@ struct ItemStat {
     id: i64,
     attributes: Vec<ItemStatsAttributes>,
     firstAdded: Option<String>,
-    lastUpdate: String,
+    lastUpdate: Option<String>,
     name: String,
 }
 impl GetID for ItemStat {
@@ -469,7 +474,7 @@ struct AllInfo {
     weight: Option<String>,
 
     firstAdded: Option<String>,
-    lastUpdate: String,
+    lastUpdate: Option<String>,
 
     marketable: Option<bool>,
     #[substruct(AllInfoRecipe)]
@@ -827,13 +832,13 @@ async fn main() {
     }
   };
 
-    //controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
+    controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", true, 170).await;
     // controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
     // controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
     // controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
-    //controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    // controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
     // controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
-    controller_recipe(&proxy, &db, "Recipes", "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
+    // controller_recipe(&proxy, &db, "Recipes", "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
 
     db.down().await;
 }
@@ -843,7 +848,7 @@ async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, col
     let id_str = get_id_strings::<T>(proxy, db, collection, url, full_refresh, per_query, None).await;
     let results = get_endpoint_data::<T>(collection,url, &id_str, None).await;
 
-    match db.set_item_bulk(collection, &results, false).await {
+    match db.set_item_bulk(collection, &results, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -1016,7 +1021,7 @@ async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url
 
     let values = cache.values().cloned().collect::<Vec<AllInfoLocale>>();
 
-    match db.set_item_bulk("All_Info", &values, false).await {
+    match db.set_item_bulk("All_Info", &values, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -1029,7 +1034,7 @@ async fn controller_recipe(proxy: &Proxy, db: &DB, collection: &str, url: &str, 
     let results = get_endpoint_data::<Recipe>(collection,url, &id_str, None).await;
 
     // main insert into Recipes
-    match db.set_item_bulk(collection, &results, false).await {
+    match db.set_item_bulk(collection, &results, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -1050,7 +1055,7 @@ async fn controller_recipe(proxy: &Proxy, db: &DB, collection: &str, url: &str, 
     }
 
     // now convert it to
-    match db.set_item_bulk("All_Info", &values, false).await {
+    match db.set_item_bulk("All_Info", &values, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);

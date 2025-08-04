@@ -1,13 +1,14 @@
 use dotenv::dotenv;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
-use mongodb::options::ClientOptions;
-use mongodb::{Client, Collection, Database};
+use mongodb::options::{ClientOptions, UpdateOneModel};
+use mongodb::{bson, Client, Collection, Database};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::env;
 use std::error::Error;
 use std::fmt::Debug;
+use chrono::{DateTime, SecondsFormat, Utc};
 
 #[derive(Debug, Hash, Eq, PartialEq)]
 pub enum GetIDTypes {
@@ -107,23 +108,41 @@ impl DB {
   }
 
   pub async fn set_item_bulk<T: GetIDFull>(
-    &self, collection_str: &str, items: &Vec<T>, ordered: bool,
+    &self, collection_str: &str, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
   ) -> Result<(), Box<dyn Error>> {
     let collection: Collection<T> = self.db.collection(collection_str);
 
     let mut bulk_items = Vec::new();
+      let now: DateTime<Utc> = Utc::now();
     for item in items {
       let (field, value) = item.get_id();
 
-      match collection.replace_one_model(doc! {format!("{field}"): value}, item) {
-        Ok(mut x) => {
-          x.upsert = Some(true);
-          bulk_items.push(x);
+        let mut data = bson::to_document(item).unwrap_or_default();
+        if last_update {
+            data.insert("lastUpdate", now.to_rfc3339_opts(SecondsFormat::Millis, true));
         }
-        Err(e) => {
-          dbg!(e);
+
+        let mut update = Document::new();
+        if let Some(x) = set_on_insert {
+            update.insert("$setOnInsert", x);
+
+            // got to ensure any of the keys here arent in the set object
+            for (key, _) in x {
+                if data.contains_key(key) {
+                    data.remove(key);
+                }
+            }
         }
-      }
+        update.insert("$set", data);
+
+        let tmp = UpdateOneModel::builder()
+            .namespace(collection.namespace())
+            .filter(doc! {format!("{field}"): value})
+            .update(update)
+            .upsert(true)
+            .build();
+
+        bulk_items.push(tmp);
     }
 
       if !bulk_items.is_empty() {
