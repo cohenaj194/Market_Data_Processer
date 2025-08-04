@@ -3,12 +3,13 @@ use std::env;
 use chrono;
 use datawars2_api::utils::database::{DB, GetID, GetIDTypes, GetIDFull};
 use datawars2_api::utils::proxy::Proxy;
-use mongodb::bson::doc;
+use mongodb::bson::{doc, Bson, Document};
+use mongodb::Collection;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinSet;
 use datawars2_api::utils::database::GetIDTypes::S;
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Default)]
 pub struct Currency {
   id: i64,
     description: String,
@@ -22,13 +23,7 @@ impl GetID for Currency {
   }
 
     fn new() -> Self {
-        Self {
-            id: 0,
-            description: "".to_string(),
-            icon: "".to_string(),
-            name: "".to_string(),
-            order: 0,
-        }
+        Self::default()
     }
 }
 #[derive(Serialize, Deserialize, Debug)]
@@ -76,21 +71,7 @@ impl GetID for Achievement {
     }
 
     fn new() -> Self {
-        Self {
-            id: 0,
-            icon: None,
-            name: "".to_string(),
-            description: "".to_string(),
-            requirement: "".to_string(),
-            locked_text: "".to_string(),
-            item_type: "".to_string(),
-            flags: vec![],
-            tiers: vec![],
-            prerequisites: None,
-            rewards: None,
-            bits: None,
-            point_cap: None,
-        }
+        Self::default()
     }
 }
 
@@ -137,19 +118,7 @@ impl GetID for Skin {
     }
 
     fn new() -> Self {
-        Self {
-            id: 0,
-            description: None,
-            details: None,
-            flags: vec![],
-            icon: None,
-            name: "".to_string(),
-            rarity: "".to_string(),
-            restrictions: vec![],
-            item_type: "".to_string(),
-            firstAdded: None,
-            lastUpdate: None,
-        }
+        Self::default()
     }
 }
 
@@ -177,13 +146,7 @@ impl GetID for ItemStat {
     }
 
     fn new() -> Self {
-        Self {
-            id: 0,
-            attributes: vec![],
-            firstAdded: None,
-            lastUpdate: "".to_string(),
-            name: "".to_string(),
-        }
+        Self::default()
     }
 }
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -359,32 +322,7 @@ impl GetID for Item {
     }
 
     fn new() -> Self {
-        Self {
-            id: 0,
-            chat_link: "".to_string(),
-            default_skin: None,
-            description: None,
-            description_de: None,
-            description_es: None,
-            description_fr: None,
-            details: None,
-            firstAdded: None,
-            lastUpdate: None,
-            flags: vec![],
-            game_types: vec![],
-            icon: None,
-            level: 0,
-            name: "".to_string(),
-            name_de: None,
-            name_es: None,
-            name_fr: None,
-            rarity: "".to_string(),
-            restrictions: vec![],
-            item_type: "".to_string(),
-            upgrades_from: vec![],
-            upgrades_into: vec![],
-            vendor_value: 0,
-        }
+        Self::default()
     }
 }
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -429,24 +367,414 @@ impl GetID for Recipe {
     }
 
     fn new() -> Self {
-        Self {
-            id: 0,
-            achievement_id: None,
-            chat_link: None,
-            disciplines: vec![],
-            firstAdded: None,
-            lastUpdate: None,
-            flags: None,
-            guild_ingredients: None,
-            ingredients: vec![],
-            min_rating: None,
-            name: None,
-            output_item_count: 0,
-            output_item_id: 0,
-            output_upgrade_id: None,
-            time_to_craft_ms: None,
-            item_type: "".to_string(),
-        }
+        Self::default()
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+struct Cutoff {
+    #[serde(rename = "0")]
+    _0: i64,
+    #[serde(rename = "0.0005")]
+    _0_0005: i64,
+    #[serde(rename = "0.001")]
+    _0_001: i64,
+    #[serde(rename = "0.005")]
+    _0_005: i64,
+    #[serde(rename = "0.01")]
+    _0_01: i64,
+    #[serde(rename = "0.015")]
+    _0_015: i64,
+    #[serde(rename = "0.02")]
+    _0_02: i64,
+    #[serde(rename = "0.05")]
+    _0_05: i64,
+    #[serde(rename = "0.1")]
+    _0_1: i64,
+    #[serde(rename = "0.2")]
+    _0_2: i64,
+    #[serde(rename = "0.25")]
+    _0_25: i64,
+    #[serde(rename = "0.3")]
+    _0_3: i64,
+    #[serde(rename = "0.4")]
+    _0_4: i64,
+    #[serde(rename = "0.5")]
+    _0_5: i64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+struct AllInfoSnatchIt {
+    buy: i64,
+    sell: i64,
+    quantity: i64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+struct AllInfoSnipeIt {
+    buyMin: i64,
+    buyMax: i64,
+    quantity: i64,
+    avgBuyPrice: i64,
+    sellPrice: i64,
+}
+
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+struct AllInfo {
+    // always available
+    id: i64,
+    AccountBindOnUse: Option<bool>,
+    AccountBound: Option<bool>,
+    DeleteWarning: Option<bool>,
+    NoSalvage: Option<bool>,
+    NoSell: Option<bool>,
+    SoulBindObUse: Option<bool>,
+    NoMysticForge: Option<bool>,
+    SoulBindOnAcquire: Option<bool>,
+    NoUnderwater: Option<bool>,
+
+    charm: Option<String>,
+    upgrade1: Option<i64>,
+    upgrade2: Option<i64>,
+    binding: Option<String>,
+
+    chat_link: Option<String>,
+    description: Option<String>,
+
+    img: Option<String>,
+    img_official: Option<String>,
+
+    level: Option<i64>,
+    name: Option<String>,
+    rarity: Option<String>,
+    #[serde(rename = "type")]
+    item_type: Option<String>,
+    vendor_value: Option<i64>,
+    weaponType: Option<String>,
+    default_skin: Option<i64>,
+    statID: Option<i64>,
+    statName: Option<String>,
+    weight: Option<String>,
+
+    firstAdded: Option<String>,
+    lastUpdate: String,
+
+    marketable: Option<bool>,
+    craftable: Option<bool>,
+    
+    
+    // locales
+    name_es: Option<String>,
+    description_es : Option<String>,
+    name_de: Option<String>,
+    description_de : Option<String>,
+    name_fr: Option<String>,
+    description_fr : Option<String>,
+
+    ////////////////////////////
+    ////////////////////////////
+    // market data stuff
+    ////////////////////////////
+    ////////////////////////////
+
+    sell_listings: Option<i64>,
+    sell_price: Option<i64>,
+    sell_quantity: Option<i64>,
+
+    profit: Option<i64>,
+    roi: Option<i64>,
+
+    snatchIt: AllInfoSnatchIt,
+    snipeIt: Option<AllInfoSnipeIt>,
+
+    buy_listings: Option<i64>,
+    buy_price: Option<i64>,
+    buy_quantity: Option<i64>,
+
+    buy_cutoff_price: Option<Cutoff>,
+    sell_cutoff_price: Option<Cutoff>,
+
+
+    #[serde(rename = "12m_buy_delisted")]
+    _12m_buy_delisted: Option<i64>,
+    #[serde(rename = "12m_buy_listed")]
+    _12m_buy_listed: Option<i64>,
+    #[serde(rename = "12m_buy_sold")]
+    _12m_buy_sold: Option<i64>,
+    #[serde(rename = "12m_buy_value")]
+    _12m_buy_value: Option<i64>,
+    #[serde(rename = "12m_buy_price_avg")]
+    _12m_buy_price_avg: Option<i64>,
+    #[serde(rename = "12m_buy_price_max")]
+    _12m_buy_price_max: Option<i64>,
+    #[serde(rename = "12m_buy_price_min")]
+    _12m_buy_price_min: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_avg")]
+    _12m_buy_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_max")]
+    _12m_buy_quantity_max: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_min")]
+    _12m_buy_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_sell_delisted")]
+    _12m_sell_delisted: Option<i64>,
+    #[serde(rename = "12m_sell_listed")]
+    _12m_sell_listed: Option<i64>,
+    #[serde(rename = "12m_sell_sold")]
+    _12m_sell_sold: Option<i64>,
+    #[serde(rename = "12m_sell_value")]
+    _12m_sell_value: Option<i64>,
+    #[serde(rename = "12m_sell_price_avg")]
+    _12m_sell_price_avg: Option<i64>,
+    #[serde(rename = "12m_sell_price_max")]
+    _12m_sell_price_max: Option<i64>,
+    #[serde(rename = "12m_sell_price_min")]
+    _12m_sell_price_min: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_avg")]
+    _12m_sell_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_max")]
+    _12m_sell_quantity_max: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_min")]
+    _12m_sell_quantity_min: Option<i64>,
+
+
+
+
+    #[serde(rename = "12m_buy_delisted")]
+    _3m_buy_delisted: Option<i64>,
+    #[serde(rename = "12m_buy_listed")]
+    _3m_buy_listed: Option<i64>,
+    #[serde(rename = "12m_buy_sold")]
+    _3m_buy_sold: Option<i64>,
+    #[serde(rename = "12m_buy_value")]
+    _3m_buy_value: Option<i64>,
+    #[serde(rename = "12m_buy_price_avg")]
+    _3m_buy_price_avg: Option<i64>,
+    #[serde(rename = "12m_buy_price_max")]
+    _3m_buy_price_max: Option<i64>,
+    #[serde(rename = "12m_buy_price_min")]
+    _3m_buy_price_min: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_avg")]
+    _3m_buy_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_max")]
+    _3m_buy_quantity_max: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_min")]
+    _3m_buy_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_sell_delisted")]
+    _3m_sell_delisted: Option<i64>,
+    #[serde(rename = "12m_sell_listed")]
+    _3m_sell_listed: Option<i64>,
+    #[serde(rename = "12m_sell_sold")]
+    _3m_sell_sold: Option<i64>,
+    #[serde(rename = "12m_sell_value")]
+    _3m_sell_value: Option<i64>,
+    #[serde(rename = "12m_sell_price_avg")]
+    _3m_sell_price_avg: Option<i64>,
+    #[serde(rename = "12m_sell_price_max")]
+    _3m_sell_price_max: Option<i64>,
+    #[serde(rename = "12m_sell_price_min")]
+    _3m_sell_price_min: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_avg")]
+    _3m_sell_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_max")]
+    _3m_sell_quantity_max: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_min")]
+    _3m_sell_quantity_min: Option<i64>,
+
+
+
+    #[serde(rename = "12m_buy_delisted")]
+    _1m_buy_delisted: Option<i64>,
+    #[serde(rename = "12m_buy_listed")]
+    _1m_buy_listed: Option<i64>,
+    #[serde(rename = "12m_buy_sold")]
+    _1m_buy_sold: Option<i64>,
+    #[serde(rename = "12m_buy_value")]
+    _1m_buy_value: Option<i64>,
+    #[serde(rename = "12m_buy_price_avg")]
+    _1m_buy_price_avg: Option<i64>,
+    #[serde(rename = "12m_buy_price_max")]
+    _1m_buy_price_max: Option<i64>,
+    #[serde(rename = "12m_buy_price_min")]
+    _1m_buy_price_min: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_avg")]
+    _1m_buy_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_max")]
+    _1m_buy_quantity_max: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_min")]
+    _1m_buy_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_sell_delisted")]
+    _1m_sell_delisted: Option<i64>,
+    #[serde(rename = "12m_sell_listed")]
+    _1m_sell_listed: Option<i64>,
+    #[serde(rename = "12m_sell_sold")]
+    _1m_sell_sold: Option<i64>,
+    #[serde(rename = "12m_sell_value")]
+    _1m_sell_value: Option<i64>,
+    #[serde(rename = "12m_sell_price_avg")]
+    _1m_sell_price_avg: Option<i64>,
+    #[serde(rename = "12m_sell_price_max")]
+    _1m_sell_price_max: Option<i64>,
+    #[serde(rename = "12m_sell_price_min")]
+    _1m_sell_price_min: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_avg")]
+    _1m_sell_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_max")]
+    _1m_sell_quantity_max: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_min")]
+    _1m_sell_quantity_min: Option<i64>,
+
+    #[serde(rename = "12m_buy_delisted")]
+    _7d_buy_delisted: Option<i64>,
+    #[serde(rename = "12m_buy_listed")]
+    _7d_buy_listed: Option<i64>,
+    #[serde(rename = "12m_buy_sold")]
+    _7d_buy_sold: Option<i64>,
+    #[serde(rename = "12m_buy_value")]
+    _7d_buy_value: Option<i64>,
+    #[serde(rename = "12m_buy_price_avg")]
+    _7d_buy_price_avg: Option<i64>,
+    #[serde(rename = "12m_buy_price_max")]
+    _7d_buy_price_max: Option<i64>,
+    #[serde(rename = "12m_buy_price_min")]
+    _7d_buy_price_min: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_avg")]
+    _7d_buy_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_max")]
+    _7d_buy_quantity_max: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_min")]
+    _7d_buy_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_sell_delisted")]
+    _7d_sell_delisted: Option<i64>,
+    #[serde(rename = "12m_sell_listed")]
+    _7d_sell_listed: Option<i64>,
+    #[serde(rename = "12m_sell_sold")]
+    _7d_sell_sold: Option<i64>,
+    #[serde(rename = "12m_sell_value")]
+    _7d_sell_value: Option<i64>,
+    #[serde(rename = "12m_sell_price_avg")]
+    _7d_sell_price_avg: Option<i64>,
+    #[serde(rename = "12m_sell_price_max")]
+    _7d_sell_price_max: Option<i64>,
+    #[serde(rename = "12m_sell_price_min")]
+    _7d_sell_price_min: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_avg")]
+    _7d_sell_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_max")]
+    _7d_sell_quantity_max: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_min")]
+    _7d_sell_quantity_min: Option<i64>,
+
+
+
+    #[serde(rename = "12m_buy_delisted")]
+    _2d_buy_delisted: Option<i64>,
+    #[serde(rename = "12m_buy_listed")]
+    _2d_buy_listed: Option<i64>,
+    #[serde(rename = "12m_buy_sold")]
+    _2d_buy_sold: Option<i64>,
+    #[serde(rename = "12m_buy_value")]
+    _2d_buy_value: Option<i64>,
+    #[serde(rename = "12m_buy_price_avg")]
+    _2d_buy_price_avg: Option<i64>,
+    #[serde(rename = "12m_buy_price_max")]
+    _2d_buy_price_max: Option<i64>,
+    #[serde(rename = "12m_buy_price_min")]
+    _2d_buy_price_min: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_avg")]
+    _2d_buy_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_max")]
+    _2d_buy_quantity_max: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_min")]
+    _2d_buy_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_sell_delisted")]
+    _2d_sell_delisted: Option<i64>,
+    #[serde(rename = "12m_sell_listed")]
+    _2d_sell_listed: Option<i64>,
+    #[serde(rename = "12m_sell_sold")]
+    _2d_sell_sold: Option<i64>,
+    #[serde(rename = "12m_sell_value")]
+    _2d_sell_value: Option<i64>,
+    #[serde(rename = "12m_sell_price_avg")]
+    _2d_sell_price_avg: Option<i64>,
+    #[serde(rename = "12m_sell_price_max")]
+    _2d_sell_price_max: Option<i64>,
+    #[serde(rename = "12m_sell_price_min")]
+    _2d_sell_price_min: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_avg")]
+    _2d_sell_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_max")]
+    _2d_sell_quantity_max: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_min")]
+    _2d_sell_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_buy_delisted")]
+    _1d_buy_delisted: Option<i64>,
+    #[serde(rename = "12m_buy_listed")]
+    _1d_buy_listed: Option<i64>,
+    #[serde(rename = "12m_buy_sold")]
+    _1d_buy_sold: Option<i64>,
+    #[serde(rename = "12m_buy_value")]
+    _1d_buy_value: Option<i64>,
+    #[serde(rename = "12m_buy_price_avg")]
+    _1d_buy_price_avg: Option<i64>,
+    #[serde(rename = "12m_buy_price_max")]
+    _1d_buy_price_max: Option<i64>,
+    #[serde(rename = "12m_buy_price_min")]
+    _1d_buy_price_min: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_avg")]
+    _1d_buy_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_max")]
+    _1d_buy_quantity_max: Option<i64>,
+    #[serde(rename = "12m_buy_quantity_min")]
+    _1d_buy_quantity_min: Option<i64>,
+
+
+    #[serde(rename = "12m_sell_delisted")]
+    _1d_sell_delisted: Option<i64>,
+    #[serde(rename = "12m_sell_listed")]
+    _1d_sell_listed: Option<i64>,
+    #[serde(rename = "12m_sell_sold")]
+    _1d_sell_sold: Option<i64>,
+    #[serde(rename = "12m_sell_value")]
+    _1d_sell_value: Option<i64>,
+    #[serde(rename = "12m_sell_price_avg")]
+    _1d_sell_price_avg: Option<i64>,
+    #[serde(rename = "12m_sell_price_max")]
+    _1d_sell_price_max: Option<i64>,
+    #[serde(rename = "12m_sell_price_min")]
+    _1d_sell_price_min: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_avg")]
+    _1d_sell_quantity_avg: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_max")]
+    _1d_sell_quantity_max: Option<i64>,
+    #[serde(rename = "12m_sell_quantity_min")]
+    _1d_sell_quantity_min: Option<i64>,
+}
+
+
+impl GetID for AllInfo {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("id"), GetIDTypes::I(self.id))
+    }
+
+    fn new() -> Self {
+        Self::default()
     }
 }
 
@@ -465,21 +793,20 @@ async fn main() {
     }
   };
 
-    // controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
+    //controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
     // controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
     // controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
     // controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
-
-    controller_items::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    //controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
 
     db.down().await;
 }
 
 
 async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize){
-    let id_str = get_id_strings::<T>(proxy, db, collection, url, full_refresh, per_query).await;
-
-    let results = get_endpoint_data::<T>(collection,url, &id_str).await;
+    let id_str = get_id_strings::<T>(proxy, db, collection, url, full_refresh, per_query, None).await;
+    let results = get_endpoint_data::<T>(collection,url, &id_str, None).await;
 
     match db.set_item_bulk(collection, &results, false).await {
         Ok(_) => {}
@@ -489,24 +816,7 @@ async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, col
     };
 }
 
-
-async fn controller_items<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize){
-    let id_str = get_id_strings::<T>(proxy, db, collection, url, full_refresh, per_query).await;
-
-    let results = get_endpoint_data::<T>(collection,url, &id_str).await;
-
-    match db.set_item_bulk(collection, &results, false).await {
-        Ok(_) => {}
-        Err(e) => {
-            dbg!(e);
-        }
-    };
-
-    // get teh locale
-    // add to all_info
-}
-
-async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize) -> Vec<String> {
+async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize, query: Option<Document>) -> Vec<String> {
     let test_type = T::new();
     let (index, _) = test_type.get_id();
 
@@ -515,7 +825,11 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, 
         HashSet::new()
     } else {
         let mut ids = HashSet::new();
-        for item in db.get_items::<T>(collection, doc! {}, &vec![]).await {
+        let filter = match query {
+            None => {doc! {}}
+            Some(x) => {x}
+        };
+        for item in db.get_items::<T>(collection, filter, &vec![]).await {
             let (_, value) = item.get_id();
 
             let id = match value {
@@ -565,11 +879,14 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, 
     result
 }
 
-async fn get_endpoint_data<T: GetIDFull + 'static>(collection: &str, base_url: &str, id_strs: &Vec<String>) -> Vec<T>{
+async fn get_endpoint_data<T: GetIDFull + 'static>(collection: &str, base_url: &str, id_strs: &Vec<String>, locale: Option<&str>) -> Vec<T>{
     let mut requests = JoinSet::new();
 
     for id_str in id_strs {
-        let url = format!("{base_url}?ids={id_str}");
+        let url = match locale{
+            None => {format!("{base_url}?ids={id_str}")}
+            Some(lang) => {format!("{base_url}?ids={id_str}&lang={lang}")}
+        };
         let label = format!("Dw2_Get-General-{collection}");
         requests.spawn(async move {
             let proxy_tmp = Proxy::new(&label).await;
@@ -594,3 +911,129 @@ async fn get_endpoint_data<T: GetIDFull + 'static>(collection: &str, base_url: &
     }
     result
 }
+
+
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+struct AllInfoLocale {
+    // always available
+    id: i64,
+    description: Option<String>,
+    name: Option<String>,
+
+    // locales
+    name_es: Option<String>,
+    description_es : Option<String>,
+    name_de: Option<String>,
+    description_de : Option<String>,
+    name_fr: Option<String>,
+    description_fr : Option<String>,
+
+}
+
+impl GetID for AllInfoLocale {
+    fn get_id(&self) -> (String, GetIDTypes) {
+        (String::from("id"), GetIDTypes::I(self.id))
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
+async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url: &str,  full_refresh: bool, per_query: usize) {
+    let locales = ["en", "es", "de", "fr"];
+
+    // Build a query where we want to limit it to only items that we already have data for.
+    // { $nor: [{name_es: null}, {name_de: null}, {name_fr: null}] }
+    let mut tmp = vec![];
+    for locale in locales {
+        if locale == "en" {
+            tmp.push(doc! {format!("name"): Bson::Null});
+        } else {
+            tmp.push(doc! {format!("name_{locale}"): Bson::Null});
+        }
+    }
+    let mut query = Document::new();
+    query.insert("$nor", tmp);
+
+
+    let id_strs = get_id_strings::<Item>(proxy, db, "All_Info", base_url, full_refresh, per_query, Some(query)).await;
+
+    // let id_strs = vec![id_strs[0].to_owned()];
+    let mut cache: HashMap<i64, AllInfoLocale> = HashMap::new();
+
+    for locale in locales {
+        let results = get_endpoint_data::<Item>(collection_str, base_url, &id_strs, Some(locale)).await;
+
+        for result in results {
+
+            // if not tehm pull from teh db
+            // if not then create a fresh one
+            let mut existing = match cache.get_mut(&result.id) {
+                // from teh cache pull out the existing one
+                Some(x) => {
+                    x.to_owned()
+                }
+                None => {
+                    AllInfoLocale::default()
+                }
+            };
+
+            // always set teh ID here since tehre is a chance it could basically be uninitialised
+            existing.id = result.id;
+
+            match locale {
+                "en" => {
+                    existing.name = Some(result.name.to_owned());
+                    existing.description = result.description_es.to_owned();
+                }
+                "es" => {
+                    existing.name_es = Some(result.name.to_owned());
+                    existing.description_es = result.description_es.to_owned();
+                }
+                "de" => {
+                    existing.name_de = Some(result.name.to_owned());
+                    existing.description_de = result.description.to_owned();
+                }
+                "fr" => {
+                    existing.name_fr = Some(result.name.to_owned());
+                    existing.description_fr = result.description.to_owned();
+                }
+                &_ => {}
+            }
+
+            cache.insert(result.id, existing.to_owned());
+        }
+    }
+
+
+    let values = cache.values().cloned().collect::<Vec<AllInfoLocale>>();
+
+    match db.set_item_bulk("All_Info", &values, false).await {
+        Ok(_) => {}
+        Err(e) => {
+            dbg!(e);
+        }
+    };
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
