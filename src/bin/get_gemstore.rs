@@ -106,7 +106,7 @@ async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
         Some(x) => x,
     };
 
-    let existing_raw = db.get_items::<GemStoreCatalog>("Gem_Store_Catalog", doc! {}, &[]).await;
+    let existing_raw = db.get_items::<GemStoreCatalog>( doc! {}, &[]).await;
 
 
     let mut existing = HashMap::new();
@@ -148,7 +148,7 @@ async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
     // see https://gitlab.com/Silvers_Gw2/Market_Data_Processer/-/blob/fc12a3abcd79acff205d362c35a445592c16540d/src/JS/controller_gemstore.ts#L136
     // It previously used values from https://github.com/gw2efficiency/item-value/commit/17a3e7e6a320a62cb7d70b3d350486d62519e87e
 
-    match db.set_item_bulk("Gem_Store_Catalog", &items, false, Some(&set_on_insert("firstAdded")), false).await {
+    match db.set_item_bulk( &items, false, Some(&set_on_insert("firstAdded")), false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -178,7 +178,7 @@ async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
         items.push(item);
     }
 
-    match db.set_item_bulk("Gem_Store_Categories", &items, false, Some(&set_on_insert("firstAdded")), false).await {
+    match db.set_item_bulk( &items, false, Some(&set_on_insert("firstAdded")), false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -217,7 +217,7 @@ async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
         Some(x) => {x}
     };
 
-    match db.set_item_bulk("Gem_Store_Index", &vec![GemStoreIndex {
+    match db.set_item_bulk(&vec![GemStoreIndex {
         build,
         items: cleaned.guids,
     }], false, None, false).await {

@@ -45,7 +45,7 @@ async fn get_price_coins(proxy: &Proxy, db: &DB) {
     iso: now.to_rfc3339_opts(SecondsFormat::Millis, true),
     price: res.coins_per_gem,
   };
-  match db.set_item_bulk("Gem_Price_Gold", &vec![build_full], false, None, false).await {
+  match db.set_item_bulk(&vec![build_full], false, None, false).await {
     Ok(e) => {
       dbg!(e);
     }
@@ -71,7 +71,7 @@ async fn get_price_gems(proxy: &Proxy, db: &DB) {
     iso: now.to_rfc3339_opts(SecondsFormat::Millis, true),
     price: res.coins_per_gem,
   };
-  match db.set_item_bulk("Gem_Price_Gem", &vec![build_full], false, None, false).await {
+  match db.set_item_bulk(&vec![build_full], false, None, false).await {
     Ok(e) => {
       dbg!(e);
     }

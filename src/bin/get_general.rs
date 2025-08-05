@@ -23,23 +23,23 @@ async fn main() {
     }
   };
 
-    controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
-    controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
-    controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
-    controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
-    controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
-    controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
-    controller_recipe(&proxy, &db, "Recipes", "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
+    controller_general::<Achievement>(&proxy, &db,"https://api.guildwars2.com/v2/achievements", full_refresh, 170).await;
+    controller_general::<Currency>(&proxy, &db,"https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
+    controller_general::<Skin>(&proxy, &db,"https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
+    controller_general::<ItemStat>(&proxy, &db,"https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
+    controller_general::<Item>(&proxy, &db,"https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    controller_locale(&proxy, &db,"https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    controller_recipe(&proxy, &db, "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
 
     db.down().await;
 }
 
 
-async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize){
-    let id_str = get_id_strings::<T>(proxy, db, collection, url, full_refresh, per_query, None).await;
-    let results = get_endpoint_data::<T>(collection,url, &id_str, None).await;
+async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, url: &str, full_refresh: bool, per_query: usize){
+    let id_str = get_id_strings::<T>(proxy, db, url, full_refresh, per_query, None).await;
+    let results = get_endpoint_data::<T>(url, &id_str, None).await;
 
-    match db.set_item_bulk(collection, &results, false, Some(&set_on_insert("firstAdded")), true).await {
+    match db.set_item_bulk(&results, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -47,7 +47,7 @@ async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, col
     };
 }
 
-async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize, query: Option<Document>) -> Vec<String> {
+async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, url: &str, full_refresh: bool, per_query: usize, query: Option<Document>) -> Vec<String> {
 
     // build up a set of the ID's we already have
     let existing = if full_refresh {
@@ -58,7 +58,7 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, 
             None => {doc! {}}
             Some(x) => {x}
         };
-        for item in db.get_items::<T>(collection, filter, &vec![]).await {
+        for item in db.get_items::<T>(filter, &vec![]).await {
             let details = item.get_table_details();
 
             let id = match details.index_value {
@@ -108,15 +108,16 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, 
     result
 }
 
-async fn get_endpoint_data<T: GetIDFull + 'static>(collection: &str, base_url: &str, id_strs: &Vec<String>, locale: Option<&str>) -> Vec<T>{
+async fn get_endpoint_data<T: GetIDFull + 'static>(base_url: &str, id_strs: &Vec<String>, locale: Option<&str>) -> Vec<T>{
     let mut requests = JoinSet::new();
-
+    let tmp = T::new();
+    let details = tmp.get_table_details();
     for id_str in id_strs {
         let url = match locale{
             None => {format!("{base_url}?ids={id_str}")}
             Some(lang) => {format!("{base_url}?ids={id_str}&lang={lang}")}
         };
-        let label = format!("Dw2_Get-General-{collection}");
+        let label = format!("Dw2_Get-General-{}", &details.table);
         requests.spawn(async move {
             let proxy_tmp = Proxy::new(&label).await;
             proxy_tmp.get::<Vec<T>>(&url).await
@@ -141,7 +142,7 @@ async fn get_endpoint_data<T: GetIDFull + 'static>(collection: &str, base_url: &
     result
 }
 
-async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url: &str,  full_refresh: bool, per_query: usize) {
+async fn controller_locale(proxy: &Proxy, db: &DB, base_url: &str,  full_refresh: bool, per_query: usize) {
     let locales = ["en", "es", "de", "fr"];
 
     // Build a query where we want to limit it to only items that we already have data for.
@@ -158,13 +159,13 @@ async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url
     query.insert("$nor", tmp);
 
 
-    let id_strs = get_id_strings::<Item>(proxy, db, "All_Info", base_url, full_refresh, per_query, Some(query)).await;
+    let id_strs = get_id_strings::<AllInfoRecipe>(proxy, db, base_url, full_refresh, per_query, Some(query)).await;
 
     // let id_strs = vec![id_strs[0].to_owned()];
     let mut cache: HashMap<i64, AllInfoLocale> = HashMap::new();
 
     for locale in locales {
-        let results = get_endpoint_data::<Item>(collection_str, base_url, &id_strs, Some(locale)).await;
+        let results = get_endpoint_data::<Item>(base_url, &id_strs, Some(locale)).await;
 
         for result in results {
 
@@ -210,7 +211,7 @@ async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url
 
     let values = cache.values().cloned().collect::<Vec<AllInfoLocale>>();
 
-    match db.set_item_bulk("All_Info", &values, false, Some(&set_on_insert("firstAdded")), true).await {
+    match db.set_item_bulk( &values, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -218,12 +219,12 @@ async fn controller_locale(proxy: &Proxy, db: &DB, collection_str: &str,base_url
     };
 }
 
-async fn controller_recipe(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize){
-    let id_str = get_id_strings::<Recipe>(proxy, db, collection, url, full_refresh, per_query, None).await;
-    let results = get_endpoint_data::<Recipe>(collection,url, &id_str, None).await;
+async fn controller_recipe(proxy: &Proxy, db: &DB, url: &str, full_refresh: bool, per_query: usize){
+    let id_str = get_id_strings::<Recipe>(proxy, db, url, full_refresh, per_query, None).await;
+    let results = get_endpoint_data::<Recipe>(url, &id_str, None).await;
 
     // main insert into Recipes
-    match db.set_item_bulk(collection, &results, false, Some(&set_on_insert("firstAdded")), true).await {
+    match db.set_item_bulk(&results, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);
@@ -244,7 +245,7 @@ async fn controller_recipe(proxy: &Proxy, db: &DB, collection: &str, url: &str, 
     }
 
     // now convert it to
-    match db.set_item_bulk("All_Info", &values, false, Some(&set_on_insert("firstAdded")), true).await {
+    match db.set_item_bulk( &values, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);

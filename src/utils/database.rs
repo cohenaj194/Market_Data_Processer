@@ -69,8 +69,10 @@ impl DB {
     self.client.shutdown().await;
   }
 
-  pub async fn get_item<T: GetIDFull>(&self, collection: &str, filter: Document) -> Option<T> {
-    let collection: Collection<T> = self.db.collection(collection);
+  pub async fn get_item<T: GetIDFull>(&self, filter: Document) -> Option<T> {
+      let tmp = T::new();
+      let details = tmp.get_table_details();
+    let collection: Collection<T> = self.db.collection(&details.table);
 
       collection.find_one(filter).await.unwrap_or_else(|e| {
           dbg!(e);
@@ -78,8 +80,10 @@ impl DB {
       })
   }
 
-  pub async fn get_items<T: GetIDFull>(&self, collection: &str, filter: Document, projection: &Vec<String>) -> Vec<T> {
-    let collection: Collection<T> = self.db.collection(collection);
+  pub async fn get_items<T: GetIDFull>(&self, filter: Document, projection: &Vec<String>) -> Vec<T> {
+      let tmp = T::new();
+      let details = tmp.get_table_details();
+    let collection: Collection<T> = self.db.collection(&details.table);
 
       let mut query = collection.find(filter);
       if !projection.is_empty() {
@@ -114,9 +118,11 @@ impl DB {
   }
 
   pub async fn set_item_bulk<T: GetIDFull>(
-    &self, collection_str: &str, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
+    &self, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
   ) -> Result<(), Box<dyn Error>> {
-    let collection: Collection<T> = self.db.collection(collection_str);
+      let tmp = T::new();
+      let details = tmp.get_table_details();
+    let collection: Collection<T> = self.db.collection(&details.table);
 
     let mut bulk_items = Vec::new();
       let now: DateTime<Utc> = Utc::now();
