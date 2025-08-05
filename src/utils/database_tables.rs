@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
-use serde::{Deserialize, Serialize};
+use serde::{de, Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 use substruct::substruct;
 use crate::utils::database::{GetID, GetIDTypes, TableDetails};
 
@@ -482,36 +483,79 @@ struct InfixUpgrade {
     attributes: Vec<InfixUpgradeAttributes>,
     buff: Option<InfixUpgradeBuff>
 }
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesArmor {
+    Boots  , Coat  , Gloves   , Helm  , HelmAquatic  , Leggings  ,
+    Shoulders
+}
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesConsumable {
+    AppearanceChange , Booze , Currency  , Food , Generic , Halloween ,
+    Immediate , MountRandomUnlock , RandomUnlock , Transmutation ,
+    Unlock , UpgradeRemoval , Utility , TeleportToFriend
+}
 
 #[derive(Serialize, Deserialize, Debug)]
-enum ItemDetails {
+enum TypesContainer {
+    Default  , GiftBox   , Immediate    , OpenUI
+}
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesGathering {
+    Foraging, Logging, Mining, Bait, Lure
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesGizmo {
+    Default  , ContainerKey     , RentableContractNpc      , UnlimitedConsumable
+}
+
+
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesSalvage {
+    Salvage
+}
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesTrinket {
+    Accessory   , Amulet      , Ring
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesUpgrade  {
+    Default    , Gem       , Rune, Sigil
+}
+
+
+#[derive(Serialize, Deserialize, Debug)]
+enum TypesWeapon {
+    Axe, Dagger, Mace, Pistol, Scepter, Sword,
+    Focus, Shield, Torch, Warhorn,
+    Greatsword, Hammer, LongBow, Rifle, ShortBow, Staff,
+    Harpoon, Speargun, Trident,
+    LargeBundle, SmallBundle, Toy, ToyTwoHanded
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(untagged)]
+pub enum ItemDetails {
+    Gathering {
+        #[serde(rename = "type")]
+        item_type: TypesGathering,
+    },
     Armor{
         #[serde(rename = "type")]
-        item_type: String,
+        item_type: TypesArmor,
         weight_class: String,
         defense: i64,
         infusion_slots: Vec<InfusionSlots>,
-        attribute_adjustment: i64,
+        attribute_adjustment: f64,
         infix_upgrade: Option<InfixUpgrade>,
         suffix_item_id: Option<i64>,
         secondary_suffix_item_id: String,
         stat_choices: Option<Vec<i64>>,
-    },
-    Back {
-        infusion_slots: Vec<InfusionSlots>,
-        attribute_adjustment: i64,
-        infix_upgrade: Option<InfixUpgrade>,
-        suffix_item_id: Option<i64>,
-        secondary_suffix_item_id: String,
-        stat_choices: Option<Vec<i64>>,
-    },
-    Bag {
-        size: i64,
-        no_sell_or_sort: bool,
     },
     Consumable {
         #[serde(rename = "type")]
-        item_type: String,
+        item_type: TypesConsumable,
         description: Option<String>,
         duration_ms: Option<i64>,
         unlock_type: Option<String>,
@@ -524,60 +568,70 @@ enum ItemDetails {
         icon : Option<String>,
         skins  : Option<Vec<i64>>,
     },
-    Container {
-        #[serde(rename = "type")]
-        item_type: String,
-    },
-    Gathering {
-        #[serde(rename = "type")]
-        item_type: String,
-    },
-    Gizmo {
-        #[serde(rename = "type")]
-        item_type: String,
-        guild_upgrade_id : Option<i64>,
-        vendor_ids: Option<Vec<i64>>,
-    },
-    Miniature {
-        minipet_id: i64
-    },
-    SalvageKit {
-        #[serde(rename = "type")]
-        item_type: String,
-        charges: i64,
-    },
-    Trinket {
-        #[serde(rename = "type")]
-        item_type: String,
-        infusion_slots: Vec<InfusionSlots>,
-        attribute_adjustment: i64,
-        infix_upgrade: Option<InfixUpgrade>,
-        suffix_item_id: Option<i64>,
-        secondary_suffix_item_id: String,
-        stat_choices: Option<Vec<i64>>,
-    },
+
     UpgradeComponent {
         #[serde(rename = "type")]
-        item_type: String,
+        item_type: TypesUpgrade,
         flags: Vec<String>,
         infusion_upgrade_flags: Vec<String>,
         suffix: String,
         infix_upgrade: InfixUpgrade,
         bonuses: Option<Vec<String>>
     },
+    Gizmo {
+        #[serde(rename = "type")]
+        item_type: TypesGizmo,
+        guild_upgrade_id : Option<i64>,
+        vendor_ids: Option<Vec<i64>>,
+    },
+    Container {
+        #[serde(rename = "type")]
+        item_type: TypesContainer,
+    },
+
+    SalvageKit {
+        #[serde(rename = "type")]
+        item_type: TypesSalvage,
+        charges: i64,
+    },
+    Trinket {
+        #[serde(rename = "type")]
+        item_type: TypesTrinket,
+        infusion_slots: Vec<InfusionSlots>,
+        attribute_adjustment: f64,
+        infix_upgrade: Option<InfixUpgrade>,
+        suffix_item_id: Option<i64>,
+        secondary_suffix_item_id: String,
+        stat_choices: Option<Vec<i64>>,
+    },
     Weapon {
         #[serde(rename = "type")]
-        item_type: String,
+        item_type: TypesWeapon,
         damage_type: String,
         min_power : i64,
         max_power : i64,
         defense : i64,
         infusion_slots: Vec<InfusionSlots>,
-        attribute_adjustment : i64,
+        attribute_adjustment: f64,
         infix_upgrade: Option<InfixUpgrade>,
         suffix_item_id: Option<i64>,
         secondary_suffix_item_id: String,
         stat_choices: Option<Vec<i64>>,
+    },
+    Back {
+        infusion_slots: Vec<InfusionSlots>,
+        attribute_adjustment: f64,
+        infix_upgrade: Option<InfixUpgrade>,
+        suffix_item_id: Option<i64>,
+        secondary_suffix_item_id: String,
+        stat_choices: Option<Vec<i64>>,
+    },
+    Bag {
+        size: i64,
+        no_sell_or_sort: bool,
+    },
+    Miniature {
+        minipet_id: i64
     }
 }
 
