@@ -1,28 +1,10 @@
 use chrono;
 use chrono::{DateTime, SecondsFormat, Utc};
-use datawars2_api::utils::database::{DB, GetID, GetIDTypes};
+use datawars2_api::utils::database::{GetID, DB};
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
-use serde::{Deserialize, Serialize};
 use datawars2_api::get_build;
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct Build {
-  id: i64,
-  iso: String,
-}
-impl GetID for Build {
-  fn get_id(&self) -> (String, GetIDTypes) {
-    (String::from("id"), GetIDTypes::I(self.id))
-  }
-
-    fn new() -> Self {
-        Self{
-            id: 0,
-            iso: "".to_string(),
-        }
-    }
-}
+use datawars2_api::utils::database_tables::Build;
 
 #[tokio::main]
 async fn main() {

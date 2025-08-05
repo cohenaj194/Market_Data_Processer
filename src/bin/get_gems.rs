@@ -1,27 +1,10 @@
 use chrono;
 use chrono::{DateTime, SecondsFormat, Utc};
-use datawars2_api::utils::database::{DB, GetID, GetIDTypes};
+use datawars2_api::utils::database::{GetID, DB};
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct GemPrice {
-  iso: String,
-  price: i64,
-}
-impl GetID for GemPrice {
-  fn get_id(&self) -> (String, GetIDTypes) {
-    (String::from("iso"), GetIDTypes::S(self.iso.to_string()))
-  }
-
-    fn new() -> Self {
-        Self{
-            iso: "".to_string(),
-            price: 0,
-        }
-    }
-}
+use datawars2_api::utils::database_tables::GemPrice;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct GemPriceResult {
