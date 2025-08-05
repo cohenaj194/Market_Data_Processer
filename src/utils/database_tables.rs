@@ -1,6 +1,5 @@
 use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
-use get_general::{AllInfo, AllInfoLocale, AllInfoRecipe};
 use substruct::substruct;
 use crate::utils::database::{GetID, GetIDTypes};
 
@@ -387,7 +386,7 @@ struct SkinsDetails {
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 #[serde(default)]
-struct Skin {
+pub struct Skin {
     id: i64,
 
     description: Option<String>,
@@ -423,7 +422,7 @@ struct ItemStatsAttributes {
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 #[serde(default)]
-struct ItemStat {
+pub struct ItemStat {
     id: i64,
     attributes: Vec<ItemStatsAttributes>,
     firstAdded: Option<String>,

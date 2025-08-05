@@ -6,7 +6,7 @@ use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::{doc, Bson, Document};
 use tokio::task::JoinSet;
 use datawars2_api::set_on_insert;
-use datawars2_api::utils::database_tables::{Achievement, Item, Recipe, AllInfoLocale, AllInfoRecipe};
+use datawars2_api::utils::database_tables::{Achievement, Item, Recipe, AllInfoLocale, AllInfoRecipe, Currency, Skin, ItemStat};
 
 #[tokio::main]
 async fn main() {
@@ -24,12 +24,12 @@ async fn main() {
   };
 
     controller_general::<Achievement>(&proxy, &db,"Achievements", "https://api.guildwars2.com/v2/achievements", true, 170).await;
-    // controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
-    // controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
-    // controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
-    // controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
-    // controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
-    // controller_recipe(&proxy, &db, "Recipes", "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
+    controller_general::<Currency>(&proxy, &db,"Currencies", "https://api.guildwars2.com/v2/currencies", full_refresh, 170).await;
+    controller_general::<Skin>(&proxy, &db,"Skins", "https://api.guildwars2.com/v2/skins", full_refresh, 170).await;
+    controller_general::<ItemStat>(&proxy, &db,"Item_Stats", "https://api.guildwars2.com/v2/itemstats", full_refresh, 170).await;
+    controller_general::<Item>(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    controller_locale(&proxy, &db,"Item", "https://api.guildwars2.com/v2/items", full_refresh, 170).await;
+    controller_recipe(&proxy, &db, "Recipes", "https://api.guildwars2.com/v2/recipes", full_refresh, 170).await;
 
     db.down().await;
 }
