@@ -58,7 +58,7 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, url: &str, full_re
             None => {doc! {}}
             Some(x) => {x}
         };
-        for item in db.get_items::<T>(filter, &vec![]).await {
+        for item in db.get_items::<T>(filter).await {
             let details = item.get_table_details();
 
             let id = match details.index_value {

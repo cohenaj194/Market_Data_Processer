@@ -80,21 +80,12 @@ impl DB {
       })
   }
 
-  pub async fn get_items<T: GetIDFull>(&self, filter: Document, projection: &Vec<String>) -> Vec<T> {
+  pub async fn get_items<T: GetIDFull>(&self, filter: Document) -> Vec<T> {
       let tmp = T::new();
       let details = tmp.get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
-      let mut query = collection.find(filter);
-      if !projection.is_empty() {
-          let mut doc = Document::new();
-          for field in projection {
-              doc.insert(field.to_string(), 1);
-          }
-          query = query.projection(doc);
-      }
-
-    match query.await {
+    match collection.find(filter).await {
       Ok(mut cursor) => {
         let mut result = vec![];
         while let Some(doc) = cursor.next().await {

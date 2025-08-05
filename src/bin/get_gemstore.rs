@@ -106,7 +106,7 @@ async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
         Some(x) => x,
     };
 
-    let existing_raw = db.get_items::<GemStoreCatalog>( doc! {}, &[]).await;
+    let existing_raw = db.get_items::<GemStoreCatalog>( doc! {}).await;
 
 
     let mut existing = HashMap::new();
