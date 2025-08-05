@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use substruct::substruct;
@@ -427,11 +428,11 @@ struct ItemStatsAttributes {
 #[derive(Serialize, Deserialize, Debug, Default)]
 #[serde(default)]
 pub struct ItemStat {
-    id: i64,
+    pub id: i64,
     attributes: Vec<ItemStatsAttributes>,
     firstAdded: Option<String>,
     lastUpdate: Option<String>,
-    name: String,
+    pub name: String,
 }
 
 impl GetID for ItemStat {
@@ -462,76 +463,121 @@ struct InfusionSlots {
     item_id: Option<i64>
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct InfixUpgradeAttributes {
     attribute: String,
     modifier: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct InfixUpgradeBuff {
     skill_id: i64,
     description: Option<String>
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
-struct InfixUpgrade {
-    id: i64,
+pub struct InfixUpgrade {
+    pub id: i64,
     attributes: Vec<InfixUpgradeAttributes>,
     buff: Option<InfixUpgradeBuff>
 }
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesArmor {
+pub enum TypesArmor {
     Boots  , Coat  , Gloves   , Helm  , HelmAquatic  , Leggings  ,
     Shoulders
 }
+impl fmt::Display for TypesArmor {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesConsumable {
+pub enum TypesConsumable {
     AppearanceChange , Booze , Currency  , Food , Generic , Halloween ,
     Immediate , MountRandomUnlock , RandomUnlock , Transmutation ,
     Unlock , UpgradeRemoval , Utility , TeleportToFriend
 }
+impl fmt::Display for TypesConsumable {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesContainer {
+pub enum TypesContainer {
     Default  , GiftBox   , Immediate    , OpenUI
 }
+impl fmt::Display for TypesContainer {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesGathering {
+pub enum TypesGathering {
     Foraging, Logging, Mining, Bait, Lure
 }
+impl fmt::Display for TypesGathering {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesGizmo {
+pub enum TypesGizmo {
     Default  , ContainerKey     , RentableContractNpc      , UnlimitedConsumable
 }
+impl fmt::Display for TypesGizmo {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 
 
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesSalvage {
+pub enum TypesSalvage {
     Salvage
 }
+impl fmt::Display for TypesSalvage {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesTrinket {
+pub enum TypesTrinket {
     Accessory   , Amulet      , Ring
 }
+impl fmt::Display for TypesTrinket {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
 
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesUpgrade  {
+pub enum TypesUpgrade  {
     Default    , Gem       , Rune, Sigil
+}
+impl fmt::Display for TypesUpgrade {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
 }
 
 
 #[derive(Serialize, Deserialize, Debug)]
-enum TypesWeapon {
+pub enum TypesWeapon {
     Axe, Dagger, Mace, Pistol, Scepter, Sword,
     Focus, Shield, Torch, Warhorn,
     Greatsword, Hammer, LongBow, Rifle, ShortBow, Staff,
     Harpoon, Speargun, Trident,
     LargeBundle, SmallBundle, Toy, ToyTwoHanded
+}
+impl fmt::Display for TypesWeapon {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{:?}", self)
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -640,36 +686,36 @@ pub enum ItemDetails {
 pub struct Item {
     pub id: i64,
 
-    chat_link: String,
-    default_skin: Option<i64>,
+    pub chat_link: String,
+    pub default_skin: Option<i64>,
     pub description: Option<String>,
     description_de: Option<String>,
     description_es: Option<String>,
     description_fr: Option<String>,
 
     // not going to map this out entirely
-    #[serde(flatten)]
-    details: Option<ItemDetails>,
+
+    pub details: Option<ItemDetails>,
 
     firstAdded: Option<String>,
     lastUpdate: Option<String>,
 
-    flags: Vec<String>,
+    pub flags: Vec<String>,
     game_types: Vec<String>,
-    icon: Option<String>,
-    level: i64,
+    pub icon: Option<String>,
+    pub level: i64,
     pub name: String,
     name_de: Option<String>,
     name_es: Option<String>,
     name_fr: Option<String>,
 
-    rarity: String,
+    pub rarity: String,
     restrictions: Vec<String>,
     #[serde(rename = "type")]
-    item_type: String,
+    pub item_type: String,
     upgrades_from: Vec<ItemUpgrades>,
     upgrades_into: Vec<ItemUpgrades>,
-    vendor_value: i64,
+    pub vendor_value: i64,
 }
 
 impl GetID for Item {
@@ -788,49 +834,108 @@ struct AllInfoSnipeIt {
     sellPrice: i64,
 }
 
-#[substruct(AllInfoLocale, AllInfoRecipe)]
+#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats)]
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct AllInfo {
     // always available
-    #[substruct(AllInfoLocale, AllInfoRecipe)]
+    #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats)]
     pub id: i64,
-    AccountBindOnUse: Option<bool>,
-    AccountBound: Option<bool>,
-    DeleteWarning: Option<bool>,
-    NoSalvage: Option<bool>,
-    NoSell: Option<bool>,
-    SoulBindObUse: Option<bool>,
-    NoMysticForge: Option<bool>,
-    SoulBindOnAcquire: Option<bool>,
-    NoUnderwater: Option<bool>,
 
-    charm: Option<String>,
-    upgrade1: Option<i64>,
-    upgrade2: Option<i64>,
-    binding: Option<String>,
+    // from the flags on teh offical wiki
+    // https://wiki.guildwars2.com/wiki/API:2/items#Parameters
+    #[substruct(AllInfoStats)]
+    pub AccountBindOnUse: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub AccountBound: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub Attuned: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub BulkConsume: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub DeleteWarning: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub HideSuffix : Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub Infused : Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub MonsterOnly: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub NoMysticForge: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub NoSalvage: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub NoSell: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub NotUpgradeable : Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub NoUnderwater : Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub SoulbindOnAcquire : Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub SoulBindOnUse: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub Tonic: Option<bool>,
+    #[substruct(AllInfoStats)]
+    pub Unique: Option<bool>,
 
-    chat_link: Option<String>,
 
-    #[substruct(AllInfoLocale)]
+    #[substruct(AllInfoStats)]
+    pub charm: Option<String>,
+
+    #[substruct(AllInfoStats)]
+    pub upgrade1: Option<i64>,
+
+    #[substruct(AllInfoStats)]
+    pub upgrade2: Option<i64>,
+
+    #[substruct(AllInfoStats)]
+    pub binding: Option<String>,
+
+
+    #[substruct(AllInfoStats)]
+    pub chat_link: Option<String>,
+
+    #[substruct(AllInfoLocale, AllInfoStats)]
     pub description: Option<String>,
 
-    img: Option<String>,
-    img_official: Option<String>,
+    #[substruct(AllInfoStats)]
+    pub img: Option<String>,
 
-    level: Option<i64>,
+    #[substruct(AllInfoStats)]
+    pub img_official: Option<String>,
 
-    #[substruct(AllInfoLocale)]
+
+    #[substruct(AllInfoStats)]
+    pub level: Option<i64>,
+
+    #[substruct(AllInfoLocale, AllInfoStats)]
     pub name: Option<String>,
-    rarity: Option<String>,
+
+    #[substruct(AllInfoStats)]
+    pub rarity: Option<String>,
+
+    #[substruct(AllInfoStats)]
     #[serde(rename = "type")]
-    item_type: Option<String>,
-    vendor_value: Option<i64>,
-    weaponType: Option<String>,
-    default_skin: Option<i64>,
-    statID: Option<i64>,
-    statName: Option<String>,
-    weight: Option<String>,
+    pub item_type: Option<String>,
+
+    #[substruct(AllInfoStats)]
+    pub vendor_value: Option<i64>,
+
+    #[substruct(AllInfoStats)]
+    pub   weaponType: Option<String>,
+
+    #[substruct(AllInfoStats)]
+    pub default_skin: Option<i64>,
+
+    #[substruct(AllInfoStats)]
+    pub   statID: Option<i64>,
+
+    #[substruct(AllInfoStats)]
+    pub   statName: Option<String>,
+
+    #[substruct(AllInfoStats)]
+    pub  weight: Option<String>,
 
     firstAdded: Option<String>,
     lastUpdate: Option<String>,
@@ -1175,6 +1280,20 @@ impl GetID for AllInfoLocale {
 }
 
 impl GetID for AllInfoRecipe {
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "All_Info".to_string(),
+        }
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl GetID for AllInfoStats {
     fn get_table_details(&self) -> TableDetails {
         TableDetails {
             index: "id".to_string(),
