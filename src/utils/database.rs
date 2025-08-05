@@ -10,7 +10,7 @@ use std::error::Error;
 use std::fmt::Debug;
 use chrono::{DateTime, SecondsFormat, Utc};
 
-#[derive(Debug, Hash, Eq, PartialEq)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub enum GetIDTypes {
   S(String),
   I(i64),
@@ -24,8 +24,14 @@ impl From<GetIDTypes> for Bson {
   }
 }
 
+pub struct TableDetails {
+    pub index: String,
+    pub index_value: GetIDTypes,
+    pub table: String,
+}
+
 pub trait GetID {
-  fn get_id(&self) -> (String, GetIDTypes);
+  fn get_table_details(&self) -> TableDetails;
     fn new() -> Self;
 }
 
@@ -115,7 +121,7 @@ impl DB {
     let mut bulk_items = Vec::new();
       let now: DateTime<Utc> = Utc::now();
     for item in items {
-      let (field, value) = item.get_id();
+      let details = item.get_table_details();
 
         let mut data = bson::to_document(item).unwrap_or_default();
         if last_update {
@@ -137,7 +143,7 @@ impl DB {
 
         let tmp = UpdateOneModel::builder()
             .namespace(collection.namespace())
-            .filter(doc! {format!("{field}"): value})
+            .filter(doc! {format!("{}", &details.index): &details.index_value})
             .update(update)
             .upsert(true)
             .build();

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use substruct::substruct;
-use crate::utils::database::{GetID, GetIDTypes};
+use crate::utils::database::{GetID, GetIDTypes, TableDetails};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Build {
@@ -10,9 +10,13 @@ pub struct Build {
 }
 
 impl GetID for Build {
-  fn get_id(&self) -> (String, GetIDTypes) {
-    (String::from("id"), GetIDTypes::I(self.id))
-  }
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Build".to_string(),
+        }
+    }
 
     fn new() -> Self {
         Self{
@@ -22,22 +26,39 @@ impl GetID for Build {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[substruct(GemPriceCoins, GemPriceGems)]
+#[derive(Serialize, Deserialize, Debug, Default)]
 pub struct GemPrice {
+    #[substruct(GemPriceCoins, GemPriceGems)]
   pub iso: String,
+    #[substruct(GemPriceCoins, GemPriceGems)]
   pub price: i64,
 }
 
-impl GetID for GemPrice {
-  fn get_id(&self) -> (String, GetIDTypes) {
-    (String::from("iso"), GetIDTypes::S(self.iso.to_string()))
-  }
+impl GetID for GemPriceCoins {
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "iso".to_string(),
+            index_value: GetIDTypes::S(self.iso.to_string()),
+            table: "Gem_Price_Gold".to_string(),
+        }
+    }
 
     fn new() -> Self {
-        Self{
-            iso: "".to_string(),
-            price: 0,
+        Self::default()
+    }
+}
+impl GetID for GemPriceGems {
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "iso".to_string(),
+            index_value: GetIDTypes::S(self.iso.to_string()),
+            table: "Gem_Price_Gem".to_string(),
         }
+    }
+
+    fn new() -> Self {
+        Self::default()
     }
 }
 
@@ -68,7 +89,7 @@ struct gem_store_categories_childLifespans_element {
     end: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
 pub struct GemStoreCatalog {
     #[serde(default)]
     pub uuid: String,
@@ -113,37 +134,7 @@ pub struct GemStoreCatalog {
 
 impl GemStoreCatalog {
     fn new() -> Self{
-        Self{
-            uuid: "".to_string(),
-            blurb: "".to_string(),
-            categories: vec![],
-            categoriesOld: vec![],
-            categoryLifespans: Default::default(),
-            categoryLifespansOld: vec![],
-            contentGuid: None,
-            contents: vec![],
-            dataId: None,
-            description: "".to_string(),
-            excludedFeatures: vec![],
-            firstAdded: None,
-            galleryHashes: Default::default(),
-            gemPrice: None,
-            gemStoreBannerItem: None,
-            giftable: None,
-            hide: None,
-            imageHash: "".to_string(),
-            itemGuid: None,
-            latestEndDate: None,
-            latestStartDate: None,
-            name: "".to_string(),
-            passwords: Default::default(),
-            randomchance: None,
-            requiredFeatures: vec![],
-            requirementMissing: "".to_string(),
-            returning: None,
-            sku: None,
-            item_type: "".to_string(),
-        }
+        Self::default()
     }
 
     pub fn merge(self, other: &Self) -> Self {
@@ -221,15 +212,19 @@ impl GemStoreCatalog {
 }
 
 impl GetID for GemStoreCatalog {
-  fn get_id(&self) -> (String, GetIDTypes) {
-    (String::from("uuid"), GetIDTypes::S(self.uuid.to_string()))
-  }
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "uuid".to_string(),
+            index_value: GetIDTypes::S(self.uuid.to_string()),
+            table: "Gem_Store_Catalog".to_string(),
+        }
+    }
     fn new() -> Self {
-        Self::new()
+        Self::default()
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
 pub struct GemStoreCategories {
     #[serde(default)]
     pub uuid: String,
@@ -246,24 +241,16 @@ pub struct GemStoreCategories {
 }
 
 impl GetID for GemStoreCategories {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("uuid"), GetIDTypes::S(self.uuid.to_string()))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "uuid".to_string(),
+            index_value: GetIDTypes::S(self.uuid.to_string()),
+            table: "Gem_Store_Categories".to_string(),
+        }
     }
 
     fn new() -> Self {
-        Self{
-            uuid: "".to_string(),
-            addendum: "".to_string(),
-            childCategories: vec![],
-            childLifespans: None,
-            description: "".to_string(),
-            displayname: "".to_string(),
-            featuredItemLifespan: None,
-            featuredItems: vec![],
-            firstAdded: None,
-            name: "".to_string(),
-            parentCategories: vec![],
-        }
+        Self::default()
     }
 }
 
@@ -275,8 +262,12 @@ pub struct GemStoreIndex {
 }
 
 impl GetID for GemStoreIndex {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("build"), GetIDTypes::I(self.build))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "build".to_string(),
+            index_value: GetIDTypes::I(self.build),
+            table: "Gem_Store_Index".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -299,9 +290,13 @@ pub struct Currency {
 }
 
 impl GetID for Currency {
-  fn get_id(&self) -> (String, GetIDTypes) {
-    (String::from("id"), GetIDTypes::I(self.id))
-  }
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Currencies".to_string(),
+        }
+    }
 
     fn new() -> Self {
         Self::default()
@@ -354,8 +349,12 @@ pub struct Achievement {
 }
 
 impl GetID for Achievement {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Achievements".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -403,8 +402,12 @@ pub struct Skin {
 }
 
 impl GetID for Skin {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Skins".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -431,8 +434,12 @@ pub struct ItemStat {
 }
 
 impl GetID for ItemStat {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Item_Stats".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -612,8 +619,12 @@ pub struct Item {
 }
 
 impl GetID for Item {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Item".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -659,8 +670,12 @@ pub struct Recipe {
 }
 
 impl GetID for Recipe {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "Recipes".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -1077,8 +1092,12 @@ pub struct AllInfo {
 }
 
 impl GetID for AllInfo {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "All_Info".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -1087,8 +1106,13 @@ impl GetID for AllInfo {
 }
 
 impl GetID for AllInfoLocale {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "All_Info".to_string(),
+        }
     }
 
     fn new() -> Self {
@@ -1097,8 +1121,12 @@ impl GetID for AllInfoLocale {
 }
 
 impl GetID for AllInfoRecipe {
-    fn get_id(&self) -> (String, GetIDTypes) {
-        (String::from("id"), GetIDTypes::I(self.id))
+    fn get_table_details(&self) -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            index_value: GetIDTypes::I(self.id),
+            table: "All_Info".to_string(),
+        }
     }
 
     fn new() -> Self {

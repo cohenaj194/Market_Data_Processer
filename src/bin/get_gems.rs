@@ -4,7 +4,7 @@ use datawars2_api::utils::database::{GetID, DB};
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
-use datawars2_api::utils::database_tables::GemPrice;
+use datawars2_api::utils::database_tables::{GemPriceCoins, GemPriceGems};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct GemPriceResult {
@@ -41,7 +41,7 @@ async fn get_price_coins(proxy: &Proxy, db: &DB) {
   };
 
   let now: DateTime<Utc> = Utc::now();
-  let build_full = GemPrice {
+  let build_full = GemPriceCoins {
     iso: now.to_rfc3339_opts(SecondsFormat::Millis, true),
     price: res.coins_per_gem,
   };
@@ -67,7 +67,7 @@ async fn get_price_gems(proxy: &Proxy, db: &DB) {
   };
 
   let now: DateTime<Utc> = Utc::now();
-  let build_full = GemPrice {
+  let build_full = GemPriceGems {
     iso: now.to_rfc3339_opts(SecondsFormat::Millis, true),
     price: res.coins_per_gem,
   };

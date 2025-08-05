@@ -48,8 +48,6 @@ async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, col
 }
 
 async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, url: &str, full_refresh: bool, per_query: usize, query: Option<Document>) -> Vec<String> {
-    let test_type = T::new();
-    let (index, _) = test_type.get_id();
 
     // build up a set of the ID's we already have
     let existing = if full_refresh {
@@ -61,9 +59,9 @@ async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, collection: &str, 
             Some(x) => {x}
         };
         for item in db.get_items::<T>(collection, filter, &vec![]).await {
-            let (_, value) = item.get_id();
+            let details = item.get_table_details();
 
-            let id = match value {
+            let id = match details.index_value {
                 GetIDTypes::S(x) => {x}
                 GetIDTypes::I(x) => {x.to_string()}
             };
