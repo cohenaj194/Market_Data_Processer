@@ -1,12 +1,11 @@
 use std::collections::{HashMap, HashSet};
 use std::env;
 use chrono;
-use datawars2_api::utils::database::{GetID, GetIDFull, GetIDTypes, DB};
+use datawars2_api::utils::database::{GetID, GetIDFull, DB};
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::{doc, Bson, Document};
-use tokio::task::JoinSet;
 use datawars2_api::set_on_insert;
-use datawars2_api::utils::database_tables::{Achievement, Item, Recipe, AllInfoLocale, AllInfoRecipe, Currency, Skin, ItemStat};
+use datawars2_api::utils::database_tables::{Achievement, AllInfoLocale, AllInfoRecipe, Currency, Item, ItemStat, Recipe, Skin};
 
 #[tokio::main]
 async fn main() {
@@ -36,8 +35,8 @@ async fn main() {
 
 
 async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, url: &str, full_refresh: bool, per_query: usize){
-    let id_str = get_id_strings::<T>(proxy, db, url, full_refresh, per_query, None).await;
-    let results = get_endpoint_data::<T>(url, &id_str, None).await;
+    let id_str = datawars2_api::get_id_strings::<T>(proxy, db, url, full_refresh, per_query, None).await;
+    let results = datawars2_api::get_endpoint_data::<T>(url, &id_str, None).await;
 
     match db.set_item_bulk(&results, false, Some(&set_on_insert("firstAdded")), true).await {
         Ok(_) => {}
@@ -45,101 +44,6 @@ async fn controller_general<T: GetIDFull + 'static>(proxy: &Proxy,  db: &DB, url
             dbg!(e);
         }
     };
-}
-
-async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, url: &str, full_refresh: bool, per_query: usize, query: Option<Document>) -> Vec<String> {
-
-    // build up a set of the ID's we already have
-    let existing = if full_refresh {
-        HashSet::new()
-    } else {
-        let mut ids = HashSet::new();
-        let filter = match query {
-            None => {doc! {}}
-            Some(x) => {x}
-        };
-        for item in db.get_items::<T>(filter).await {
-            let details = item.get_table_details();
-
-            let id = match details.index_value {
-                GetIDTypes::S(x) => {x}
-                GetIDTypes::I(x) => {x.to_string()}
-            };
-
-             ids.insert(id);
-        }
-        ids
-    };
-
-
-    let mut ids = HashSet::new();
-    let mut res = proxy
-        .get::<Vec<i64>>(url)
-        .await.unwrap_or_else(|| {
-        vec![]
-    });
-
-    for id in res {
-        let id_str = id.to_string();
-        if !existing.contains(&id_str) {
-            ids.insert(id);
-        }
-    }
-
-    let mut ids_tmp = ids.into_iter().collect::<Vec<i64>>();
-    ids_tmp.sort();
-
-    let mut result = vec![];
-    let mut tmp = vec![];
-    for id_raw in ids_tmp {
-        let id = id_raw.to_string();
-        if tmp.len() < per_query {
-            tmp.push(id);
-        } else {
-            result.push(tmp.join(","));
-            tmp = vec![];
-            tmp.push(id);
-        }
-    }
-    if !tmp.is_empty() {
-        result.push(tmp.join(","));
-    }
-
-    result
-}
-
-async fn get_endpoint_data<T: GetIDFull + 'static>(base_url: &str, id_strs: &Vec<String>, locale: Option<&str>) -> Vec<T>{
-    let mut requests = JoinSet::new();
-    let tmp = T::new();
-    let details = tmp.get_table_details();
-    for id_str in id_strs {
-        let url = match locale{
-            None => {format!("{base_url}?ids={id_str}")}
-            Some(lang) => {format!("{base_url}?ids={id_str}&lang={lang}")}
-        };
-        let label = format!("Dw2_Get-General-{}", &details.table);
-        requests.spawn(async move {
-            let proxy_tmp = Proxy::new(&label).await;
-            proxy_tmp.get::<Vec<T>>(&url).await
-        });
-        // dbg!(&url);
-        // let proxy_tmp = Proxy::new(&label).await;
-        // match proxy_tmp.get::<Vec<T>>(&url).await {
-        //     None => {
-        //         return vec![];
-        //     }
-        //     Some(_) => {}
-        // };
-    }
-
-    let mut result = vec![];
-
-    for x in requests.join_all().await{
-        if let Some(mut y) = x {
-            result.append(&mut y);
-        }
-    }
-    result
 }
 
 async fn controller_locale(proxy: &Proxy, db: &DB, base_url: &str,  full_refresh: bool, per_query: usize) {
@@ -159,13 +63,13 @@ async fn controller_locale(proxy: &Proxy, db: &DB, base_url: &str,  full_refresh
     query.insert("$nor", tmp);
 
 
-    let id_strs = get_id_strings::<AllInfoRecipe>(proxy, db, base_url, full_refresh, per_query, Some(query)).await;
+    let id_strs = datawars2_api::get_id_strings::<AllInfoRecipe>(proxy, db, base_url, full_refresh, per_query, Some(query)).await;
 
     // let id_strs = vec![id_strs[0].to_owned()];
     let mut cache: HashMap<i64, AllInfoLocale> = HashMap::new();
 
     for locale in locales {
-        let results = get_endpoint_data::<Item>(base_url, &id_strs, Some(locale)).await;
+        let results = datawars2_api::get_endpoint_data::<Item>(base_url, &id_strs, Some(locale)).await;
 
         for result in results {
 
@@ -220,8 +124,8 @@ async fn controller_locale(proxy: &Proxy, db: &DB, base_url: &str,  full_refresh
 }
 
 async fn controller_recipe(proxy: &Proxy, db: &DB, url: &str, full_refresh: bool, per_query: usize){
-    let id_str = get_id_strings::<Recipe>(proxy, db, url, full_refresh, per_query, None).await;
-    let results = get_endpoint_data::<Recipe>(url, &id_str, None).await;
+    let id_str = datawars2_api::get_id_strings::<Recipe>(proxy, db, url, full_refresh, per_query, None).await;
+    let results = datawars2_api::get_endpoint_data::<Recipe>(url, &id_str, None).await;
 
     // main insert into Recipes
     match db.set_item_bulk(&results, false, Some(&set_on_insert("firstAdded")), true).await {
