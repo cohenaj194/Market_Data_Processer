@@ -624,6 +624,7 @@ dependencies = [
  "dotenv",
  "futures",
  "mongodb",
+ "regex",
  "serde",
  "serde_json",
  "substruct",

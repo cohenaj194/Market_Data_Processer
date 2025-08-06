@@ -15,9 +15,12 @@ name = "get_gemstore"
 [[bin]]
 name = "get_general"
 
+[[bin]]
+name = "get_itemData"
+
 [dependencies]
 serde = "1"
-serde_json = { version = "1", features = ["raw_value"] }
+serde_json = "1"
 surf = "2.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "full"] }
 mongodb = "3.2"
@@ -26,3 +29,4 @@ futures = "0.3"
 chrono = "0.4"
 visdom = "1.0"
 substruct = "0.1"
+regex = "1.11"
