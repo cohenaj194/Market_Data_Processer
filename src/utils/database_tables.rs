@@ -498,7 +498,7 @@ impl fmt::Display for TypesArmor {
 pub enum TypesConsumable {
     AppearanceChange , Booze , Currency  , Food , Generic , Halloween ,
     Immediate , MountRandomUnlock , RandomUnlock , Transmutation ,
-    Unlock , UpgradeRemoval , Utility , TeleportToFriend
+    Unlock , UpgradeRemoval , Utility , TeleportToFriend, ContractNpc
 }
 impl fmt::Display for TypesConsumable {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -517,7 +517,7 @@ impl fmt::Display for TypesContainer {
 }
 #[derive(Serialize, Deserialize, Debug)]
 pub enum TypesGathering {
-    Foraging, Logging, Mining, Bait, Lure
+    Foraging, Logging, Mining, Bait, Lure, Fishing
 }
 impl fmt::Display for TypesGathering {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
