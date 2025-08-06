@@ -3,7 +3,7 @@ use std::fmt;
 use serde::{de, Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use substruct::substruct;
-use crate::utils::database::{GetID, GetIDTypes, TableDetails};
+use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Build {
@@ -17,6 +17,7 @@ impl GetID for Build {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Build".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -43,6 +44,7 @@ impl GetID for GemPriceCoins {
             index: "iso".to_string(),
             index_value: GetIDTypes::S(self.iso.to_string()),
             table: "Gem_Price_Gold".to_string(),
+            indexes: vec!["iso".to_string()],
         }
     }
 
@@ -56,6 +58,7 @@ impl GetID for GemPriceGems {
             index: "iso".to_string(),
             index_value: GetIDTypes::S(self.iso.to_string()),
             table: "Gem_Price_Gem".to_string(),
+            indexes: vec!["iso".to_string()],
         }
     }
 
@@ -219,6 +222,7 @@ impl GetID for GemStoreCatalog {
             index: "uuid".to_string(),
             index_value: GetIDTypes::S(self.uuid.to_string()),
             table: "Gem_Store_Catalog".to_string(),
+            indexes: vec!["uuid".to_string()],
         }
     }
     fn new() -> Self {
@@ -248,6 +252,7 @@ impl GetID for GemStoreCategories {
             index: "uuid".to_string(),
             index_value: GetIDTypes::S(self.uuid.to_string()),
             table: "Gem_Store_Categories".to_string(),
+            indexes: vec!["uuid".to_string()],
         }
     }
 
@@ -269,6 +274,7 @@ impl GetID for GemStoreIndex {
             index: "build".to_string(),
             index_value: GetIDTypes::I(self.build),
             table: "Gem_Store_Index".to_string(),
+            indexes: vec!["build".to_string()],
         }
     }
 
@@ -297,6 +303,7 @@ impl GetID for Currency {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Currencies".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -356,6 +363,7 @@ impl GetID for Achievement {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Achievements".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -409,6 +417,7 @@ impl GetID for Skin {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Skins".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -441,6 +450,7 @@ impl GetID for ItemStat {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Item_Stats".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -724,6 +734,7 @@ impl GetID for Item {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Item".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -775,6 +786,7 @@ impl GetID for Recipe {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "Recipes".to_string(),
+            indexes: vec!["id".to_string()],
         }
     }
 
@@ -1256,6 +1268,12 @@ impl GetID for AllInfo {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
+            indexes: vec![
+                "id".to_string(),
+                "name".to_string(),
+                "firstAdded".to_string(),
+                "marketable".to_string()
+            ],
         }
     }
 
@@ -1271,6 +1289,7 @@ impl GetID for AllInfoLocale {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
+            indexes: vec![],
         }
     }
 
@@ -1285,6 +1304,7 @@ impl GetID for AllInfoRecipe {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
+            indexes: vec![],
         }
     }
 
@@ -1299,10 +1319,56 @@ impl GetID for AllInfoStats {
             index: "id".to_string(),
             index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
+            indexes: vec![],
         }
     }
 
     fn new() -> Self {
         Self::default()
     }
+}
+pub enum Tables {
+    Build(Build),
+    GemPriceCoins(GemPriceCoins),
+    GemPriceGems(GemPriceGems),
+    GemStoreCatalog(GemStoreCatalog),
+    GemStoreCategories(GemStoreCategories),
+    GemStoreIndex(GemStoreIndex),
+    Currency(Currency),
+    Achievement(Achievement),
+    Skin(Skin),
+    ItemStat(ItemStat),
+    Item(Item),
+    Recipe(Recipe),
+    AllInfo(AllInfo),
+    AllInfoLocale(AllInfoLocale),
+    AllInfoRecipe(AllInfoRecipe),
+    AllInfoStats(AllInfoStats),
+}
+
+
+fn get_tables_sub<T: GetIDFull>() -> T {
+    T::new()
+}
+pub fn get_tables() -> Vec<Tables>{
+    let mut tables = vec![
+        Tables::Build(get_tables_sub::<Build>()),
+        Tables::GemPriceCoins(get_tables_sub::<GemPriceCoins>()),
+        Tables::GemPriceGems(get_tables_sub::<GemPriceGems>()),
+        Tables::GemStoreCatalog(get_tables_sub::<GemStoreCatalog>()),
+        Tables::GemStoreCategories(get_tables_sub::<GemStoreCategories>()),
+        Tables::GemStoreIndex(get_tables_sub::<GemStoreIndex>()),
+        Tables::Currency(get_tables_sub::<Currency>()),
+        Tables::Achievement(get_tables_sub::<Achievement>()),
+        Tables::Skin(get_tables_sub::<Skin>()),
+        Tables::ItemStat(get_tables_sub::<ItemStat>()),
+        Tables::Item(get_tables_sub::<Item>()),
+        Tables::Recipe(get_tables_sub::<Recipe>()),
+        Tables::AllInfo(get_tables_sub::<AllInfo>()),
+        Tables::AllInfoLocale(get_tables_sub::<AllInfoLocale>()),
+        Tables::AllInfoRecipe(get_tables_sub::<AllInfoRecipe>()),
+        Tables::AllInfoStats(get_tables_sub::<AllInfoStats>()),
+    ];
+
+    tables
 }

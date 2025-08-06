@@ -1,14 +1,16 @@
 use dotenv::dotenv;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
-use mongodb::options::{ClientOptions, UpdateOneModel};
-use mongodb::{bson, Client, Collection, Database};
+use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel};
+use mongodb::{bson, Client, Collection, Database, IndexModel};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::env;
 use std::error::Error;
 use std::fmt::Debug;
 use chrono::{DateTime, SecondsFormat, Utc};
+use crate::utils::database_tables::{Tables};
+use crate::utils::database_tables::get_tables;
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub enum GetIDTypes {
@@ -28,6 +30,7 @@ pub struct TableDetails {
     pub index: String,
     pub index_value: GetIDTypes,
     pub table: String,
+    pub indexes: Vec<String>,
 }
 
 pub trait GetID {
@@ -45,6 +48,22 @@ pub struct DB {
   pub client: Client,
 }
 
+async fn get_tables_sub2<T: GetIDFull>(x: &T, db: &Database) {
+    let details = x.get_table_details();
+    let table = details.table.to_owned();
+    
+    let db_tmp = db.collection::<T>(&table);
+
+    for index in &details.indexes {
+        let options = IndexOptions::builder().name(format!("{}_1", index.to_owned())).build();
+        let builder = IndexModel::builder().keys(doc! {format!("{}", &index): 1}).options(options).build();
+        match db_tmp.create_index(builder).await {
+            Ok(_) => {}
+            Err(e) => {dbg!(e);}
+        };
+    }
+}
+
 impl DB {
   pub async fn new() -> Result<Self, Box<dyn Error>> {
     dotenv().ok();
@@ -59,6 +78,32 @@ impl DB {
     let client = Client::with_options(opts)?;
 
     let db = client.database(&database);
+
+      // clunky I know
+      for table in get_tables() {
+          match &table {
+              Tables::Build(x) => get_tables_sub2(x, &db).await,
+              Tables::GemPriceCoins(x) =>get_tables_sub2(x, &db).await,
+              Tables::GemPriceGems(x) => get_tables_sub2(x, &db).await,
+              Tables::GemStoreCatalog(x) => get_tables_sub2(x, &db).await,
+              Tables::GemStoreCategories(x) => get_tables_sub2(x, &db).await,
+              Tables::GemStoreIndex(x) => get_tables_sub2(x, &db).await,
+              Tables::Currency(x) => get_tables_sub2(x, &db).await,
+              Tables::Achievement(x) => get_tables_sub2(x, &db).await,
+              Tables::Skin(x) => get_tables_sub2(x, &db).await,
+              Tables::ItemStat(x) =>get_tables_sub2(x, &db).await,
+              Tables::Item(x) => get_tables_sub2(x, &db).await,
+              Tables::Recipe(x) => get_tables_sub2(x, &db).await,
+              Tables::AllInfo(x) => get_tables_sub2(x, &db).await,
+              Tables::AllInfoLocale(x) => get_tables_sub2(x, &db).await,
+              Tables::AllInfoRecipe(x) =>get_tables_sub2(x, &db).await,
+              Tables::AllInfoStats(x) => get_tables_sub2(x, &db).await,
+          };
+      }
+      println!("Indexes built.");
+
+      
+      
     Ok(Self {
       db,
       client,
