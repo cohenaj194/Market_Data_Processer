@@ -39,8 +39,8 @@ pub trait GetID {
 }
 
 // thanks to https://users.rust-lang.org/t/is-there-a-way-to-combine-generic-trait-bounds/49233/2
-pub trait GetIDFull: GetID + DeserializeOwned + Serialize + Send + Sync + Debug {}
-impl<T: GetID + DeserializeOwned + Serialize + Send + Sync + Debug> GetIDFull for T {}
+pub trait GetIDFull: GetID + DeserializeOwned + Serialize + Send + Sync + Debug + Clone {}
+impl<T: GetID + DeserializeOwned + Serialize + Send + Sync + Debug + Clone> GetIDFull for T {}
 
 #[derive(Clone, Debug)]
 pub struct DB {

@@ -5,7 +5,7 @@ use serde_json::Value;
 use substruct::substruct;
 use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Build {
   pub id: i64,
     pub iso: String,
@@ -32,7 +32,7 @@ impl GetID for Build {
 }
 
 #[substruct(GemPriceCoins, GemPriceGems)]
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct GemPrice {
     #[substruct(GemPriceCoins, GemPriceGems)]
   pub iso: String,
@@ -298,7 +298,7 @@ impl GetID for GemStoreIndex {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct Currency {
   id: i64,
     description: String,
@@ -326,13 +326,13 @@ impl GetID for Currency {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 struct AchievementsTiers {
     count: i64,
     points: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 struct AchievementsRewards {
     #[serde(rename = "type")]
     item_type: String,
@@ -341,7 +341,7 @@ struct AchievementsRewards {
     region: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct AchievementsBits {
     #[serde(rename = "type")]
@@ -350,7 +350,7 @@ struct AchievementsBits {
     text: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct Achievement {
     id: i64,
@@ -388,28 +388,28 @@ impl GetID for Achievement {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct SkinsDetailsDyeSlotsDefault {
     color_id: i64,
     material: String,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct SkinsDetailsDyeSlots {
     default: Vec<Option<SkinsDetailsDyeSlotsDefault>>,
     overrides: HashMap<String, Vec<Option<SkinsDetailsDyeSlotsDefault>>>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct SkinsDetails {
     damage_type: Option<String>,
     dye_slots: Option<SkinsDetailsDyeSlots>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct Skin {
     id: i64,
@@ -444,7 +444,7 @@ impl GetID for Skin {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct ItemStatsAttributes {
     attribute: String,
@@ -452,7 +452,7 @@ struct ItemStatsAttributes {
     value: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct ItemStat {
     pub id: i64,
@@ -479,14 +479,14 @@ impl GetID for ItemStat {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct ItemUpgrades {
     item_id: i64,
     upgrade: String,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct InfusionSlots {
     flags: Vec<String>,
@@ -514,7 +514,7 @@ pub struct InfixUpgrade {
     attributes: Vec<InfixUpgradeAttributes>,
     buff: Option<InfixUpgradeBuff>
 }
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesArmor {
     Boots  , Coat  , Gloves   , Helm  , HelmAquatic  , Leggings  ,
     Shoulders
@@ -524,7 +524,7 @@ impl fmt::Display for TypesArmor {
         write!(f, "{:?}", self)
     }
 }
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesConsumable {
     AppearanceChange , Booze , Currency  , Food , Generic , Halloween ,
     Immediate , MountRandomUnlock , RandomUnlock , Transmutation ,
@@ -536,7 +536,7 @@ impl fmt::Display for TypesConsumable {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesContainer {
     Default  , GiftBox   , Immediate    , OpenUI
 }
@@ -545,7 +545,7 @@ impl fmt::Display for TypesContainer {
         write!(f, "{:?}", self)
     }
 }
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesGathering {
     Foraging, Logging, Mining, Bait, Lure, Fishing
 }
@@ -555,7 +555,7 @@ impl fmt::Display for TypesGathering {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesGizmo {
     Default  , ContainerKey     , RentableContractNpc      , UnlimitedConsumable
 }
@@ -566,7 +566,7 @@ impl fmt::Display for TypesGizmo {
 }
 
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesSalvage {
     Salvage
 }
@@ -575,7 +575,7 @@ impl fmt::Display for TypesSalvage {
         write!(f, "{:?}", self)
     }
 }
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesTrinket {
     Accessory   , Amulet      , Ring
 }
@@ -585,7 +585,7 @@ impl fmt::Display for TypesTrinket {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesUpgrade  {
     Default    , Gem       , Rune, Sigil
 }
@@ -596,7 +596,7 @@ impl fmt::Display for TypesUpgrade {
 }
 
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum TypesWeapon {
     Axe, Dagger, Mace, Pistol, Scepter, Sword,
     Focus, Shield, Torch, Warhorn,
@@ -610,7 +610,7 @@ impl fmt::Display for TypesWeapon {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(untagged)]
 pub enum ItemDetails {
     Gathering {
@@ -711,7 +711,7 @@ pub enum ItemDetails {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct Item {
     pub id: i64,
@@ -765,21 +765,21 @@ impl GetID for Item {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct RecipesGuildIngredients {
     count: i64,
     upgrade_id: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 struct RecipesIngredients {
     count: i64,
     item_id: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct Recipe {
     id: i64,
@@ -803,10 +803,13 @@ pub struct Recipe {
 }
 
 impl GetID for Recipe {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Recipes".to_string(),
             indexes: vec!["id".to_string()],
         }
