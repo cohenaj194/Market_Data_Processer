@@ -12,10 +12,12 @@ pub struct Build {
 }
 
 impl GetID for Build {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Build".to_string(),
             indexes: vec!["id".to_string()],
         }
@@ -39,10 +41,12 @@ pub struct GemPrice {
 }
 
 impl GetID for GemPriceCoins {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.iso.to_string())
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "iso".to_string(),
-            index_value: GetIDTypes::S(self.iso.to_string()),
             table: "Gem_Price_Gold".to_string(),
             indexes: vec!["iso".to_string()],
         }
@@ -53,10 +57,12 @@ impl GetID for GemPriceCoins {
     }
 }
 impl GetID for GemPriceGems {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.iso.to_string())
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "iso".to_string(),
-            index_value: GetIDTypes::S(self.iso.to_string()),
             table: "Gem_Price_Gem".to_string(),
             indexes: vec!["iso".to_string()],
         }
@@ -217,10 +223,12 @@ impl GemStoreCatalog {
 }
 
 impl GetID for GemStoreCatalog {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.uuid.to_string())
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "uuid".to_string(),
-            index_value: GetIDTypes::S(self.uuid.to_string()),
             table: "Gem_Store_Catalog".to_string(),
             indexes: vec!["uuid".to_string()],
         }
@@ -247,10 +255,12 @@ pub struct GemStoreCategories {
 }
 
 impl GetID for GemStoreCategories {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.uuid.to_string())
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "uuid".to_string(),
-            index_value: GetIDTypes::S(self.uuid.to_string()),
             table: "Gem_Store_Categories".to_string(),
             indexes: vec!["uuid".to_string()],
         }
@@ -269,10 +279,12 @@ pub struct GemStoreIndex {
 }
 
 impl GetID for GemStoreIndex {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.build)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "build".to_string(),
-            index_value: GetIDTypes::I(self.build),
             table: "Gem_Store_Index".to_string(),
             indexes: vec!["build".to_string()],
         }
@@ -298,10 +310,12 @@ pub struct Currency {
 }
 
 impl GetID for Currency {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Currencies".to_string(),
             indexes: vec!["id".to_string()],
         }
@@ -358,10 +372,12 @@ pub struct Achievement {
 }
 
 impl GetID for Achievement {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Achievements".to_string(),
             indexes: vec!["id".to_string()],
         }
@@ -412,10 +428,12 @@ pub struct Skin {
 }
 
 impl GetID for Skin {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Skins".to_string(),
             indexes: vec!["id".to_string()],
         }
@@ -445,10 +463,12 @@ pub struct ItemStat {
 }
 
 impl GetID for ItemStat {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Item_Stats".to_string(),
             indexes: vec!["id".to_string()],
         }
@@ -729,10 +749,12 @@ pub struct Item {
 }
 
 impl GetID for Item {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "Item".to_string(),
             indexes: vec!["id".to_string()],
         }
@@ -846,12 +868,12 @@ struct AllInfoSnipeIt {
     sellPrice: i64,
 }
 
-#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats)]
+#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting)]
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct AllInfo {
     // always available
-    #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats)]
+    #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting)]
     pub id: i64,
 
     // from the flags on teh offical wiki
@@ -978,6 +1000,7 @@ pub struct AllInfo {
     ////////////////////////////
 
     sell_listings: Option<i64>,
+    #[substruct(AllInfoMarketExisting)]
     sell_price: Option<i64>,
     sell_quantity: Option<i64>,
 
@@ -988,10 +1011,13 @@ pub struct AllInfo {
     snipeIt: Option<AllInfoSnipeIt>,
 
     buy_listings: Option<i64>,
+    #[substruct(AllInfoMarketExisting)]
     buy_price: Option<i64>,
     buy_quantity: Option<i64>,
 
+    #[substruct(AllInfoMarketExisting)]
     buy_cutoff_price: Option<Cutoff>,
+    #[substruct(AllInfoMarketExisting)]
     sell_cutoff_price: Option<Cutoff>,
 
 
@@ -1263,10 +1289,12 @@ pub struct AllInfo {
 }
 
 impl GetID for AllInfo {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
             indexes: vec![
                 "id".to_string(),
@@ -1284,10 +1312,13 @@ impl GetID for AllInfo {
 
 impl GetID for AllInfoLocale {
 
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
             indexes: vec![],
         }
@@ -1299,10 +1330,13 @@ impl GetID for AllInfoLocale {
 }
 
 impl GetID for AllInfoRecipe {
-    fn get_table_details(&self) -> TableDetails {
+
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
             indexes: vec![],
         }
@@ -1314,10 +1348,13 @@ impl GetID for AllInfoRecipe {
 }
 
 impl GetID for AllInfoStats {
-    fn get_table_details(&self) -> TableDetails {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+
+    fn get_table_details() -> TableDetails {
         TableDetails {
             index: "id".to_string(),
-            index_value: GetIDTypes::I(self.id),
             table: "All_Info".to_string(),
             indexes: vec![],
         }
@@ -1327,6 +1364,31 @@ impl GetID for AllInfoStats {
         Self::default()
     }
 }
+
+impl GetID for AllInfoMarketExisting {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+
+    fn get_table_details() -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            table: "All_Info".to_string(),
+            indexes: vec![
+                "id".to_string(),
+                "name".to_string(),
+                "firstAdded".to_string(),
+                "marketable".to_string()
+            ],
+        }
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
+
 pub enum Tables {
     Build(Build),
     GemPriceCoins(GemPriceCoins),

@@ -28,13 +28,13 @@ impl From<GetIDTypes> for Bson {
 
 pub struct TableDetails {
     pub index: String,
-    pub index_value: GetIDTypes,
     pub table: String,
     pub indexes: Vec<String>,
 }
 
 pub trait GetID {
-  fn get_table_details(&self) -> TableDetails;
+    fn get_index_value(&self) -> GetIDTypes;
+  fn get_table_details() -> TableDetails;
     fn new() -> Self;
 }
 
@@ -156,14 +156,13 @@ impl DB {
   pub async fn set_item_bulk<T: GetIDFull>(
     &self, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
   ) -> Result<(), Box<dyn Error>> {
-      let tmp = T::new();
-      let details = tmp.get_table_details();
+      let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
     let mut bulk_items = Vec::new();
       let now: DateTime<Utc> = Utc::now();
     for item in items {
-      let details = item.get_table_details();
+        let item_index = item.get_index_value();
 
         let mut data = bson::to_document(item).unwrap_or_default();
         if last_update {
@@ -185,7 +184,7 @@ impl DB {
 
         let tmp = UpdateOneModel::builder()
             .namespace(collection.namespace())
-            .filter(doc! {format!("{}", &details.index): &details.index_value})
+            .filter(doc! {format!("{}", &details.index): &item_index})
             .update(update)
             .upsert(true)
             .build();
