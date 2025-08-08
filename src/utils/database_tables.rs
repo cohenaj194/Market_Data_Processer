@@ -1288,21 +1288,26 @@ pub struct AllInfo {
     _1d_sell_quantity_min: Option<i64>,
 }
 
+
+fn all_info_table_details() -> TableDetails {
+    TableDetails {
+        index: "id".to_string(),
+        table: "All_Info".to_string(),
+        indexes: vec![
+            "id".to_string(),
+            "name".to_string(),
+            "firstAdded".to_string(),
+            "marketable".to_string()
+        ],
+    }
+}
+
 impl GetID for AllInfo {
     fn get_index_value(&self) -> GetIDTypes {
         GetIDTypes::I(self.id)
     }
     fn get_table_details() -> TableDetails {
-        TableDetails {
-            index: "id".to_string(),
-            table: "All_Info".to_string(),
-            indexes: vec![
-                "id".to_string(),
-                "name".to_string(),
-                "firstAdded".to_string(),
-                "marketable".to_string()
-            ],
-        }
+        all_info_table_details()
     }
 
     fn new() -> Self {
@@ -1317,11 +1322,7 @@ impl GetID for AllInfoLocale {
     }
 
     fn get_table_details() -> TableDetails {
-        TableDetails {
-            index: "id".to_string(),
-            table: "All_Info".to_string(),
-            indexes: vec![],
-        }
+        all_info_table_details()
     }
 
     fn new() -> Self {
@@ -1335,11 +1336,7 @@ impl GetID for AllInfoRecipe {
         GetIDTypes::I(self.id)
     }
     fn get_table_details() -> TableDetails {
-        TableDetails {
-            index: "id".to_string(),
-            table: "All_Info".to_string(),
-            indexes: vec![],
-        }
+        all_info_table_details()
     }
 
     fn new() -> Self {
@@ -1353,11 +1350,7 @@ impl GetID for AllInfoStats {
     }
 
     fn get_table_details() -> TableDetails {
-        TableDetails {
-            index: "id".to_string(),
-            table: "All_Info".to_string(),
-            indexes: vec![],
-        }
+        all_info_table_details()
     }
 
     fn new() -> Self {
@@ -1371,16 +1364,7 @@ impl GetID for AllInfoMarketExisting {
     }
 
     fn get_table_details() -> TableDetails {
-        TableDetails {
-            index: "id".to_string(),
-            table: "All_Info".to_string(),
-            indexes: vec![
-                "id".to_string(),
-                "name".to_string(),
-                "firstAdded".to_string(),
-                "marketable".to_string()
-            ],
-        }
+        all_info_table_details()
     }
 
     fn new() -> Self {
