@@ -68,14 +68,11 @@ async fn main() {
 
      // dbg!(a, b);
     // Some(doc!{"marketable": true})
-    match db.set_item_bulk(&all_info, false, Some(&set_on_insert("firstAdded")), true).await {
-        Ok(_) => {}
-        Err(e) => {
-            dbg!(e);
-        }
-    };
+    let mut prepared_1 = db.prepare_update(&all_info,  Some(&set_on_insert("firstAdded")), true);
+    let mut prepared_2 = db.prepare_update(&market_minute,  Some(&set_on_insert("firstAdded")), true);
+    prepared_1.append(&mut prepared_2);
 
-    match db.set_item_bulk(&market_minute, false, Some(&set_on_insert("firstAdded")), true).await {
+    match db.set_item_bulk_prepared(prepared_1, false).await {
         Ok(_) => {}
         Err(e) => {
             dbg!(e);

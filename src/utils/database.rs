@@ -1,7 +1,7 @@
 use dotenv::dotenv;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
-use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel};
+use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
 use mongodb::{bson, Client, Collection, Database, IndexModel};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -152,44 +152,56 @@ impl DB {
     }
   }
 
+
+    pub fn prepare_update<T: GetIDFull>(
+        &self,
+        items: &Vec<T>,
+        set_on_insert: Option<&Document>,
+        last_update: bool,
+    ) -> Vec<WriteModel> {
+        let details = T::get_table_details();
+        let collection: Collection<T> = self.db.collection(&details.table);
+
+        let mut bulk_items = Vec::new();
+        let now: DateTime<Utc> = Utc::now();
+        for item in items {
+            let item_index = item.get_index_value();
+
+            let mut data = bson::to_document(item).unwrap_or_default();
+            if last_update {
+                data.insert("lastUpdate", now.to_rfc3339_opts(SecondsFormat::Millis, true));
+            }
+
+            let mut update = Document::new();
+            if let Some(x) = set_on_insert {
+                update.insert("$setOnInsert", x);
+
+                // got to ensure any of the keys here arent in the set object
+                for (key, _) in x {
+                    if data.contains_key(key) {
+                        data.remove(key);
+                    }
+                }
+            }
+            update.insert("$set", data);
+
+            let tmp = UpdateOneModel::builder()
+                .namespace(collection.namespace())
+                .filter(doc! {format!("{}", &details.index): &item_index})
+                .update(update)
+                .upsert(true)
+                .build();
+
+            bulk_items.push(WriteModel::UpdateOne(tmp));
+        }
+
+        bulk_items
+    }
+
   pub async fn set_item_bulk<T: GetIDFull>(
     &self, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
   ) -> Result<(), Box<dyn Error>> {
-      let details = T::get_table_details();
-    let collection: Collection<T> = self.db.collection(&details.table);
-
-    let mut bulk_items = Vec::new();
-      let now: DateTime<Utc> = Utc::now();
-    for item in items {
-        let item_index = item.get_index_value();
-
-        let mut data = bson::to_document(item).unwrap_or_default();
-        if last_update {
-            data.insert("lastUpdate", now.to_rfc3339_opts(SecondsFormat::Millis, true));
-        }
-
-        let mut update = Document::new();
-        if let Some(x) = set_on_insert {
-            update.insert("$setOnInsert", x);
-
-            // got to ensure any of the keys here arent in the set object
-            for (key, _) in x {
-                if data.contains_key(key) {
-                    data.remove(key);
-                }
-            }
-        }
-        update.insert("$set", data);
-
-        let tmp = UpdateOneModel::builder()
-            .namespace(collection.namespace())
-            .filter(doc! {format!("{}", &details.index): &item_index})
-            .update(update)
-            .upsert(true)
-            .build();
-
-        bulk_items.push(tmp);
-    }
+    let mut bulk_items = self.prepare_update(items, set_on_insert, last_update);
 
       if !bulk_items.is_empty() {
           match self.client.bulk_write(bulk_items).ordered(ordered).await {
@@ -204,4 +216,23 @@ impl DB {
 
     Ok(())
   }
+
+    pub async fn set_item_bulk_prepared(
+        &self,
+        bulk_items: Vec<WriteModel>,
+        ordered: bool
+    ) -> Result<(), Box<dyn Error>> {
+        if !bulk_items.is_empty() {
+            match self.client.bulk_write(bulk_items).ordered(ordered).await {
+                Ok(x) => {
+                    dbg!(x);
+                }
+                Err(e) => {
+                    dbg!(e);
+                }
+            }
+        }
+
+        Ok(())
+    }
 }
