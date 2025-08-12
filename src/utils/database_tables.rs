@@ -1399,6 +1399,56 @@ impl GetID for AllInfoMarketInsertListings {
     }
 }
 
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+pub struct MarketMinute {
+    pub id: String,
+    pub date: String,
+    pub deleteDate: i64,
+    pub itemID: i64,
+
+    pub iso: String,
+    pub lastUpdate: String,
+
+    pub    buy_listings: i64,
+    pub    buy_price: i64,
+    pub    buy_quantity: i64,
+
+    pub   buy_cutoff_price_before: Cutoff,
+    pub    buy_cutoff_price_after: Cutoff,
+    pub   buy_cutoff_qty_before: Cutoff,
+    pub    buy_cutoff_qty_after: Cutoff,
+
+    pub   sell_listings: i64,
+    pub    sell_price: i64,
+    pub   sell_quantity: i64,
+
+    pub   sell_cutoff_price_before: Cutoff,
+    pub   sell_cutoff_price_after: Cutoff,
+    pub    sell_cutoff_qty_before: Cutoff,
+    pub   sell_cutoff_qty_after: Cutoff,
+}
+
+impl GetID for MarketMinute {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.id.to_owned())
+    }
+
+    fn get_table_details() -> TableDetails {
+        TableDetails {
+            index: "id".to_string(),
+            table: "Market_Minute".to_string(),
+            indexes: vec!["id".to_string(),"date".to_string(),"deleteDate".to_string(),"itemID".to_string()],
+        }
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
+
 pub enum Tables {
     Build(Build),
     GemPriceCoins(GemPriceCoins),
@@ -1416,6 +1466,7 @@ pub enum Tables {
     AllInfoLocale(AllInfoLocale),
     AllInfoRecipe(AllInfoRecipe),
     AllInfoStats(AllInfoStats),
+    MarketMinute(MarketMinute),
 }
 
 
@@ -1440,6 +1491,7 @@ pub fn get_tables() -> Vec<Tables>{
         Tables::AllInfoLocale(get_tables_sub::<AllInfoLocale>()),
         Tables::AllInfoRecipe(get_tables_sub::<AllInfoRecipe>()),
         Tables::AllInfoStats(get_tables_sub::<AllInfoStats>()),
+        Tables::MarketMinute(get_tables_sub::<MarketMinute>()),
     ];
 
     tables

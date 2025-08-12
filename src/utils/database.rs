@@ -98,6 +98,7 @@ impl DB {
               Tables::AllInfoLocale(x) => get_tables_sub2(x, &db).await,
               Tables::AllInfoRecipe(x) =>get_tables_sub2(x, &db).await,
               Tables::AllInfoStats(x) => get_tables_sub2(x, &db).await,
+              Tables::MarketMinute(x) => get_tables_sub2(x, &db).await,
           };
       }
       println!("Indexes built.");

@@ -1,16 +1,13 @@
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
-use std::env;
-use std::ops::Sub;
+use std::collections::HashMap;
 use chrono;
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use datawars2_api::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails, DB};
 use datawars2_api::utils::proxy::Proxy;
-use mongodb::bson::{doc, Bson, Document};
+use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
-use tokio::task::JoinSet;
 use datawars2_api::{get_endpoint_data, get_id_strings, set_on_insert};
-use datawars2_api::utils::database_tables::{Achievement, Item, Recipe, AllInfoLocale, AllInfoRecipe, Currency, Skin, ItemStat, Build, AllInfoMarketExisting, AllInfoMarketInsertListings, Cutoff, AllInfoSnatchIt, AllInfoSnipeIt};
+use datawars2_api::utils::database_tables::{AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoSnatchIt, AllInfoSnipeIt, Cutoff, MarketMinute};
 
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
@@ -37,56 +34,6 @@ impl GetID for ListingsApi {
             index: "id".to_string(),
             table: "Recipes".to_string(),
             indexes: vec!["id".to_string()],
-        }
-    }
-
-    fn new() -> Self {
-        Self::default()
-    }
-}
-
-
-
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
-#[serde(default)]
-struct MarketMinute {
-    id: String,
-    date: String,
-    deleteDate: i64,
-    itemID: i64,
-
-    iso: String,
-    lastUpdate: String,
-
-    buy_listings: i64,
-    buy_price: i64,
-    buy_quantity: i64,
-
-    buy_cutoff_price_before: Cutoff,
-    buy_cutoff_price_after: Cutoff,
-    buy_cutoff_qty_before: Cutoff,
-    buy_cutoff_qty_after: Cutoff,
-
-    sell_listings: i64,
-    sell_price: i64,
-    sell_quantity: i64,
-
-    sell_cutoff_price_before: Cutoff,
-    sell_cutoff_price_after: Cutoff,
-    sell_cutoff_qty_before: Cutoff,
-    sell_cutoff_qty_after: Cutoff,
-}
-
-impl GetID for MarketMinute {
-    fn get_index_value(&self) -> GetIDTypes {
-        GetIDTypes::S(self.id.to_owned())
-    }
-
-    fn get_table_details() -> TableDetails {
-        TableDetails {
-            index: "id".to_string(),
-            table: "Market_Minute".to_string(),
-            indexes: vec!["id".to_string(),"date".to_string(),"deleteDate".to_string(),"itemID".to_string()],
         }
     }
 
