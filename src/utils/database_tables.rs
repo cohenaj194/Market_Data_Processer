@@ -822,68 +822,68 @@ impl GetID for Recipe {
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
-struct Cutoff {
+pub struct Cutoff {
     #[serde(rename = "0")]
-    _0: i64,
+    pub _0: i64,
     #[serde(rename = "0.0005")]
-    _0_0005: i64,
+    pub _0_0005: i64,
     #[serde(rename = "0.001")]
-    _0_001: i64,
+    pub _0_001: i64,
     #[serde(rename = "0.005")]
-    _0_005: i64,
+    pub _0_005: i64,
     #[serde(rename = "0.01")]
-    _0_01: i64,
+    pub  _0_01: i64,
     #[serde(rename = "0.015")]
-    _0_015: i64,
+    pub _0_015: i64,
     #[serde(rename = "0.02")]
-    _0_02: i64,
+    pub _0_02: i64,
     #[serde(rename = "0.05")]
-    _0_05: i64,
+    pub _0_05: i64,
     #[serde(rename = "0.1")]
-    _0_1: i64,
+    pub _0_1: i64,
     #[serde(rename = "0.2")]
-    _0_2: i64,
+    pub _0_2: i64,
     #[serde(rename = "0.25")]
-    _0_25: i64,
+    pub _0_25: i64,
     #[serde(rename = "0.3")]
-    _0_3: i64,
+    pub _0_3: i64,
     #[serde(rename = "0.4")]
-    _0_4: i64,
+    pub _0_4: i64,
     #[serde(rename = "0.5")]
-    _0_5: i64,
+    pub _0_5: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
-struct AllInfoSnatchIt {
-    buy: i64,
-    sell: i64,
-    quantity: i64,
+pub struct AllInfoSnatchIt {
+    pub buy: i64,
+    pub sell: i64,
+    pub quantity: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
-struct AllInfoSnipeIt {
-    buyMin: i64,
-    buyMax: i64,
-    quantity: i64,
-    avgBuyPrice: i64,
-    sellPrice: i64,
+pub struct AllInfoSnipeIt {
+    pub  buyMin: i64,
+    pub buyMax: i64,
+    pub  quantity: i64,
+    pub  avgBuyPrice: i64,
+    pub  sellPrice: i64,
 }
 
-#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting)]
+#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings)]
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct AllInfo {
     // always available
-    #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting)]
+    #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings)]
     pub id: i64,
 
     // from the flags on teh offical wiki
     // https://wiki.guildwars2.com/wiki/API:2/items#Parameters
     #[substruct(AllInfoStats)]
     pub AccountBindOnUse: Option<bool>,
-    #[substruct(AllInfoStats)]
+    #[substruct(AllInfoStats, AllInfoMarketInsertListings)]
     pub AccountBound: Option<bool>,
     #[substruct(AllInfoStats)]
     pub Attuned: Option<bool>,
@@ -974,10 +974,12 @@ pub struct AllInfo {
     #[substruct(AllInfoStats)]
     pub  weight: Option<String>,
 
-    firstAdded: Option<String>,
-    lastUpdate: Option<String>,
+    pub firstAdded: Option<String>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub lastUpdate: Option<String>,
 
-    marketable: Option<bool>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub marketable: Option<bool>,
     #[substruct(AllInfoRecipe)]
     pub craftable: Option<bool>,
 
@@ -1002,26 +1004,34 @@ pub struct AllInfo {
     ////////////////////////////
     ////////////////////////////
 
-    sell_listings: Option<i64>,
-    #[substruct(AllInfoMarketExisting)]
-    sell_price: Option<i64>,
-    sell_quantity: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub  sell_listings: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub     sell_price: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub sell_quantity: Option<i64>,
 
-    profit: Option<i64>,
-    roi: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub profit: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub roi: Option<f64>,
 
-    snatchIt: AllInfoSnatchIt,
-    snipeIt: Option<AllInfoSnipeIt>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub    snatchIt: AllInfoSnatchIt,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub    snipeIt: Option<AllInfoSnipeIt>,
 
-    buy_listings: Option<i64>,
-    #[substruct(AllInfoMarketExisting)]
-    buy_price: Option<i64>,
-    buy_quantity: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub    buy_listings: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub    buy_price: Option<i64>,
+    #[substruct(AllInfoMarketInsertListings)]
+    pub   buy_quantity: Option<i64>,
 
-    #[substruct(AllInfoMarketExisting)]
-    buy_cutoff_price: Option<Cutoff>,
-    #[substruct(AllInfoMarketExisting)]
-    sell_cutoff_price: Option<Cutoff>,
+    #[substruct(AllInfoMarketExisting, AllInfoMarketInsertListings)]
+    pub    buy_cutoff_price: Option<Cutoff>,
+    #[substruct(AllInfoMarketExisting, AllInfoMarketInsertListings)]
+    pub   sell_cutoff_price: Option<Cutoff>,
 
 
     #[serde(rename = "12m_buy_delisted")]
@@ -1375,6 +1385,19 @@ impl GetID for AllInfoMarketExisting {
     }
 }
 
+impl GetID for AllInfoMarketInsertListings {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::I(self.id)
+    }
+
+    fn get_table_details() -> TableDetails {
+        all_info_table_details()
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
 
 pub enum Tables {
     Build(Build),

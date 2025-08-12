@@ -71,9 +71,9 @@ pub async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, url: &str, ful
             Some(x) => {x}
         };
         for item in db.get_items::<T>(filter).await {
-            let details = item.get_table_details();
+            let index_value = item.get_index_value();
 
-            let id = match details.index_value {
+            let id = match index_value {
                 GetIDTypes::S(x) => {x}
                 GetIDTypes::I(x) => {x.to_string()}
             };
@@ -122,8 +122,7 @@ pub async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, url: &str, ful
 
 pub async fn get_endpoint_data<T: GetIDFull + 'static>(base_url: &str, id_strs: &Vec<String>, locale: Option<&str>) -> Vec<T>{
     let mut requests = JoinSet::new();
-    let tmp = T::new();
-    let details = tmp.get_table_details();
+    let details = T::get_table_details();
     for id_str in id_strs {
         let url = match locale{
             None => {format!("{base_url}?ids={id_str}")}

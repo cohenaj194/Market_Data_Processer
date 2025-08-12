@@ -49,7 +49,7 @@ pub struct DB {
 }
 
 async fn get_tables_sub2<T: GetIDFull>(x: &T, db: &Database) {
-    let details = x.get_table_details();
+    let details = T::get_table_details();
     let table = details.table.to_owned();
     
     let db_tmp = db.collection::<T>(&table);
@@ -115,8 +115,7 @@ impl DB {
   }
 
   pub async fn get_item<T: GetIDFull>(&self, filter: Document) -> Option<T> {
-      let tmp = T::new();
-      let details = tmp.get_table_details();
+      let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
       collection.find_one(filter).await.unwrap_or_else(|e| {
@@ -126,8 +125,7 @@ impl DB {
   }
 
   pub async fn get_items<T: GetIDFull>(&self, filter: Document) -> Vec<T> {
-      let tmp = T::new();
-      let details = tmp.get_table_details();
+      let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
     match collection.find(filter).await {
