@@ -1,12 +1,12 @@
-use std::collections::HashMap;
 use chrono;
-use datawars2_api::utils::database::{GetID, DB};
+use datawars2_api::utils::database::{DB, GetID};
+use datawars2_api::utils::database_tables::{GemStoreCatalog, GemStoreCategories, GemStoreIndex};
 use datawars2_api::utils::proxy::Proxy;
+use datawars2_api::{get_build, set_on_insert};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use visdom::Vis;
-use datawars2_api::{get_build, set_on_insert};
-use datawars2_api::utils::database_tables::{GemStoreCatalog, GemStoreCategories, GemStoreIndex};
 
 #[tokio::main]
 async fn main() {
@@ -30,20 +30,19 @@ async fn main() {
     Some(x) => x,
   };
 
-    let db = match DB::new().await {
-        Ok(x) => x,
-        Err(e) => {
-            dbg!(e);
-            return;
-        }
-    };
+  let db = match DB::new().await {
+    Ok(x) => x,
+    Err(e) => {
+      dbg!(e);
+      return;
+    }
+  };
 
+  process_catalog(&db, &proxy, &data_urls).await;
+  process_categories(&db, &proxy, &data_urls).await;
+  process_search_indexes(&db, &proxy, &data_urls).await;
 
-    process_catalog(&db, &proxy, &data_urls).await;
-    process_categories(&db, &proxy, &data_urls).await;
-    process_search_indexes(&db, &proxy, &data_urls).await;
-
-    db.down().await;
+  db.down().await;
 }
 
 struct DataURLs {
@@ -94,152 +93,154 @@ fn get_data_urls(body: &str) -> Option<DataURLs> {
   Some(result)
 }
 
-
-async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
-    let res = match proxy
-        .get_str(&data_urls.catalog)
-        .await
-    {
-        None => {
-            return;
-        }
-        Some(x) => x,
-    };
-
-    let existing_raw = db.get_items::<GemStoreCatalog>( doc! {}).await;
-
-
-    let mut existing = HashMap::new();
-    for item in existing_raw {
-        existing.insert(item.uuid.to_string(), item.to_owned());
+async fn process_catalog(db: &DB, proxy: &Proxy, data_urls: &DataURLs) {
+  let res = match proxy.get_str(&data_urls.catalog).await {
+    None => {
+      return;
     }
+    Some(x) => x,
+  };
 
-    let cleaned = match script_to_json::<HashMap<String, GemStoreCatalog>>(&res){
-        None => {return;}
-        Some(x) => {x}
-    };
+  let existing_raw = db.get_items::<GemStoreCatalog>(doc! {}).await;
 
-    let serials =  cleaned.keys();
+  let mut existing = HashMap::new();
+  for item in existing_raw {
+    existing.insert(item.uuid.to_string(), item.to_owned());
+  }
 
-    let mut items = vec![];
-
-    for uuid in serials {
-        // this is what we pop back into the database
-        let mut item = match cleaned.get(uuid) {
-            // there should always be one of this ID
-            None => {continue;}
-            Some(x) => {x.to_owned()}
-        };
-
-        // manually set teh uuid
-        item.uuid = uuid.to_string();
-
-        let merged = match existing.get(uuid) {
-            None => { item }
-            Some(x) => {
-                item.merge(x)
-            }
-        };
-
-        items.push(merged);
+  let cleaned = match script_to_json::<HashMap<String, GemStoreCatalog>>(&res) {
+    None => {
+      return;
     }
+    Some(x) => x,
+  };
 
-    // there was a bit in teh older code to calculate teh gemprice
-    // see https://gitlab.com/Silvers_Gw2/Market_Data_Processer/-/blob/fc12a3abcd79acff205d362c35a445592c16540d/src/JS/controller_gemstore.ts#L136
-    // It previously used values from https://github.com/gw2efficiency/item-value/commit/17a3e7e6a320a62cb7d70b3d350486d62519e87e
+  let serials = cleaned.keys();
 
-    match db.set_item_bulk( &items, false, Some(&set_on_insert("firstAdded")), false).await {
-        Ok(_) => {}
-        Err(e) => {
-            dbg!(e);
-        }
+  let mut items = vec![];
+
+  for uuid in serials {
+    // this is what we pop back into the database
+    let mut item = match cleaned.get(uuid) {
+      // there should always be one of this ID
+      None => {
+        continue;
+      }
+      Some(x) => x.to_owned(),
     };
+
+    // manually set teh uuid
+    item.uuid = uuid.to_string();
+
+    let merged = match existing.get(uuid) {
+      None => item,
+      Some(x) => item.merge(x),
+    };
+
+    items.push(merged);
+  }
+
+  // there was a bit in teh older code to calculate teh gemprice
+  // see https://gitlab.com/Silvers_Gw2/Market_Data_Processer/-/blob/fc12a3abcd79acff205d362c35a445592c16540d/src/JS/controller_gemstore.ts#L136
+  // It previously used values from https://github.com/gw2efficiency/item-value/commit/17a3e7e6a320a62cb7d70b3d350486d62519e87e
+
+  match db.set_item_bulk(&items, false, Some(&set_on_insert("firstAdded")), false).await {
+    Ok(_) => {}
+    Err(e) => {
+      dbg!(e);
+    }
+  };
 }
 
-async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
-    let res = match proxy
-        .get_str(&data_urls.categories)
-        .await
-    {
-        None => {
-            return;
-        }
-        Some(x) => x,
-    };
-
-    let cleaned = match script_to_json::<HashMap<String, GemStoreCategories>>(&res){
-        None => {return;}
-        Some(x) => {x}
-    };
-
-    let mut items = vec![];
-    for (uuid, mut item) in cleaned {
-        item.uuid = uuid;
-        items.push(item);
+async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs) {
+  let res = match proxy.get_str(&data_urls.categories).await {
+    None => {
+      return;
     }
+    Some(x) => x,
+  };
 
-    match db.set_item_bulk( &items, false, Some(&set_on_insert("firstAdded")), false).await {
-        Ok(_) => {}
-        Err(e) => {
-            dbg!(e);
-        }
-    };
+  let cleaned = match script_to_json::<HashMap<String, GemStoreCategories>>(&res) {
+    None => {
+      return;
+    }
+    Some(x) => x,
+  };
+
+  let mut items = vec![];
+  for (uuid, mut item) in cleaned {
+    item.uuid = uuid;
+    items.push(item);
+  }
+
+  match db.set_item_bulk(&items, false, Some(&set_on_insert("firstAdded")), false).await {
+    Ok(_) => {}
+    Err(e) => {
+      dbg!(e);
+    }
+  };
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 struct GemStoreIndexResponse {
-    guids: Vec<String>,
+  guids: Vec<String>,
 
-    // not correct but dont really care about this field anyways
-    #[serde(skip)]
-    index: Vec<String>,
+  // not correct but dont really care about this field anyways
+  #[serde(skip)]
+  index: Vec<String>,
 }
 
+async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs) {
+  let res = match proxy.get_str(&data_urls.search_index).await {
+    None => {
+      return;
+    }
+    Some(x) => x,
+  };
 
-async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs){
-    let res = match proxy
-        .get_str(&data_urls.search_index)
-        .await
-    {
-        None => {
-            return;
-        }
-        Some(x) => x,
-    };
+  let cleaned = match script_to_json::<GemStoreIndexResponse>(&res) {
+    None => {
+      return;
+    }
+    Some(x) => x,
+  };
 
-    let cleaned = match script_to_json::<GemStoreIndexResponse>(&res){
-        None => {return;}
-        Some(x) => {x}
-    };
+  let build = match get_build(&proxy).await {
+    None => 0,
+    Some(x) => x,
+  };
 
-    let build = match get_build(&proxy).await {
-        None => {0}
-        Some(x) => {x}
-    };
-
-    match db.set_item_bulk(&vec![GemStoreIndex {
+  match db
+    .set_item_bulk(
+      &vec![GemStoreIndex {
         build,
         items: cleaned.guids,
-    }], false, None, false).await {
-        Ok(_) => {}
-        Err(e) => {
-            dbg!(e);
-        }
-    };
+      }],
+      false,
+      None,
+      false,
+    )
+    .await
+  {
+    Ok(_) => {}
+    Err(e) => {
+      dbg!(e);
+    }
+  };
 }
 
 fn script_to_json<T: for<'a> Deserialize<'a>>(body: &str) -> Option<T> {
-    let cleaned = body
-        .replace("// automatically generated", "")
-        .replace("var gemstoreCatalog = ", "")
-        .replace("var gemstoreCategories = ", "")
-        .replace("var gemstoreIndex = ", "");
+  let cleaned = body
+    .replace("// automatically generated", "")
+    .replace("var gemstoreCatalog = ", "")
+    .replace("var gemstoreCategories = ", "")
+    .replace("var gemstoreIndex = ", "");
 
-    match serde_json::from_str::<T>(&cleaned) {
-        Ok(x) => {Some(x)},
-        Err(e) => {
-            dbg!(e);
-            None
-        }
+  match serde_json::from_str::<T>(&cleaned) {
+    Ok(x) => Some(x),
+    Err(e) => {
+      dbg!(e);
+      None
     }
+  }
 }

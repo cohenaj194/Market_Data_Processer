@@ -1,18 +1,20 @@
 use chrono;
 use chrono::{DateTime, SecondsFormat, Utc};
-use datawars2_api::utils::database::{GetID, DB};
+use datawars2_api::get_build;
+use datawars2_api::utils::database::{DB, GetID};
+use datawars2_api::utils::database_tables::Build;
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
-use datawars2_api::get_build;
-use datawars2_api::utils::database_tables::Build;
 
 #[tokio::main]
 async fn main() {
   let proxy = Proxy::new("Dw2_Get-Build").await;
 
   let build = match get_build(&proxy).await {
-      None => {return;}
-      Some(x) => {x}
+    None => {
+      return;
+    }
+    Some(x) => x,
   };
 
   let db = match DB::new().await {

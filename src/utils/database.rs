@@ -1,16 +1,16 @@
+use crate::utils::database_tables::Tables;
+use crate::utils::database_tables::get_tables;
+use chrono::{DateTime, SecondsFormat, Utc};
 use dotenv::dotenv;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
 use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
-use mongodb::{bson, Client, Collection, Database, IndexModel};
+use mongodb::{Client, Collection, Database, IndexModel, bson};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::env;
 use std::error::Error;
 use std::fmt::Debug;
-use chrono::{DateTime, SecondsFormat, Utc};
-use crate::utils::database_tables::{Tables};
-use crate::utils::database_tables::get_tables;
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub enum GetIDTypes {
@@ -27,15 +27,15 @@ impl From<GetIDTypes> for Bson {
 }
 
 pub struct TableDetails {
-    pub index: String,
-    pub table: String,
-    pub indexes: Vec<String>,
+  pub index: String,
+  pub table: String,
+  pub indexes: Vec<String>,
 }
 
 pub trait GetID {
-    fn get_index_value(&self) -> GetIDTypes;
+  fn get_index_value(&self) -> GetIDTypes;
   fn get_table_details() -> TableDetails;
-    fn new() -> Self;
+  fn new() -> Self;
 }
 
 // thanks to https://users.rust-lang.org/t/is-there-a-way-to-combine-generic-trait-bounds/49233/2
@@ -49,19 +49,21 @@ pub struct DB {
 }
 
 async fn get_tables_sub2<T: GetIDFull>(x: &T, db: &Database) {
-    let details = T::get_table_details();
-    let table = details.table.to_owned();
-    
-    let db_tmp = db.collection::<T>(&table);
+  let details = T::get_table_details();
+  let table = details.table.to_owned();
 
-    for index in &details.indexes {
-        let options = IndexOptions::builder().name(format!("{}_1", index.to_owned())).build();
-        let builder = IndexModel::builder().keys(doc! {format!("{}", &index): 1}).options(options).build();
-        match db_tmp.create_index(builder).await {
-            Ok(_) => {}
-            Err(e) => {dbg!(e);}
-        };
-    }
+  let db_tmp = db.collection::<T>(&table);
+
+  for index in &details.indexes {
+    let options = IndexOptions::builder().name(format!("{}_1", index.to_owned())).build();
+    let builder = IndexModel::builder().keys(doc! {format!("{}", &index): 1}).options(options).build();
+    match db_tmp.create_index(builder).await {
+      Ok(_) => {}
+      Err(e) => {
+        dbg!(e);
+      }
+    };
+  }
 }
 
 impl DB {
@@ -79,35 +81,33 @@ impl DB {
 
     let db = client.database(&database);
 
-      // clunky I know
-      for table in get_tables() {
-          match &table {
-              Tables::Build(x) => get_tables_sub2(x, &db).await,
-              Tables::GemPriceCoins(x) =>get_tables_sub2(x, &db).await,
-              Tables::GemPriceGems(x) => get_tables_sub2(x, &db).await,
-              Tables::GemStoreCatalog(x) => get_tables_sub2(x, &db).await,
-              Tables::GemStoreCategories(x) => get_tables_sub2(x, &db).await,
-              Tables::GemStoreIndex(x) => get_tables_sub2(x, &db).await,
-              Tables::Currency(x) => get_tables_sub2(x, &db).await,
-              Tables::Achievement(x) => get_tables_sub2(x, &db).await,
-              Tables::Skin(x) => get_tables_sub2(x, &db).await,
-              Tables::ItemStat(x) =>get_tables_sub2(x, &db).await,
-              Tables::Item(x) => get_tables_sub2(x, &db).await,
-              Tables::Recipe(x) => get_tables_sub2(x, &db).await,
-              Tables::AllInfo(x) => get_tables_sub2(x, &db).await,
-              Tables::AllInfoLocale(x) => get_tables_sub2(x, &db).await,
-              Tables::AllInfoRecipe(x) =>get_tables_sub2(x, &db).await,
-              Tables::AllInfoStats(x) => get_tables_sub2(x, &db).await,
-              Tables::MarketMinute(x) => get_tables_sub2(x, &db).await,
-              Tables::MarketHour(x) => get_tables_sub2(x, &db).await,
-              Tables::MarketDay(x) => get_tables_sub2(x, &db).await,
-              Tables::MarketTotal(x) => get_tables_sub2(x, &db).await,
-          };
-      }
-      println!("Indexes built.");
+    // clunky I know
+    for table in get_tables() {
+      match &table {
+        Tables::Build(x) => get_tables_sub2(x, &db).await,
+        Tables::GemPriceCoins(x) => get_tables_sub2(x, &db).await,
+        Tables::GemPriceGems(x) => get_tables_sub2(x, &db).await,
+        Tables::GemStoreCatalog(x) => get_tables_sub2(x, &db).await,
+        Tables::GemStoreCategories(x) => get_tables_sub2(x, &db).await,
+        Tables::GemStoreIndex(x) => get_tables_sub2(x, &db).await,
+        Tables::Currency(x) => get_tables_sub2(x, &db).await,
+        Tables::Achievement(x) => get_tables_sub2(x, &db).await,
+        Tables::Skin(x) => get_tables_sub2(x, &db).await,
+        Tables::ItemStat(x) => get_tables_sub2(x, &db).await,
+        Tables::Item(x) => get_tables_sub2(x, &db).await,
+        Tables::Recipe(x) => get_tables_sub2(x, &db).await,
+        Tables::AllInfo(x) => get_tables_sub2(x, &db).await,
+        Tables::AllInfoLocale(x) => get_tables_sub2(x, &db).await,
+        Tables::AllInfoRecipe(x) => get_tables_sub2(x, &db).await,
+        Tables::AllInfoStats(x) => get_tables_sub2(x, &db).await,
+        Tables::MarketMinute(x) => get_tables_sub2(x, &db).await,
+        Tables::MarketHour(x) => get_tables_sub2(x, &db).await,
+        Tables::MarketDay(x) => get_tables_sub2(x, &db).await,
+        Tables::MarketTotal(x) => get_tables_sub2(x, &db).await,
+      };
+    }
+    println!("Indexes built.");
 
-      
-      
     Ok(Self {
       db,
       client,
@@ -119,17 +119,17 @@ impl DB {
   }
 
   pub async fn get_item<T: GetIDFull>(&self, filter: Document) -> Option<T> {
-      let details = T::get_table_details();
+    let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
-      collection.find_one(filter).await.unwrap_or_else(|e| {
-          dbg!(e);
-          None
-      })
+    collection.find_one(filter).await.unwrap_or_else(|e| {
+      dbg!(e);
+      None
+    })
   }
 
   pub async fn get_items<T: GetIDFull>(&self, filter: Document) -> Vec<T> {
-      let details = T::get_table_details();
+    let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
     match collection.find(filter).await {
@@ -155,87 +155,77 @@ impl DB {
     }
   }
 
+  pub fn prepare_update<T: GetIDFull>(&self, items: &Vec<T>, set_on_insert: Option<&Document>, last_update: bool) -> Vec<WriteModel> {
+    let details = T::get_table_details();
+    let collection: Collection<T> = self.db.collection(&details.table);
 
-    pub fn prepare_update<T: GetIDFull>(
-        &self,
-        items: &Vec<T>,
-        set_on_insert: Option<&Document>,
-        last_update: bool,
-    ) -> Vec<WriteModel> {
-        let details = T::get_table_details();
-        let collection: Collection<T> = self.db.collection(&details.table);
+    let mut bulk_items = Vec::new();
+    let now: DateTime<Utc> = Utc::now();
+    for item in items {
+      let item_index = item.get_index_value();
 
-        let mut bulk_items = Vec::new();
-        let now: DateTime<Utc> = Utc::now();
-        for item in items {
-            let item_index = item.get_index_value();
+      let mut data = bson::to_document(item).unwrap_or_default();
+      if last_update {
+        data.insert("lastUpdate", now.to_rfc3339_opts(SecondsFormat::Millis, true));
+      }
 
-            let mut data = bson::to_document(item).unwrap_or_default();
-            if last_update {
-                data.insert("lastUpdate", now.to_rfc3339_opts(SecondsFormat::Millis, true));
-            }
+      let mut update = Document::new();
+      if let Some(x) = set_on_insert {
+        update.insert("$setOnInsert", x);
 
-            let mut update = Document::new();
-            if let Some(x) = set_on_insert {
-                update.insert("$setOnInsert", x);
-
-                // got to ensure any of the keys here arent in the set object
-                for (key, _) in x {
-                    if data.contains_key(key) {
-                        data.remove(key);
-                    }
-                }
-            }
-            update.insert("$set", data);
-
-            let tmp = UpdateOneModel::builder()
-                .namespace(collection.namespace())
-                .filter(doc! {format!("{}", &details.index): &item_index})
-                .update(update)
-                .upsert(true)
-                .build();
-
-            bulk_items.push(WriteModel::UpdateOne(tmp));
+        // got to ensure any of the keys here arent in the set object
+        for (key, _) in x {
+          if data.contains_key(key) {
+            data.remove(key);
+          }
         }
+      }
+      update.insert("$set", data);
 
-        bulk_items
+      let tmp = UpdateOneModel::builder()
+        .namespace(collection.namespace())
+        .filter(doc! {format!("{}", &details.index): &item_index})
+        .update(update)
+        .upsert(true)
+        .build();
+
+      bulk_items.push(WriteModel::UpdateOne(tmp));
     }
+
+    bulk_items
+  }
 
   pub async fn set_item_bulk<T: GetIDFull>(
     &self, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
   ) -> Result<(), Box<dyn Error>> {
     let mut bulk_items = self.prepare_update(items, set_on_insert, last_update);
 
-      if !bulk_items.is_empty() {
-          match self.client.bulk_write(bulk_items).ordered(ordered).await {
-              Ok(x) => {
-                  dbg!(x);
-              }
-              Err(e) => {
-                  dbg!(e);
-              }
-          }
+    if !bulk_items.is_empty() {
+      match self.client.bulk_write(bulk_items).ordered(ordered).await {
+        Ok(x) => {
+          dbg!(x);
+        }
+        Err(e) => {
+          dbg!(e);
+        }
       }
+    }
 
     Ok(())
   }
 
-    pub async fn set_item_bulk_prepared(
-        &self,
-        bulk_items: Vec<WriteModel>,
-        ordered: bool
-    ) -> Result<(), Box<dyn Error>> {
-        if !bulk_items.is_empty() {
-            match self.client.bulk_write(bulk_items).ordered(ordered).await {
-                Ok(x) => {
-                    dbg!(x);
-                }
-                Err(e) => {
-                    dbg!(e);
-                }
-            }
+  pub async fn set_item_bulk_prepared(&self, bulk_items: Vec<WriteModel>, ordered: bool) -> Result<(), Box<dyn Error>> {
+    if !bulk_items.is_empty() {
+      match self.client.bulk_write(bulk_items).ordered(ordered).await {
+        Ok(x) => {
+          dbg!(x);
         }
-
-        Ok(())
+        Err(e) => {
+          dbg!(e);
+        }
+      }
     }
+
+    Ok(())
+  }
 }

@@ -1,10 +1,10 @@
 use chrono;
 use chrono::{DateTime, SecondsFormat, Utc};
-use datawars2_api::utils::database::{GetID, DB};
+use datawars2_api::utils::database::{DB, GetID};
+use datawars2_api::utils::database_tables::{GemPriceCoins, GemPriceGems};
 use datawars2_api::utils::proxy::Proxy;
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
-use datawars2_api::utils::database_tables::{GemPriceCoins, GemPriceGems};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct GemPriceResult {
