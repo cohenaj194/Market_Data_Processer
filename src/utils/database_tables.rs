@@ -1448,6 +1448,182 @@ impl GetID for MarketMinute {
     }
 }
 
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+pub struct MarketBase {
+    // always available
+    #[substruct(MarketHour, MarketDay, MarketMerged)]
+    pub id: String,
+
+    #[substruct(MarketHour, MarketMerged)]
+   pub  deleteDate: i64,
+    
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     date: String,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     itemID: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     count: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub 
+    buy_count: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_delisted: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_listed: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_price_avg: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_price_max: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_price_min: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_price_stdev: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_quantity_avg: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_quantity_max: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_quantity_min: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_quantity_stdev: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_sold: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     buy_value: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub 
+    sell_count: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     sell_delisted: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     sell_delisted_value: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged)]
+pub     sell_listed: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_price_avg: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_price_max: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_price_min: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_price_stdev: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_quantity_avg: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_quantity_max: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_quantity_min: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_quantity_stdev: f64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_sold: i64,
+#[substruct(MarketHour, MarketDay, MarketMerged )]
+pub     sell_value: i64,
+
+
+    // for MarketMerged
+    #[substruct(MarketMerged )]
+ pub    buy_price: i64,
+#[substruct(MarketMerged )]
+pub    sell_price: i64,
+#[substruct(MarketMerged )]
+pub    buy_quantity: i64,
+#[substruct(MarketMerged )]
+pub    sell_quantity: i64,
+
+#[substruct(MarketMerged )]
+pub  buy_quantity_array_min_max:Vec<i64>,
+#[substruct(MarketMerged )]
+pub    buy_quantity_array_avg_sd:Vec<f64>,
+#[substruct(MarketMerged )]
+pub  buy_price_array_min_max:Vec<i64>,
+#[substruct(MarketMerged )]
+pub    buy_price_array_avg_sd:Vec<f64>,
+
+#[substruct(MarketMerged )]
+pub  sell_price_array_min_max:Vec<i64>,
+#[substruct(MarketMerged )]
+pub    sell_price_array_avg_sd:Vec<f64>,
+#[substruct(MarketMerged )]
+pub  sell_quantity_array_min_max:Vec<i64>,
+#[substruct(MarketMerged )]
+pub    sell_quantity_array_avg_sd:Vec<f64>,
+    #[substruct(MarketMerged )]
+  pub  keep: bool,
+}
+
+impl GetID for MarketHour {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.id.to_owned())
+    }
+
+    fn get_table_details() -> TableDetails {
+        TableDetails{
+            index: "id".to_string(),
+            table: "Market_Hour".to_string(),
+            indexes: vec!["id".to_string(), "date".to_string(), "deleteDate".to_string(), "itemID".to_string()],
+        }
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl GetID for MarketDay {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.id.to_owned())
+    }
+
+    fn get_table_details() -> TableDetails {
+        TableDetails{
+            index: "id".to_string(),
+            table: "Market_Hour".to_string(),
+            indexes: vec!["id".to_string(), "date".to_string(), "itemID".to_string()],
+        }
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[serde(default)]
+pub struct MarketTotal {
+   pub date: String,
+pub   count: i64,
+pub buy_delisted: i64,
+pub    buy_listed: i64,
+pub    buy_sold: i64,
+pub    buy_value: i64,
+pub sell_delisted: i64,
+pub    sell_delisted_value: i64,
+pub    sell_listed: i64,
+pub    sell_sold: i64,
+pub    sell_value: i64,
+}
+
+impl GetID for MarketTotal {
+    fn get_index_value(&self) -> GetIDTypes {
+        GetIDTypes::S(self.date.to_owned())
+    }
+
+    fn get_table_details() -> TableDetails {
+        TableDetails {
+            index: "date".to_string(),
+            table: "Market_Total".to_string(),
+            indexes: vec!["date".to_string()],
+        }
+    }
+
+    fn new() -> Self {
+        Self::default()
+    }
+}
+
 
 pub enum Tables {
     Build(Build),
@@ -1467,6 +1643,9 @@ pub enum Tables {
     AllInfoRecipe(AllInfoRecipe),
     AllInfoStats(AllInfoStats),
     MarketMinute(MarketMinute),
+    MarketHour(MarketHour),
+    MarketDay(MarketDay),
+    MarketTotal(MarketTotal),
 }
 
 
@@ -1492,6 +1671,9 @@ pub fn get_tables() -> Vec<Tables>{
         Tables::AllInfoRecipe(get_tables_sub::<AllInfoRecipe>()),
         Tables::AllInfoStats(get_tables_sub::<AllInfoStats>()),
         Tables::MarketMinute(get_tables_sub::<MarketMinute>()),
+        Tables::MarketHour(get_tables_sub::<MarketHour>()),
+        Tables::MarketDay(get_tables_sub::<MarketDay>()),
+        Tables::MarketTotal(get_tables_sub::<MarketTotal>()),
     ];
 
     tables

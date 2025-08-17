@@ -99,6 +99,9 @@ impl DB {
               Tables::AllInfoRecipe(x) =>get_tables_sub2(x, &db).await,
               Tables::AllInfoStats(x) => get_tables_sub2(x, &db).await,
               Tables::MarketMinute(x) => get_tables_sub2(x, &db).await,
+              Tables::MarketHour(x) => get_tables_sub2(x, &db).await,
+              Tables::MarketDay(x) => get_tables_sub2(x, &db).await,
+              Tables::MarketTotal(x) => get_tables_sub2(x, &db).await,
           };
       }
       println!("Indexes built.");

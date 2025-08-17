@@ -7,6 +7,7 @@ use crate::utils::proxy::Proxy;
 use regex::Regex;
 use tokio::task::JoinSet;
 use crate::utils::database::{GetID, GetIDFull, GetIDTypes, DB};
+use crate::utils::database_tables::Cutoff;
 
 pub mod utils;
 
@@ -58,6 +59,27 @@ pub fn get_darths_cdn(url: &str) -> Option<String>{
         }
     }
 }
+
+pub async fn get_ids<T: GetIDFull>(db: &DB, query: Option<Document>) -> Vec<i64>{
+    let mut ids = vec!{};
+    let filter = match query {
+        None => {doc! {}}
+        Some(x) => {x}
+    };
+    for item in db.get_items::<T>(filter).await {
+        let index_value = item.get_index_value();
+
+        let id = match index_value {
+            GetIDTypes::S(_) => {0}
+            GetIDTypes::I(x) => {x}
+        };
+
+        ids.push(id);
+    }
+    ids.sort();
+    ids
+}
+
 
 pub async fn get_id_strings<T: GetIDFull>(proxy: &Proxy, db: &DB, url: &str, full_refresh: bool, per_query: usize, query: Option<Document>) -> Vec<String> {
 
@@ -151,4 +173,28 @@ pub async fn get_endpoint_data<T: GetIDFull + 'static>(base_url: &str, id_strs: 
         }
     }
     result
+}
+
+pub fn get_progression_values() -> Vec<f64>{
+   vec![0.0,0.0005,0.001,0.005,0.01,0.015,0.02,0.05,0.1,0.2,0.25,0.3,0.4,0.5]
+}
+
+pub fn progression_cutoff_get(cutoff: &Cutoff, field: &f64) -> i64{
+    match field {
+        0.0 => {cutoff._0}
+        0.0005 => {cutoff._0_0005}
+        0.001 => {cutoff._0_001}
+        0.005 => {cutoff._0_005}
+        0.01 => {cutoff._0_01}
+        0.015 => {cutoff._0_015}
+        0.02 => {cutoff._0_02}
+        0.05 => {cutoff._0_05}
+        0.1 => {cutoff._0_1}
+        0.2 => {cutoff._0_2}
+        0.25 => {cutoff._0_25}
+        0.3 => {cutoff._0_3}
+        0.4 => {cutoff._0_4}
+        0.5 => {cutoff._0_5}
+        _ => {0}
+    }
 }

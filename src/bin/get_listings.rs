@@ -155,10 +155,6 @@ impl From<AllInfoMarketInsertListingsTmp> for AllInfoMarketInsertListings {
 }
 
 
-fn get_progression_values() -> Vec<f64>{
-   vec![0.0,0.0005,0.001,0.005,0.01,0.015,0.02,0.05,0.1,0.2,0.25,0.3,0.4,0.5]
-}
-
 fn progression_cutoff_set(cutoff: &mut Cutoff, field: &f64, value: i64){
     match field {
         0.0 => {cutoff._0 = value}
@@ -200,26 +196,6 @@ fn progression_cutoff_increment(cutoff: &mut Cutoff, field: &f64, value: i64){
     }
 }
 
-fn progression_cutoff_get(cutoff: &Cutoff, field: &f64) -> i64{
-    match field {
-        0.0 => {cutoff._0}
-        0.0005 => {cutoff._0_0005}
-        0.001 => {cutoff._0_001}
-        0.005 => {cutoff._0_005}
-        0.01 => {cutoff._0_01}
-        0.015 => {cutoff._0_015}
-        0.02 => {cutoff._0_02}
-        0.05 => {cutoff._0_05}
-        0.1 => {cutoff._0_1}
-        0.2 => {cutoff._0_2}
-        0.25 => {cutoff._0_25}
-        0.3 => {cutoff._0_3}
-        0.4 => {cutoff._0_4}
-        0.5 => {cutoff._0_5}
-        _ => {0}
-    }
-}
-
 fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExisting>) -> (AllInfoMarketInsertListings, MarketMinute) {
     let now: DateTime<Utc> = Utc::now();
 
@@ -244,7 +220,7 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
         (Cutoff::default(), Cutoff::default())
     };
 
-    let progression_values = get_progression_values();
+    let progression_values = datawars2_api::get_progression_values();
 
 
     let mut  buy_cutoff_price_before = Cutoff::default();
@@ -277,7 +253,7 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
                 progression_cutoff_increment(&mut sell_cutoff_qty_before, progression_value, price_point.quantity);
             }
 
-            if price_point.unit_price <= progression_cutoff_get(&sell_cutoff_price_after, progression_value) {
+            if price_point.unit_price <= datawars2_api::progression_cutoff_get(&sell_cutoff_price_after, progression_value) {
                 progression_cutoff_increment(&mut sell_cutoff_qty_after, progression_value, price_point.quantity);
             }
         }
@@ -318,7 +294,7 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
                 progression_cutoff_increment(&mut buy_cutoff_qty_before, progression_value, price_point.quantity);
             }
 
-            if price_point.unit_price >= progression_cutoff_get(&buy_cutoff_price_after, progression_value) {
+            if price_point.unit_price >= datawars2_api::progression_cutoff_get(&buy_cutoff_price_after, progression_value) {
                 progression_cutoff_increment(&mut buy_cutoff_qty_after, progression_value, price_point.quantity);
             }
         }
