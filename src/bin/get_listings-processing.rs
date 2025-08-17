@@ -87,6 +87,9 @@ async fn process_min_to_hours(db: &DB, ids: &Vec<i64>) {
     let chunk_size = 500;
     // 500 idds at a time
 
+    // to allow the databse to happen paralell
+    let mut database_entries = JoinSet::new();
+
     for (i, chunk) in ids.chunks(chunk_size).enumerate() {
         println!("process_min_to_hours {i} {}", ids.len()/chunk_size);
 
@@ -142,14 +145,18 @@ async fn process_min_to_hours(db: &DB, ids: &Vec<i64>) {
         }
 
         // dbg!(&hours);
-
-        match db.set_item_bulk(&hours, false, None, false).await {
-            Ok(_) => {}
-            Err(e) => {
-                dbg!(e);
-            }
-        };
+        let db2 = db.clone();
+           database_entries.spawn(async move {
+                match  db2.set_item_bulk(&hours, false, None, false).await{
+                   Ok(_) => {}
+                   Err(e) => {
+                       dbg!(e);
+                   }
+               };
+           });
     }
+
+    database_entries.join_all().await;
 }
 
 
