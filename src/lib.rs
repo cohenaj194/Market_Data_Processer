@@ -12,6 +12,7 @@ use tokio::task::JoinSet;
 pub mod utils;
 
 pub async fn get_build(proxy: &Proxy) -> Option<i64> {
+  // cannot use https for this as they don't have a valid cert set up
   let res = match proxy.get_str("http://assetcdn.101.arenanetworks.com/latest/101").await {
     None => {
       return None;
@@ -57,12 +58,9 @@ pub fn get_darths_cdn(url: &str) -> Option<String> {
 
 pub async fn get_ids<T: GetIDFull>(db: &DB, query: Option<Document>) -> Vec<i64> {
   let mut ids = vec![];
-  let filter = match query {
-    None => {
-      doc! {}
-    }
-    Some(x) => x,
-  };
+  let filter = query.unwrap_or_else(|| {
+    doc! {}
+  });
   for item in db.get_items::<T>(filter).await {
     let index_value = item.get_index_value();
 
@@ -85,12 +83,9 @@ pub async fn get_id_strings<T: GetIDFull>(
     HashSet::new()
   } else {
     let mut ids = HashSet::new();
-    let filter = match query {
-      None => {
-        doc! {}
-      }
-      Some(x) => x,
-    };
+    let filter = query.unwrap_or_else(|| {
+      doc! {}
+    });
     for item in db.get_items::<T>(filter).await {
       let index_value = item.get_index_value();
 

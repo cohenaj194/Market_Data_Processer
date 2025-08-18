@@ -61,13 +61,13 @@ async fn controller_locale(proxy: &Proxy, db: &DB, base_url: &str, full_refresh:
   let mut query = Document::new();
   query.insert("$nor", tmp);
 
-  let id_strs = datawars2_api::get_id_strings::<AllInfoRecipe>(proxy, db, base_url, full_refresh, per_query, Some(query)).await;
+  let id_strings = datawars2_api::get_id_strings::<AllInfoRecipe>(proxy, db, base_url, full_refresh, per_query, Some(query)).await;
 
-  // let id_strs = vec![id_strs[0].to_owned()];
+  // let id_strings = vec![id_strings[0].to_owned()];
   let mut cache: HashMap<i64, AllInfoLocale> = HashMap::new();
 
   for locale in locales {
-    let results = datawars2_api::get_endpoint_data::<Item>(base_url, &id_strs, Some(locale)).await;
+    let results = datawars2_api::get_endpoint_data::<Item>(base_url, &id_strings, Some(locale)).await;
 
     for result in results {
       // if not tehm pull from teh db
@@ -78,7 +78,7 @@ async fn controller_locale(proxy: &Proxy, db: &DB, base_url: &str, full_refresh:
         None => AllInfoLocale::default(),
       };
 
-      // always set teh ID here since tehre is a chance it could basically be uninitialised
+      // always set teh ID here since there is a chance it could basically be uninitialised
       existing.id = result.id;
 
       match locale {

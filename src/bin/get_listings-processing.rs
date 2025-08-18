@@ -76,9 +76,9 @@ async fn main() {
 
 async fn process_min_to_hours(db: &DB, ids: &Vec<i64>) {
   let chunk_size = 500;
-  // 500 idds at a time
+  // 500 ids at a time
 
-  // to allow the databse to happen paralell
+  // to allow the database to happen parallel
   let mut database_entries = JoinSet::new();
 
   for (i, chunk) in ids.chunks(chunk_size).enumerate() {
@@ -102,16 +102,16 @@ async fn process_min_to_hours(db: &DB, ids: &Vec<i64>) {
 
         for item in &compress_minute(&item_data) {
           // dbg!(&item);
-          let hour_date = dateAgo(DateAgo::Hours, 0, Some(item.date.clone()), None);
+          let hour_date = date_ago(DateAgo::Hours, 0, Some(item.date.clone()), None);
           let hour_date_str = hour_date.to_rfc3339_opts(SecondsFormat::Secs, true);
-          let hour_id = format!("{}_{}_hour", &hour_date_str, item.itemID);
-          let delete_date = dateAgo(DateAgo::Days, -8, None, None);
-          mergeSmaller(&mut tmp, item, &hour_id, &hour_date_str, Some(delete_date.timestamp()));
+          let hour_id = format!("{}_{}_hour", &hour_date_str, item.item_id);
+          let delete_date = date_ago(DateAgo::Days, -8, None, None);
+          merge_smaller(&mut tmp, item, &hour_id, &hour_date_str, Some(delete_date.timestamp()));
         }
 
         for item in tmp.values() {
           let mut item_tmp = item.clone();
-          minMaxAverage(&mut item_tmp);
+          min_max_average(&mut item_tmp);
 
           // set these to 0 and ignore?
           // or change to option?
@@ -202,7 +202,7 @@ struct MinMaxAvg {
   avg: Option<f64>,
   std: Option<f64>,
 }
-fn MinMaxAvg_i64(data: &[i64]) -> MinMaxAvg {
+fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   let mut result = MinMaxAvg {
     sum: 0,
     count: data.len(),
@@ -214,7 +214,7 @@ fn MinMaxAvg_i64(data: &[i64]) -> MinMaxAvg {
 
   for item in data {
     let item_tmp = item.borrow();
-    let item_i64 = *item_tmp as i64;
+    let item_i64 = *item_tmp;
     result.sum += item_i64;
 
     if item_i64 > result.max {
@@ -231,7 +231,7 @@ fn MinMaxAvg_i64(data: &[i64]) -> MinMaxAvg {
   result
 }
 
-fn MinMaxAvg_f64(data: &[f64]) -> MinMaxAvg {
+fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
   let mut result = MinMaxAvg {
     sum: 0,
     count: data.len(),
@@ -260,69 +260,69 @@ fn MinMaxAvg_f64(data: &[f64]) -> MinMaxAvg {
   result
 }
 
-fn minMaxAverage(allData: &mut MarketMerged) {
+fn min_max_average(all_data: &mut MarketMerged) {
   // let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
   {
-    let processed = MinMaxAvg_i64(&allData.buy_price_array_min_max);
-    allData.buy_price_min = processed.min;
-    allData.buy_price_max = processed.max;
-    allData.buy_price_array_min_max = vec![];
+    let processed = min_max_avg_i64(&all_data.buy_price_array_min_max);
+    all_data.buy_price_min = processed.min;
+    all_data.buy_price_max = processed.max;
+    all_data.buy_price_array_min_max = vec![];
 
-    let processed = MinMaxAvg_f64(&allData.buy_price_array_avg_sd);
-    allData.buy_price_avg = processed.avg.unwrap_or_default();
-    allData.buy_price_stdev = processed.std.unwrap_or_default();
-    allData.buy_price_array_avg_sd = vec![];
+    let processed = min_max_avg_f64(&all_data.buy_price_array_avg_sd);
+    all_data.buy_price_avg = processed.avg.unwrap_or_default();
+    all_data.buy_price_stdev = processed.std.unwrap_or_default();
+    all_data.buy_price_array_avg_sd = vec![];
   }
 
   {
-    let processed = MinMaxAvg_i64(&allData.sell_price_array_min_max);
-    allData.sell_price_min = processed.min;
-    allData.sell_price_max = processed.max;
-    allData.sell_price_array_min_max = vec![];
+    let processed = min_max_avg_i64(&all_data.sell_price_array_min_max);
+    all_data.sell_price_min = processed.min;
+    all_data.sell_price_max = processed.max;
+    all_data.sell_price_array_min_max = vec![];
 
-    let processed = MinMaxAvg_f64(&allData.sell_price_array_avg_sd);
-    allData.sell_price_avg = processed.avg.unwrap_or_default();
-    allData.sell_price_stdev = processed.std.unwrap_or_default();
-    allData.sell_price_array_avg_sd = vec![];
+    let processed = min_max_avg_f64(&all_data.sell_price_array_avg_sd);
+    all_data.sell_price_avg = processed.avg.unwrap_or_default();
+    all_data.sell_price_stdev = processed.std.unwrap_or_default();
+    all_data.sell_price_array_avg_sd = vec![];
   }
 
   {
-    let processed = MinMaxAvg_i64(&allData.buy_quantity_array_min_max);
-    allData.buy_quantity_min = processed.min;
-    allData.buy_quantity_max = processed.max;
-    allData.buy_quantity_array_min_max = vec![];
+    let processed = min_max_avg_i64(&all_data.buy_quantity_array_min_max);
+    all_data.buy_quantity_min = processed.min;
+    all_data.buy_quantity_max = processed.max;
+    all_data.buy_quantity_array_min_max = vec![];
 
-    let processed = MinMaxAvg_f64(&allData.buy_quantity_array_avg_sd);
-    allData.buy_quantity_avg = processed.avg.unwrap_or_default();
-    allData.buy_quantity_stdev = processed.std.unwrap_or_default();
-    allData.buy_quantity_array_avg_sd = vec![];
+    let processed = min_max_avg_f64(&all_data.buy_quantity_array_avg_sd);
+    all_data.buy_quantity_avg = processed.avg.unwrap_or_default();
+    all_data.buy_quantity_stdev = processed.std.unwrap_or_default();
+    all_data.buy_quantity_array_avg_sd = vec![];
   }
 
   {
-    let processed = MinMaxAvg_i64(&allData.sell_quantity_array_min_max);
-    allData.sell_quantity_min = processed.min;
-    allData.sell_quantity_max = processed.max;
-    allData.sell_quantity_array_min_max = vec![];
+    let processed = min_max_avg_i64(&all_data.sell_quantity_array_min_max);
+    all_data.sell_quantity_min = processed.min;
+    all_data.sell_quantity_max = processed.max;
+    all_data.sell_quantity_array_min_max = vec![];
 
-    let processed = MinMaxAvg_f64(&allData.sell_quantity_array_avg_sd);
-    allData.sell_quantity_avg = processed.avg.unwrap_or_default();
-    allData.sell_quantity_stdev = processed.std.unwrap_or_default();
-    allData.sell_quantity_array_avg_sd = vec![];
+    let processed = min_max_avg_f64(&all_data.sell_quantity_array_avg_sd);
+    all_data.sell_quantity_avg = processed.avg.unwrap_or_default();
+    all_data.sell_quantity_stdev = processed.std.unwrap_or_default();
+    all_data.sell_quantity_array_avg_sd = vec![];
   }
 }
 
-fn mergeSmaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &MarketMerged, id: &String, date: &String, delete_date: Option<i64>) {
+fn merge_smaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &MarketMerged, id: &String, date: &String, delete_date: Option<i64>) {
   let mut tmp = match existing_items.get(id) {
     Some(x) => x.to_owned(),
     None => {
       let mut tmp = MarketMerged::default();
       tmp.id = id.to_owned();
-      tmp.itemID = to_merge.itemID;
+      tmp.item_id = to_merge.item_id;
       tmp.date = date.to_owned();
 
       if let Some(x) = delete_date {
-        tmp.deleteDate = x;
+        tmp.delete_date = x;
       }
 
       tmp
@@ -418,16 +418,13 @@ enum DateAgo {
   Hours,
   Days,
 }
-fn dateAgo(period: DateAgo, quantity: i64, custom_start: Option<String>, seconds: Option<i64>) -> DateTime<Utc> {
+fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, seconds: Option<i64>) -> DateTime<Utc> {
   let mut date = match custom_start {
     None => Utc::now(),
-    Some(x) => match x.parse::<DateTime<Utc>>() {
-      Ok(y) => y,
-      Err(e) => {
-        dbg!(e);
-        Utc::now()
-      }
-    },
+    Some(x) => x.parse::<DateTime<Utc>>().unwrap_or_else(|e| {
+      dbg!(e);
+      Utc::now()
+    }),
   };
 
   let mut date_2 = NaiveDate::from_ymd_opt(date.year(), date.month(), date.day()).unwrap();
@@ -472,8 +469,8 @@ fn compress_minute(market_data: &Vec<MarketMinute>) -> Vec<MarketMerged> {
 
   for (i, item) in market_data.iter().enumerate() {
     let mut tmp_data_item = MarketMerged::default();
-    tmp_data_item.id = format!("{}_{}_minute", item.date, item.itemID);
-    tmp_data_item.itemID = item.itemID;
+    tmp_data_item.id = format!("{}_{}_minute", item.date, item.item_id);
+    tmp_data_item.item_id = item.item_id;
     tmp_data_item.date = item.date.clone();
     tmp_data_item.keep = false;
 
@@ -602,7 +599,7 @@ fn calculate_sold_controller(
 
   let (sold, listed, delisted) = match cutoff_value {
     None => (0, 0, 0),
-    Some(_) => calculateSold(total_changed, cutoff_change),
+    Some(_) => calculate_sold(total_changed, cutoff_change),
   };
 
   match category {
@@ -622,19 +619,19 @@ fn calculate_sold_controller(
   }
 }
 
-fn calculateSold(total: i64, cutoff: i64) -> (i64, i64, i64) {
+fn calculate_sold(total: i64, cutoff: i64) -> (i64, i64, i64) {
   let mut listed = 0;
   let mut delisted = 0;
   let mut sold = 0;
 
   // if total is negative then there is a reduced amount if items / sold + delisted
-  if (total <= 0) {
+  if total <= 0 {
     // then if cutoff is negative then roughly that many sold
-    if (cutoff <= 0) {
+    if cutoff <= 0 {
       // then if cutoff is negative then roughly that many sold
-      sold += (cutoff * -1);
+      sold += cutoff * -1;
 
-      if (total > cutoff) {
+      if total > cutoff {
         // if more sold than the total change then some were listed
         listed += (cutoff * -1) + total;
       } else {
@@ -642,9 +639,9 @@ fn calculateSold(total: i64, cutoff: i64) -> (i64, i64, i64) {
       }
     }
 
-    if (cutoff > 0) {
-      if ((total * -1) > cutoff) {
-        listed += (total * -1);
+    if cutoff > 0 {
+      if (total * -1) > cutoff {
+        listed += total * -1;
         delisted += (total * -1) + cutoff;
       } else {
         listed += cutoff;
@@ -654,19 +651,19 @@ fn calculateSold(total: i64, cutoff: i64) -> (i64, i64, i64) {
   }
 
   // if total is positive then there is an increased amount if items
-  if (total > 0) {
-    if (cutoff <= 0) {
+  if total > 0 {
+    if cutoff <= 0 {
       // then if cutoff is negative then roughly that many sold
-      sold += (cutoff * -1);
+      sold += cutoff * -1;
       // then if that many sold then there more listed
       listed += total - cutoff;
     }
 
-    if (cutoff > 0) {
+    if cutoff > 0 {
       // cutoff is positive then there were some listed
       listed += cutoff;
 
-      if (total < cutoff) {
+      if total < cutoff {
         // if more listed than the total change then some were delisted
         delisted += cutoff - total;
       } else {

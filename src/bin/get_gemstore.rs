@@ -185,7 +185,7 @@ async fn process_categories(db: &DB, proxy: &Proxy, data_urls: &DataURLs) {
 struct GemStoreIndexResponse {
   guids: Vec<String>,
 
-  // not correct but dont really care about this field anyways
+  // not correct but don't really care about this field anyways
   #[serde(skip)]
   index: Vec<String>,
 }
@@ -205,10 +205,7 @@ async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs) {
     Some(x) => x,
   };
 
-  let build = match get_build(&proxy).await {
-    None => 0,
-    Some(x) => x,
-  };
+  let build = get_build(&proxy).await.unwrap_or_else(|| 0);
 
   match db
     .set_item_bulk(

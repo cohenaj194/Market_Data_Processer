@@ -1,6 +1,5 @@
 use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
-use serde::{Deserialize, Deserializer, Serialize, de};
-use serde_json::Value;
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use substruct::substruct;
@@ -74,67 +73,78 @@ impl GetID for GemPriceGems {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
-struct gem_store_catalog_categoryLifespans_items {
+struct GemStoreCatalogCategoryLifespansItems {
   pub start: String,
   pub end: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
-struct gem_store_catalog_categoryLifespans_old {
+struct GemStoreCatalogCategoryLifespansOld {
   pub category: String,
   pub start: String,
   pub end: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
-struct gem_store_catalog_contents {
-  pub disablePreview: bool,
+struct GemStoreCatalogContents {
+  #[serde(rename = "disablePreview")]
+  pub disable_preview: bool,
   pub guid: String,
   pub quantity: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
-struct gem_store_categories_childLifespans_element {
+struct GemStoreCategoriesChildLifespansElement {
   start: String,
   end: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
+#[serde(default)]
 pub struct GemStoreCatalog {
-  #[serde(default)]
   pub uuid: String,
   blurb: String,
-  #[serde(default)]
   categories: Vec<String>,
-  #[serde(default)]
-  categoriesOld: Vec<String>,
-  #[serde(default)]
-  categoryLifespans: HashMap<String, Vec<gem_store_catalog_categoryLifespans_items>>,
-  #[serde(default)]
-  categoryLifespansOld: Vec<gem_store_catalog_categoryLifespans_old>,
-  contentGuid: Option<String>,
-  #[serde(default)]
-  contents: Vec<gem_store_catalog_contents>,
-  dataId: Option<i64>,
+  #[serde(rename = "categoriesOld")]
+  categories_old: Vec<String>,
+  #[serde(rename = "categoryLifespans")]
+  category_lifespans: HashMap<String, Vec<GemStoreCatalogCategoryLifespansItems>>,
+  #[serde(rename = "categoryLifespansOld")]
+  category_lifespans_old: Vec<GemStoreCatalogCategoryLifespansOld>,
+  #[serde(rename = "contentGuid")]
+  content_guid: Option<String>,
+  contents: Vec<GemStoreCatalogContents>,
+  #[serde(rename = "dataId")]
+  data_id: Option<i64>,
   description: String,
-  excludedFeatures: Vec<i64>,
-  firstAdded: Option<String>,
-  #[serde(default)]
-  galleryHashes: HashMap<String, String>,
-  gemPrice: Option<i64>,
-  gemStoreBannerItem: Option<String>,
+  #[serde(rename = "excludedFeatures")]
+  excluded_features: Vec<i64>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "galleryHashes")]
+  gallery_hashes: HashMap<String, String>,
+  #[serde(rename = "gemPrice")]
+  gem_price: Option<i64>,
+  #[serde(rename = "gemStoreBannerItem")]
+  gem_store_banner_item: Option<String>,
   giftable: Option<bool>,
   hide: Option<bool>,
-  imageHash: String,
-  itemGuid: Option<String>,
-  latestEndDate: Option<String>,
-  latestStartDate: Option<String>,
+  #[serde(rename = "imageHash")]
+  image_hash: String,
+  #[serde(rename = "itemGuid")]
+  item_guid: Option<String>,
+  #[serde(rename = "latestEndDate")]
+  latest_end_date: Option<String>,
+  #[serde(rename = "latestStartDate")]
+  latest_start_date: Option<String>,
   name: String,
-  #[serde(default)]
   passwords: HashMap<String, String>,
-  randomchance: Option<bool>,
-  requiredFeatures: Vec<i64>,
-  requirementMissing: String,
+  #[serde(rename = "randomchance")]
+  random_chance: Option<bool>,
+  #[serde(rename = "requiredFeatures")]
+  required_features: Vec<i64>,
+  #[serde(rename = "requirementMissing")]
+  requirement_missing: String,
   returning: Option<bool>,
   sku: Option<i64>,
   // cannot have a field named type in rust
@@ -155,18 +165,18 @@ impl GemStoreCatalog {
       let mut category_lifespans_old = HashSet::new();
 
       // fill in teh categories from teh past pulls
-      for item in &other.categoryLifespansOld {
+      for item in &other.category_lifespans_old {
         category_lifespans_old.insert(item.to_owned());
       }
 
       // now create new ones
-      for (category, value) in &result.categoryLifespans {
+      for (category, value) in &result.category_lifespans {
         for timeframe in value {
           let end = match &timeframe.end {
             None => timeframe.start.to_owned(),
             Some(x) => x.to_owned(),
           };
-          category_lifespans_old.insert(gem_store_catalog_categoryLifespans_old {
+          category_lifespans_old.insert(GemStoreCatalogCategoryLifespansOld {
             category: category.to_owned(),
             start: timeframe.start.to_owned(),
             end,
@@ -174,23 +184,23 @@ impl GemStoreCatalog {
         }
       }
 
-      result.categoryLifespansOld = category_lifespans_old.into_iter().collect();
+      result.category_lifespans_old = category_lifespans_old.into_iter().collect();
     }
 
     {
-      if other.latestStartDate.is_some() {
-        result.latestStartDate = other.latestStartDate.to_owned();
+      if other.latest_start_date.is_some() {
+        result.latest_start_date = other.latest_start_date.to_owned();
       }
-      if other.latestEndDate.is_some() {
-        result.latestEndDate = other.latestEndDate.to_owned();
+      if other.latest_end_date.is_some() {
+        result.latest_end_date = other.latest_end_date.to_owned();
       }
 
-      if !result.categoryLifespansOld.is_empty() {
-        result.categoryLifespansOld.sort_by(|a, b| a.start.cmp(&b.start));
+      if !result.category_lifespans_old.is_empty() {
+        result.category_lifespans_old.sort_by(|a, b| a.start.cmp(&b.start));
 
-        if let Some(x) = result.categoryLifespansOld.first() {
-          result.latestStartDate = Some(x.start.to_owned());
-          result.latestEndDate = Some(x.end.to_owned());
+        if let Some(x) = result.category_lifespans_old.first() {
+          result.latest_start_date = Some(x.start.to_owned());
+          result.latest_end_date = Some(x.end.to_owned());
         }
       }
     }
@@ -199,7 +209,7 @@ impl GemStoreCatalog {
       // archiving categories since they can shift over time
       let mut categories_old = HashSet::new();
 
-      for category in &other.categoriesOld {
+      for category in &other.categories_old {
         categories_old.insert(category.to_owned());
       }
 
@@ -207,12 +217,12 @@ impl GemStoreCatalog {
         categories_old.insert(category.to_owned());
       }
 
-      result.categoriesOld = categories_old.into_iter().collect();
+      result.categories_old = categories_old.into_iter().collect();
     }
 
     {
-      if other.gemPrice.is_some() {
-        result.gemPrice = other.gemPrice.to_owned();
+      if other.gem_price.is_some() {
+        result.gem_price = other.gem_price.to_owned();
       }
     }
 
@@ -237,19 +247,26 @@ impl GetID for GemStoreCatalog {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
+#[serde(default)]
 pub struct GemStoreCategories {
-  #[serde(default)]
   pub uuid: String,
   addendum: String,
-  childCategories: Vec<String>,
-  childLifespans: Option<HashMap<String, Vec<gem_store_categories_childLifespans_element>>>,
+  #[serde(rename = "childCategories")]
+  child_categories: Vec<String>,
+  #[serde(rename = "childLifespans")]
+  child_lifespans: Option<HashMap<String, Vec<GemStoreCategoriesChildLifespansElement>>>,
   description: String,
-  displayname: String,
-  featuredItemLifespan: Option<HashMap<String, Vec<gem_store_categories_childLifespans_element>>>,
-  featuredItems: Vec<String>,
-  firstAdded: Option<String>,
+  #[serde(rename = "displayname")]
+  display_name: String,
+  #[serde(rename = "featuredItemLifespan")]
+  featured_item_lifespan: Option<HashMap<String, Vec<GemStoreCategoriesChildLifespansElement>>>,
+  #[serde(rename = "featuredItems")]
+  featured_items: Vec<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
   name: String,
-  parentCategories: Vec<String>,
+  #[serde(rename = "parentCategories")]
+  parent_categories: Vec<String>,
 }
 
 impl GetID for GemStoreCategories {
@@ -303,8 +320,10 @@ pub struct Currency {
   icon: String,
   name: String,
   order: i64,
-  firstAdded: Option<String>,
-  lastUpdate: Option<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  last_update: Option<String>,
 }
 
 impl GetID for Currency {
@@ -365,8 +384,10 @@ pub struct Achievement {
   rewards: Option<Vec<AchievementsRewards>>,
   bits: Option<Vec<AchievementsBits>>,
   point_cap: Option<i64>,
-  firstAdded: Option<String>,
-  lastUpdate: Option<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  last_update: Option<String>,
 }
 
 impl GetID for Achievement {
@@ -421,8 +442,10 @@ pub struct Skin {
   restrictions: Vec<String>,
   #[serde(rename = "type")]
   item_type: String,
-  firstAdded: Option<String>,
-  lastUpdate: Option<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  last_update: Option<String>,
 }
 
 impl GetID for Skin {
@@ -455,8 +478,10 @@ struct ItemStatsAttributes {
 pub struct ItemStat {
   pub id: i64,
   attributes: Vec<ItemStatsAttributes>,
-  firstAdded: Option<String>,
-  lastUpdate: Option<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  last_update: Option<String>,
   pub name: String,
 }
 
@@ -773,8 +798,10 @@ pub struct Item {
   // not going to map this out entirely
   pub details: Option<ItemDetails>,
 
-  firstAdded: Option<String>,
-  lastUpdate: Option<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  last_update: Option<String>,
 
   pub flags: Vec<String>,
   game_types: Vec<String>,
@@ -833,8 +860,10 @@ pub struct Recipe {
   achievement_id: Option<i64>,
   chat_link: Option<String>,
   disciplines: Vec<String>,
-  firstAdded: Option<String>,
-  lastUpdate: Option<String>,
+  #[serde(rename = "firstAdded")]
+  first_added: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  last_update: Option<String>,
   flags: Option<Vec<String>>,
   guild_ingredients: Option<Vec<RecipesGuildIngredients>>,
   ingredients: Vec<RecipesIngredients>,
@@ -910,11 +939,15 @@ pub struct AllInfoSnatchIt {
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct AllInfoSnipeIt {
-  pub buyMin: i64,
-  pub buyMax: i64,
+  #[serde(rename = "buyMin")]
+  pub buy_min: i64,
+  #[serde(rename = "buyMax")]
+  pub buy_max: i64,
   pub quantity: i64,
-  pub avgBuyPrice: i64,
-  pub sellPrice: i64,
+  #[serde(rename = "avgBuyPrice")]
+  pub avg_buy_price: i64,
+  #[serde(rename = "sellPrice")]
+  pub sell_price: i64,
 }
 
 #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings)]
@@ -928,39 +961,56 @@ pub struct AllInfo {
   // from the flags on teh offical wiki
   // https://wiki.guildwars2.com/wiki/API:2/items#Parameters
   #[substruct(AllInfoStats)]
-  pub AccountBindOnUse: Option<bool>,
+  #[serde(rename = "AccountBindOnUse")]
+  pub account_bind_on_use: Option<bool>,
   #[substruct(AllInfoStats, AllInfoMarketInsertListings)]
-  pub AccountBound: Option<bool>,
+  #[serde(rename = "AccountBound")]
+  pub account_bound: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub Attuned: Option<bool>,
+  #[serde(rename = "Attuned")]
+  pub attuned: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub BulkConsume: Option<bool>,
+  #[serde(rename = "BulkConsume")]
+  pub bulk_consume: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub DeleteWarning: Option<bool>,
+  #[serde(rename = "DeleteWarning")]
+  pub delete_warning: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub HideSuffix: Option<bool>,
+  #[serde(rename = "HideSuffix")]
+  pub hide_suffix: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub Infused: Option<bool>,
+  #[serde(rename = "Infused")]
+  pub infused: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub MonsterOnly: Option<bool>,
+  #[serde(rename = "MonsterOnly")]
+  pub monster_only: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub NoMysticForge: Option<bool>,
+  #[serde(rename = "NoMysticForge")]
+  pub no_mystic_forge: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub NoSalvage: Option<bool>,
+  #[serde(rename = "NoSalvage")]
+  pub no_salvage: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub NoSell: Option<bool>,
+  #[serde(rename = "NoSell")]
+  pub no_sell: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub NotUpgradeable: Option<bool>,
+  #[serde(rename = "NotUpgradeable")]
+  pub not_upgradeable: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub NoUnderwater: Option<bool>,
+  #[serde(rename = "NoUnderwater")]
+  pub no_underwater: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub SoulbindOnAcquire: Option<bool>,
+  #[serde(rename = "SoulbindOnAcquire")]
+  pub soulbind_on_acquire: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub SoulBindOnUse: Option<bool>,
+  #[serde(rename = "SoulBindOnUse")]
+  pub soul_bind_on_use: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub Tonic: Option<bool>,
+  #[serde(rename = "Tonic")]
+  pub tonic: Option<bool>,
   #[substruct(AllInfoStats)]
-  pub Unique: Option<bool>,
+  #[serde(rename = "Unique")]
+  pub unique: Option<bool>,
 
   #[substruct(AllInfoStats)]
   pub charm: Option<String>,
@@ -1003,23 +1053,28 @@ pub struct AllInfo {
   pub vendor_value: Option<i64>,
 
   #[substruct(AllInfoStats)]
-  pub weaponType: Option<String>,
+  #[serde(rename = "weaponType")]
+  pub weapon_type: Option<String>,
 
   #[substruct(AllInfoStats)]
   pub default_skin: Option<i64>,
 
   #[substruct(AllInfoStats)]
-  pub statID: Option<i64>,
+  #[serde(rename = "statID")]
+  pub stat_id: Option<i64>,
 
   #[substruct(AllInfoStats)]
-  pub statName: Option<String>,
+  #[serde(rename = "statName")]
+  pub stat_name: Option<String>,
 
   #[substruct(AllInfoStats)]
   pub weight: Option<String>,
 
-  pub firstAdded: Option<String>,
+  #[serde(rename = "firstAdded")]
+  pub first_added: Option<String>,
   #[substruct(AllInfoMarketInsertListings)]
-  pub lastUpdate: Option<String>,
+  #[serde(rename = "lastUpdate")]
+  pub last_update: Option<String>,
 
   #[substruct(AllInfoMarketInsertListings)]
   pub marketable: Option<bool>,
@@ -1058,9 +1113,11 @@ pub struct AllInfo {
   pub roi: Option<f64>,
 
   #[substruct(AllInfoMarketInsertListings)]
-  pub snatchIt: AllInfoSnatchIt,
+  #[serde(rename = "snatchIt")]
+  pub snatch_it: AllInfoSnatchIt,
   #[substruct(AllInfoMarketInsertListings)]
-  pub snipeIt: Option<AllInfoSnipeIt>,
+  #[serde(rename = "snipeIt")]
+  pub snipe_it: Option<AllInfoSnipeIt>,
 
   #[substruct(AllInfoMarketInsertListings)]
   pub buy_listings: Option<i64>,
@@ -1422,11 +1479,14 @@ impl GetID for AllInfoMarketInsertListings {
 pub struct MarketMinute {
   pub id: String,
   pub date: String,
-  pub deleteDate: i64,
-  pub itemID: i64,
+  #[serde(rename = "deleteDate")]
+  pub delete_date: i64,
+  #[serde(rename = "itemID")]
+  pub item_id: i64,
 
   pub iso: String,
-  pub lastUpdate: String,
+  #[serde(rename = "lastUpdate")]
+  pub last_update: String,
 
   pub buy_listings: i64,
   pub buy_price: i64,
@@ -1474,12 +1534,14 @@ pub struct MarketBase {
   pub id: String,
 
   #[substruct(MarketHour, MarketMerged)]
-  pub deleteDate: i64,
+  #[serde(rename = "deleteDate")]
+  pub delete_date: i64,
 
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub date: String,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  pub itemID: i64,
+  #[serde(rename = "itemID")]
+  pub item_id: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub count: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]

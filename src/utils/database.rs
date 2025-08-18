@@ -48,7 +48,7 @@ pub struct DB {
   pub client: Client,
 }
 
-async fn get_tables_sub2<T: GetIDFull>(x: &T, db: &Database) {
+async fn get_tables_sub2<T: GetIDFull>(_: &T, db: &Database) {
   let details = T::get_table_details();
   let table = details.table.to_owned();
 
@@ -173,7 +173,7 @@ impl DB {
       if let Some(x) = set_on_insert {
         update.insert("$setOnInsert", x);
 
-        // got to ensure any of the keys here arent in the set object
+        // got to ensure any of the keys here aren't in the set object
         for (key, _) in x {
           if data.contains_key(key) {
             data.remove(key);

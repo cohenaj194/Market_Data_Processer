@@ -66,7 +66,7 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
     item_data.chat_link = Some(item.chat_link.to_owned());
     item_data.description = item.description.to_owned();
     item_data.default_skin = item.default_skin;
-    item_data.AccountBound = Some(false);
+    item_data.account_bound = Some(false);
 
     if let Some(details) = &item.details {
       let (item_type, infix_upgrade, suffix_item_id, secondary_suffix_item_id, weight_class) = match details {
@@ -141,13 +141,13 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
       };
 
       // terrible naming I know but its legacy
-      item_data.weaponType = item_type;
+      item_data.weapon_type = item_type;
 
       if let Some(x) = infix_upgrade {
-        item_data.statID = Some(x.id);
+        item_data.stat_id = Some(x.id);
 
         if let Some(y) = stats.get(&x.id) {
-          item_data.statName = Some(y.name.to_owned())
+          item_data.stat_name = Some(y.name.to_owned())
         }
       }
 
@@ -166,29 +166,29 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
     item_data.binding = Some("None".to_string());
     for flag in &item.flags {
       match flag.as_str() {
-        "AccountBindOnUse" => item_data.AccountBindOnUse = Some(true),
+        "AccountBindOnUse" => item_data.account_bind_on_use = Some(true),
         "AccountBound" => {
-          item_data.AccountBound = Some(true);
+          item_data.account_bound = Some(true);
           item_data.binding = Some("Account".to_string());
         }
-        "Attuned" => item_data.Attuned = Some(true),
-        "BulkConsume" => item_data.BulkConsume = Some(true),
-        "DeleteWarning" => item_data.DeleteWarning = Some(true),
-        "HideSuffix" => item_data.HideSuffix = Some(true),
-        "Infused" => item_data.Infused = Some(true),
-        "MonsterOnly" => item_data.MonsterOnly = Some(true),
-        "NoMysticForge" => item_data.NoMysticForge = Some(true),
-        "NoSalvage" => item_data.NoSalvage = Some(true),
-        "NoSell" => item_data.NoSell = Some(true),
-        "NotUpgradeable" => item_data.NotUpgradeable = Some(true),
-        "NoUnderwater" => item_data.NoUnderwater = Some(true),
+        "Attuned" => item_data.attuned = Some(true),
+        "BulkConsume" => item_data.bulk_consume = Some(true),
+        "DeleteWarning" => item_data.delete_warning = Some(true),
+        "HideSuffix" => item_data.hide_suffix = Some(true),
+        "Infused" => item_data.infused = Some(true),
+        "MonsterOnly" => item_data.monster_only = Some(true),
+        "NoMysticForge" => item_data.no_mystic_forge = Some(true),
+        "NoSalvage" => item_data.no_salvage = Some(true),
+        "NoSell" => item_data.no_sell = Some(true),
+        "NotUpgradeable" => item_data.not_upgradeable = Some(true),
+        "NoUnderwater" => item_data.no_underwater = Some(true),
         "SoulbindOnAcquire" => {
-          item_data.SoulbindOnAcquire = Some(true);
+          item_data.soulbind_on_acquire = Some(true);
           item_data.binding = Some("Soul".to_string());
         }
-        "SoulBindOnUse" => item_data.SoulBindOnUse = Some(true),
-        "Tonic" => item_data.Tonic = Some(true),
-        "Unique" => item_data.Unique = Some(true),
+        "SoulBindOnUse" => item_data.soul_bind_on_use = Some(true),
+        "Tonic" => item_data.tonic = Some(true),
+        "Unique" => item_data.unique = Some(true),
         _ => {}
       }
     }

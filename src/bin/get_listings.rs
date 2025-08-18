@@ -115,8 +115,8 @@ fn process_data_raw_controller(
 struct AllInfoMarketInsertListingsTmp {
   id: i64,
   marketable: bool,
-  AccountBound: bool,
-  lastUpdate: String,
+  account_bound: bool,
+  last_update: String,
   buy_quantity: i64,
   buy_price: i64,
   buy_listings: i64,
@@ -125,8 +125,8 @@ struct AllInfoMarketInsertListingsTmp {
   sell_listings: i64,
   profit: i64,
   roi: f64,
-  snatchIt: AllInfoSnatchIt,
-  snipeIt: AllInfoSnipeIt,
+  snatch_it: AllInfoSnatchIt,
+  snipe_it: AllInfoSnipeIt,
   buy_cutoff_price: Cutoff,
   sell_cutoff_price: Cutoff,
 }
@@ -135,16 +135,16 @@ impl From<AllInfoMarketInsertListingsTmp> for AllInfoMarketInsertListings {
   fn from(value: AllInfoMarketInsertListingsTmp) -> Self {
     Self {
       id: value.id,
-      AccountBound: Some(value.AccountBound),
-      lastUpdate: Some(value.lastUpdate),
+      account_bound: Some(value.account_bound),
+      last_update: Some(value.last_update),
       marketable: Some(value.marketable),
       sell_listings: Some(value.sell_listings),
       sell_price: Some(value.sell_price),
       sell_quantity: Some(value.sell_quantity),
       profit: Some(value.profit),
       roi: Some(value.roi),
-      snatchIt: value.snatchIt,
-      snipeIt: Some(value.snipeIt),
+      snatch_it: value.snatch_it,
+      snipe_it: Some(value.snipe_it),
       buy_listings: Some(value.buy_listings),
       buy_price: Some(value.buy_price),
       buy_quantity: Some(value.buy_quantity),
@@ -201,13 +201,13 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
   let mut tmp = AllInfoMarketInsertListingsTmp::default();
   tmp.id = data_raw.id;
   tmp.marketable = true;
-  tmp.AccountBound = false;
-  tmp.lastUpdate = now.to_rfc3339_opts(SecondsFormat::Millis, true);
+  tmp.account_bound = false;
+  tmp.last_update = now.to_rfc3339_opts(SecondsFormat::Millis, true);
 
   if data_raw.sells.len() > 1 {
-    tmp.snatchIt.buy = data_raw.sells[0].unit_price;
-    tmp.snatchIt.sell = data_raw.sells[1].unit_price;
-    tmp.snatchIt.quantity = data_raw.sells[0].quantity;
+    tmp.snatch_it.buy = data_raw.sells[0].unit_price;
+    tmp.snatch_it.sell = data_raw.sells[1].unit_price;
+    tmp.snatch_it.quantity = data_raw.sells[0].quantity;
   }
 
   let (existing_buy_cutoff_price, existing_sell_cutoff_price) = if let Some(existing_item) = existing {
@@ -258,23 +258,23 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
     snipe_it_value_temp += price_point.quantity * price_point.unit_price;
 
     snipe_it_tmp_array.push(AllInfoSnipeIt {
-      buyMin: data_raw.sells[0].unit_price,
-      buyMax: price_point.unit_price,
+      buy_min: data_raw.sells[0].unit_price,
+      buy_max: price_point.unit_price,
       quantity: snipe_it_quantity_temp,
-      avgBuyPrice: snipe_it_value_temp / snipe_it_quantity_temp,
-      sellPrice: price_point.unit_price,
+      avg_buy_price: snipe_it_value_temp / snipe_it_quantity_temp,
+      sell_price: price_point.unit_price,
     });
   }
 
   snipe_it_tmp_array.sort_by(|a, b| {
-    let a_sorting = (a.buyMax - a.avgBuyPrice) as f64 / (a.quantity * a.quantity) as f64;
-    let b_sorting = (b.buyMax - b.avgBuyPrice) as f64 / (b.quantity * b.quantity) as f64;
+    let a_sorting = (a.buy_max - a.avg_buy_price) as f64 / (a.quantity * a.quantity) as f64;
+    let b_sorting = (b.buy_max - b.avg_buy_price) as f64 / (b.quantity * b.quantity) as f64;
 
     a_sorting.partial_cmp(&b_sorting).unwrap_or(Ordering::Equal)
   });
 
   if !snipe_it_tmp_array.is_empty() {
-    tmp.snipeIt = snipe_it_tmp_array[0].to_owned();
+    tmp.snipe_it = snipe_it_tmp_array[0].to_owned();
   }
 
   for (k, price_point) in data_raw.buys.iter().enumerate() {
@@ -309,17 +309,14 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
   tmp.roi = ((profit / tmp.buy_price as f64) * 10000.0).round() / 10000.0;
   tmp.profit = profit as i64;
 
-  let past = match now.checked_sub_signed(TimeDelta::hours(-3)) {
-    None => Utc::now(),
-    Some(x) => x,
-  };
+  let past = now.checked_sub_signed(TimeDelta::hours(-3)).unwrap_or_else(|| Utc::now());
   let market_data = MarketMinute {
-    id: format!("{}_{}", tmp.lastUpdate, tmp.id),
-    date: tmp.lastUpdate.to_owned(),
-    deleteDate: past.timestamp(),
-    itemID: tmp.id,
-    iso: tmp.lastUpdate.to_owned(),
-    lastUpdate: tmp.lastUpdate.to_owned(),
+    id: format!("{}_{}", tmp.last_update, tmp.id),
+    date: tmp.last_update.to_owned(),
+    delete_date: past.timestamp(),
+    item_id: tmp.id,
+    iso: tmp.last_update.to_owned(),
+    last_update: tmp.last_update.to_owned(),
     buy_listings: tmp.buy_listings,
     buy_price: tmp.buy_price,
     buy_quantity: tmp.buy_quantity,
