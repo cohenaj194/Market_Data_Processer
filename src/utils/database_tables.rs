@@ -1,5 +1,5 @@
 use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use substruct::substruct;
@@ -511,7 +511,7 @@ struct ItemUpgrades {
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
-struct InfusionSlots {
+pub struct InfusionSlots {
   flags: Vec<String>,
   item_id: Option<i64>,
 }
@@ -549,7 +549,7 @@ pub enum TypesArmor {
 }
 impl fmt::Display for TypesArmor {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -572,7 +572,7 @@ pub enum TypesConsumable {
 }
 impl fmt::Display for TypesConsumable {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 
@@ -585,7 +585,7 @@ pub enum TypesContainer {
 }
 impl fmt::Display for TypesContainer {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -599,7 +599,7 @@ pub enum TypesGathering {
 }
 impl fmt::Display for TypesGathering {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 
@@ -612,7 +612,7 @@ pub enum TypesGizmo {
 }
 impl fmt::Display for TypesGizmo {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 
@@ -622,7 +622,7 @@ pub enum TypesSalvage {
 }
 impl fmt::Display for TypesSalvage {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -633,7 +633,7 @@ pub enum TypesTrinket {
 }
 impl fmt::Display for TypesTrinket {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 
@@ -646,7 +646,7 @@ pub enum TypesUpgrade {
 }
 impl fmt::Display for TypesUpgrade {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 
@@ -678,7 +678,7 @@ pub enum TypesWeapon {
 }
 impl fmt::Display for TypesWeapon {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-    write!(f, "{:?}", self)
+    write!(f, "{self:?}")
   }
 }
 
@@ -958,7 +958,7 @@ pub struct AllInfo {
   #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings)]
   pub id: i64,
 
-  // from the flags on teh offical wiki
+  // from the flags on teh official wiki
   // https://wiki.guildwars2.com/wiki/API:2/items#Parameters
   #[substruct(AllInfoStats)]
   #[serde(rename = "AccountBindOnUse")]
@@ -1173,214 +1173,214 @@ pub struct AllInfo {
   #[serde(rename = "12m_sell_quantity_min")]
   _12m_sell_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_buy_delisted")]
+  #[serde(rename = "3m_buy_delisted")]
   _3m_buy_delisted: Option<i64>,
-  #[serde(rename = "12m_buy_listed")]
+  #[serde(rename = "3m_buy_listed")]
   _3m_buy_listed: Option<i64>,
-  #[serde(rename = "12m_buy_sold")]
+  #[serde(rename = "3m_buy_sold")]
   _3m_buy_sold: Option<i64>,
-  #[serde(rename = "12m_buy_value")]
+  #[serde(rename = "3m_buy_value")]
   _3m_buy_value: Option<i64>,
-  #[serde(rename = "12m_buy_price_avg")]
+  #[serde(rename = "3m_buy_price_avg")]
   _3m_buy_price_avg: Option<i64>,
-  #[serde(rename = "12m_buy_price_max")]
+  #[serde(rename = "3m_buy_price_max")]
   _3m_buy_price_max: Option<i64>,
-  #[serde(rename = "12m_buy_price_min")]
+  #[serde(rename = "3m_buy_price_min")]
   _3m_buy_price_min: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_avg")]
+  #[serde(rename = "3m_buy_quantity_avg")]
   _3m_buy_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_max")]
+  #[serde(rename = "3m_buy_quantity_max")]
   _3m_buy_quantity_max: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_min")]
+  #[serde(rename = "3m_buy_quantity_min")]
   _3m_buy_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_sell_delisted")]
+  #[serde(rename = "3m_sell_delisted")]
   _3m_sell_delisted: Option<i64>,
-  #[serde(rename = "12m_sell_listed")]
+  #[serde(rename = "3m_sell_listed")]
   _3m_sell_listed: Option<i64>,
-  #[serde(rename = "12m_sell_sold")]
+  #[serde(rename = "3m_sell_sold")]
   _3m_sell_sold: Option<i64>,
-  #[serde(rename = "12m_sell_value")]
+  #[serde(rename = "3m_sell_value")]
   _3m_sell_value: Option<i64>,
-  #[serde(rename = "12m_sell_price_avg")]
+  #[serde(rename = "3m_sell_price_avg")]
   _3m_sell_price_avg: Option<i64>,
-  #[serde(rename = "12m_sell_price_max")]
+  #[serde(rename = "3m_sell_price_max")]
   _3m_sell_price_max: Option<i64>,
-  #[serde(rename = "12m_sell_price_min")]
+  #[serde(rename = "3m_sell_price_min")]
   _3m_sell_price_min: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_avg")]
+  #[serde(rename = "3m_sell_quantity_avg")]
   _3m_sell_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_max")]
+  #[serde(rename = "3m_sell_quantity_max")]
   _3m_sell_quantity_max: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_min")]
+  #[serde(rename = "3m_sell_quantity_min")]
   _3m_sell_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_buy_delisted")]
+  #[serde(rename = "1m_buy_delisted")]
   _1m_buy_delisted: Option<i64>,
-  #[serde(rename = "12m_buy_listed")]
+  #[serde(rename = "1m_buy_listed")]
   _1m_buy_listed: Option<i64>,
-  #[serde(rename = "12m_buy_sold")]
+  #[serde(rename = "1m_buy_sold")]
   _1m_buy_sold: Option<i64>,
-  #[serde(rename = "12m_buy_value")]
+  #[serde(rename = "1m_buy_value")]
   _1m_buy_value: Option<i64>,
-  #[serde(rename = "12m_buy_price_avg")]
+  #[serde(rename = "1m_buy_price_avg")]
   _1m_buy_price_avg: Option<i64>,
-  #[serde(rename = "12m_buy_price_max")]
+  #[serde(rename = "1m_buy_price_max")]
   _1m_buy_price_max: Option<i64>,
-  #[serde(rename = "12m_buy_price_min")]
+  #[serde(rename = "1m_buy_price_min")]
   _1m_buy_price_min: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_avg")]
+  #[serde(rename = "1m_buy_quantity_avg")]
   _1m_buy_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_max")]
+  #[serde(rename = "1m_buy_quantity_max")]
   _1m_buy_quantity_max: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_min")]
+  #[serde(rename = "1m_buy_quantity_min")]
   _1m_buy_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_sell_delisted")]
+  #[serde(rename = "1m_sell_delisted")]
   _1m_sell_delisted: Option<i64>,
-  #[serde(rename = "12m_sell_listed")]
+  #[serde(rename = "1m_sell_listed")]
   _1m_sell_listed: Option<i64>,
-  #[serde(rename = "12m_sell_sold")]
+  #[serde(rename = "1m_sell_sold")]
   _1m_sell_sold: Option<i64>,
-  #[serde(rename = "12m_sell_value")]
+  #[serde(rename = "1m_sell_value")]
   _1m_sell_value: Option<i64>,
-  #[serde(rename = "12m_sell_price_avg")]
+  #[serde(rename = "1m_sell_price_avg")]
   _1m_sell_price_avg: Option<i64>,
-  #[serde(rename = "12m_sell_price_max")]
+  #[serde(rename = "1m_sell_price_max")]
   _1m_sell_price_max: Option<i64>,
-  #[serde(rename = "12m_sell_price_min")]
+  #[serde(rename = "1m_sell_price_min")]
   _1m_sell_price_min: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_avg")]
+  #[serde(rename = "1m_sell_quantity_avg")]
   _1m_sell_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_max")]
+  #[serde(rename = "1m_sell_quantity_max")]
   _1m_sell_quantity_max: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_min")]
+  #[serde(rename = "1m_sell_quantity_min")]
   _1m_sell_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_buy_delisted")]
+  #[serde(rename = "7d_buy_delisted")]
   _7d_buy_delisted: Option<i64>,
-  #[serde(rename = "12m_buy_listed")]
+  #[serde(rename = "7d_buy_listed")]
   _7d_buy_listed: Option<i64>,
-  #[serde(rename = "12m_buy_sold")]
+  #[serde(rename = "7d_buy_sold")]
   _7d_buy_sold: Option<i64>,
-  #[serde(rename = "12m_buy_value")]
+  #[serde(rename = "7d_buy_value")]
   _7d_buy_value: Option<i64>,
-  #[serde(rename = "12m_buy_price_avg")]
+  #[serde(rename = "7d_buy_price_avg")]
   _7d_buy_price_avg: Option<i64>,
-  #[serde(rename = "12m_buy_price_max")]
+  #[serde(rename = "7d_buy_price_max")]
   _7d_buy_price_max: Option<i64>,
-  #[serde(rename = "12m_buy_price_min")]
+  #[serde(rename = "7d_buy_price_min")]
   _7d_buy_price_min: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_avg")]
+  #[serde(rename = "7d_buy_quantity_avg")]
   _7d_buy_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_max")]
+  #[serde(rename = "7d_buy_quantity_max")]
   _7d_buy_quantity_max: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_min")]
+  #[serde(rename = "7d_buy_quantity_min")]
   _7d_buy_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_sell_delisted")]
+  #[serde(rename = "7d_sell_delisted")]
   _7d_sell_delisted: Option<i64>,
-  #[serde(rename = "12m_sell_listed")]
+  #[serde(rename = "7d_sell_listed")]
   _7d_sell_listed: Option<i64>,
-  #[serde(rename = "12m_sell_sold")]
+  #[serde(rename = "7d_sell_sold")]
   _7d_sell_sold: Option<i64>,
-  #[serde(rename = "12m_sell_value")]
+  #[serde(rename = "7d_sell_value")]
   _7d_sell_value: Option<i64>,
-  #[serde(rename = "12m_sell_price_avg")]
+  #[serde(rename = "7d_sell_price_avg")]
   _7d_sell_price_avg: Option<i64>,
-  #[serde(rename = "12m_sell_price_max")]
+  #[serde(rename = "7d_sell_price_max")]
   _7d_sell_price_max: Option<i64>,
-  #[serde(rename = "12m_sell_price_min")]
+  #[serde(rename = "7d_sell_price_min")]
   _7d_sell_price_min: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_avg")]
+  #[serde(rename = "7d_sell_quantity_avg")]
   _7d_sell_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_max")]
+  #[serde(rename = "7d_sell_quantity_max")]
   _7d_sell_quantity_max: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_min")]
+  #[serde(rename = "7d_sell_quantity_min")]
   _7d_sell_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_buy_delisted")]
+  #[serde(rename = "2d_buy_delisted")]
   _2d_buy_delisted: Option<i64>,
-  #[serde(rename = "12m_buy_listed")]
+  #[serde(rename = "2d_buy_listed")]
   _2d_buy_listed: Option<i64>,
-  #[serde(rename = "12m_buy_sold")]
+  #[serde(rename = "2d_buy_sold")]
   _2d_buy_sold: Option<i64>,
-  #[serde(rename = "12m_buy_value")]
+  #[serde(rename = "2d_buy_value")]
   _2d_buy_value: Option<i64>,
-  #[serde(rename = "12m_buy_price_avg")]
+  #[serde(rename = "2d_buy_price_avg")]
   _2d_buy_price_avg: Option<i64>,
-  #[serde(rename = "12m_buy_price_max")]
+  #[serde(rename = "2d_buy_price_max")]
   _2d_buy_price_max: Option<i64>,
-  #[serde(rename = "12m_buy_price_min")]
+  #[serde(rename = "2d_buy_price_min")]
   _2d_buy_price_min: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_avg")]
+  #[serde(rename = "2d_buy_quantity_avg")]
   _2d_buy_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_max")]
+  #[serde(rename = "2d_buy_quantity_max")]
   _2d_buy_quantity_max: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_min")]
+  #[serde(rename = "2d_buy_quantity_min")]
   _2d_buy_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_sell_delisted")]
+  #[serde(rename = "2d_sell_delisted")]
   _2d_sell_delisted: Option<i64>,
-  #[serde(rename = "12m_sell_listed")]
+  #[serde(rename = "2d_sell_listed")]
   _2d_sell_listed: Option<i64>,
-  #[serde(rename = "12m_sell_sold")]
+  #[serde(rename = "2d_sell_sold")]
   _2d_sell_sold: Option<i64>,
-  #[serde(rename = "12m_sell_value")]
+  #[serde(rename = "2d_sell_value")]
   _2d_sell_value: Option<i64>,
-  #[serde(rename = "12m_sell_price_avg")]
+  #[serde(rename = "2d_sell_price_avg")]
   _2d_sell_price_avg: Option<i64>,
-  #[serde(rename = "12m_sell_price_max")]
+  #[serde(rename = "2d_sell_price_max")]
   _2d_sell_price_max: Option<i64>,
-  #[serde(rename = "12m_sell_price_min")]
+  #[serde(rename = "2d_sell_price_min")]
   _2d_sell_price_min: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_avg")]
+  #[serde(rename = "2d_sell_quantity_avg")]
   _2d_sell_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_max")]
+  #[serde(rename = "2d_sell_quantity_max")]
   _2d_sell_quantity_max: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_min")]
+  #[serde(rename = "2d_sell_quantity_min")]
   _2d_sell_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_buy_delisted")]
+  #[serde(rename = "1d_buy_delisted")]
   _1d_buy_delisted: Option<i64>,
-  #[serde(rename = "12m_buy_listed")]
+  #[serde(rename = "1d_buy_listed")]
   _1d_buy_listed: Option<i64>,
-  #[serde(rename = "12m_buy_sold")]
+  #[serde(rename = "1d_buy_sold")]
   _1d_buy_sold: Option<i64>,
-  #[serde(rename = "12m_buy_value")]
+  #[serde(rename = "1d_buy_value")]
   _1d_buy_value: Option<i64>,
-  #[serde(rename = "12m_buy_price_avg")]
+  #[serde(rename = "1d_buy_price_avg")]
   _1d_buy_price_avg: Option<i64>,
-  #[serde(rename = "12m_buy_price_max")]
+  #[serde(rename = "1d_buy_price_max")]
   _1d_buy_price_max: Option<i64>,
-  #[serde(rename = "12m_buy_price_min")]
+  #[serde(rename = "1d_buy_price_min")]
   _1d_buy_price_min: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_avg")]
+  #[serde(rename = "1d_buy_quantity_avg")]
   _1d_buy_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_max")]
+  #[serde(rename = "1d_buy_quantity_max")]
   _1d_buy_quantity_max: Option<i64>,
-  #[serde(rename = "12m_buy_quantity_min")]
+  #[serde(rename = "1d_buy_quantity_min")]
   _1d_buy_quantity_min: Option<i64>,
 
-  #[serde(rename = "12m_sell_delisted")]
+  #[serde(rename = "1d_sell_delisted")]
   _1d_sell_delisted: Option<i64>,
-  #[serde(rename = "12m_sell_listed")]
+  #[serde(rename = "1d_sell_listed")]
   _1d_sell_listed: Option<i64>,
-  #[serde(rename = "12m_sell_sold")]
+  #[serde(rename = "1d_sell_sold")]
   _1d_sell_sold: Option<i64>,
-  #[serde(rename = "12m_sell_value")]
+  #[serde(rename = "1d_sell_value")]
   _1d_sell_value: Option<i64>,
-  #[serde(rename = "12m_sell_price_avg")]
+  #[serde(rename = "1d_sell_price_avg")]
   _1d_sell_price_avg: Option<i64>,
-  #[serde(rename = "12m_sell_price_max")]
+  #[serde(rename = "1d_sell_price_max")]
   _1d_sell_price_max: Option<i64>,
-  #[serde(rename = "12m_sell_price_min")]
+  #[serde(rename = "1d_sell_price_min")]
   _1d_sell_price_min: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_avg")]
+  #[serde(rename = "1d_sell_quantity_avg")]
   _1d_sell_quantity_avg: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_max")]
+  #[serde(rename = "1d_sell_quantity_max")]
   _1d_sell_quantity_max: Option<i64>,
-  #[serde(rename = "12m_sell_quantity_min")]
+  #[serde(rename = "1d_sell_quantity_min")]
   _1d_sell_quantity_min: Option<i64>,
 }
 
@@ -1700,6 +1700,7 @@ impl GetID for MarketTotal {
   }
 }
 
+#[allow(clippy::large_enum_variant)]
 pub enum Tables {
   Build(Build),
   GemPriceCoins(GemPriceCoins),
@@ -1727,7 +1728,7 @@ fn get_tables_sub<T: GetIDFull>() -> T {
   T::new()
 }
 pub fn get_tables() -> Vec<Tables> {
-  let mut tables = vec![
+  let tables = vec![
     Tables::Build(get_tables_sub::<Build>()),
     Tables::GemPriceCoins(get_tables_sub::<GemPriceCoins>()),
     Tables::GemPriceGems(get_tables_sub::<GemPriceGems>()),

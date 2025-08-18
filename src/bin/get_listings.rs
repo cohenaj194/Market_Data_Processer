@@ -1,4 +1,3 @@
-use chrono;
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use datawars2_api::utils::database::{DB, GetID, GetIDFull, GetIDTypes, TableDetails};
 use datawars2_api::utils::database_tables::{
@@ -198,11 +197,13 @@ fn progression_cutoff_increment(cutoff: &mut Cutoff, field: &f64, value: i64) {
 fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExisting>) -> (AllInfoMarketInsertListings, MarketMinute) {
   let now: DateTime<Utc> = Utc::now();
 
-  let mut tmp = AllInfoMarketInsertListingsTmp::default();
-  tmp.id = data_raw.id;
-  tmp.marketable = true;
-  tmp.account_bound = false;
-  tmp.last_update = now.to_rfc3339_opts(SecondsFormat::Millis, true);
+  let mut tmp = AllInfoMarketInsertListingsTmp {
+    id: data_raw.id,
+    marketable: true,
+    account_bound: false,
+    last_update: now.to_rfc3339_opts(SecondsFormat::Millis, true),
+    ..Default::default()
+  };
 
   if data_raw.sells.len() > 1 {
     tmp.snatch_it.buy = data_raw.sells[0].unit_price;
@@ -222,7 +223,7 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
   let mut buy_cutoff_qty_before = Cutoff::default();
 
   // using last price data
-  let mut buy_cutoff_price_after = existing_buy_cutoff_price;
+  let buy_cutoff_price_after = existing_buy_cutoff_price;
   let mut buy_cutoff_qty_after = Cutoff::default();
 
   // using current price
@@ -230,7 +231,7 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
   let mut sell_cutoff_qty_before = Cutoff::default();
 
   // using last price data
-  let mut sell_cutoff_price_after = existing_sell_cutoff_price;
+  let sell_cutoff_price_after = existing_sell_cutoff_price;
   let mut sell_cutoff_qty_after = Cutoff::default();
 
   let mut snipe_it_quantity_temp = 0;
@@ -309,7 +310,7 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
   tmp.roi = ((profit / tmp.buy_price as f64) * 10000.0).round() / 10000.0;
   tmp.profit = profit as i64;
 
-  let past = now.checked_sub_signed(TimeDelta::hours(-3)).unwrap_or_else(|| Utc::now());
+  let past = now.checked_sub_signed(TimeDelta::hours(-3)).unwrap_or_else(Utc::now);
   let market_data = MarketMinute {
     id: format!("{}_{}", tmp.last_update, tmp.id),
     date: tmp.last_update.to_owned(),

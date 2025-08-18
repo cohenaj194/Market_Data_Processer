@@ -1,5 +1,4 @@
-use chrono;
-use datawars2_api::utils::database::{DB, GetID};
+use datawars2_api::utils::database::DB;
 use datawars2_api::utils::database_tables::{GemStoreCatalog, GemStoreCategories, GemStoreIndex};
 use datawars2_api::utils::proxy::Proxy;
 use datawars2_api::{get_build, set_on_insert};
@@ -65,7 +64,7 @@ fn get_data_urls(body: &str) -> Option<DataURLs> {
     search_index: "".to_string(),
   };
 
-  let mut items = doc.find("script");
+  let items = doc.find("script");
   for item in items {
     let url = match item.get_attribute("src") {
       // only concerned with scripts with a rc
@@ -205,7 +204,7 @@ async fn process_search_indexes(db: &DB, proxy: &Proxy, data_urls: &DataURLs) {
     Some(x) => x,
   };
 
-  let build = get_build(&proxy).await.unwrap_or_else(|| 0);
+  let build = get_build(proxy).await.unwrap_or(0);
 
   match db
     .set_item_bulk(

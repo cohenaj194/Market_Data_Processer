@@ -1,5 +1,4 @@
-use chrono;
-use datawars2_api::utils::database::{DB, GetID};
+use datawars2_api::utils::database::DB;
 use datawars2_api::utils::database_tables::{AllInfoStats, Item, ItemDetails, ItemStat};
 use datawars2_api::{get_darths_cdn, set_on_insert};
 use mongodb::bson::doc;
@@ -47,6 +46,8 @@ async fn main() {
 fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing: &HashMap<i64, AllInfoStats>) -> Vec<AllInfoStats> {
   let mut result = vec![];
 
+  // compile outside of teh loop
+  let re = Regex::new(r"(.*)</c>(?<charm>.*?)<br>(.*)").unwrap();
   for item in items {
     let mut item_data = match existing.get(&item.id) {
       None => AllInfoStats::default(),
@@ -194,7 +195,6 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
     }
 
     if let Some(description) = &item.description {
-      let re = Regex::new(r"(.*)</c>(?<charm>.*?)<br>(.*)").unwrap();
       if let Some(caps) = re.captures(description) {
         if let Some(charm) = caps.name("id") {
           let charm_str = charm.as_str();

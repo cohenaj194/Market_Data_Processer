@@ -1,6 +1,6 @@
 // proxy
 
-use crate::utils::database::{DB, GetID, GetIDFull, GetIDTypes};
+use crate::utils::database::{DB, GetIDFull, GetIDTypes};
 use crate::utils::database_tables::Cutoff;
 use crate::utils::proxy::Proxy;
 use chrono::{DateTime, SecondsFormat, Utc};
@@ -50,10 +50,7 @@ pub fn get_darths_cdn(url: &str) -> Option<String> {
     Some(x) => x,
   };
 
-  match caps.name("id") {
-    None => None,
-    Some(x) => Some(format!("https://icons-gw2.darthmaim-cdn.com/{}-32px.png", x.as_str())),
-  }
+  caps.name("id").map(|x| format!("https://icons-gw2.darthmaim-cdn.com/{}-32px.png", x.as_str()))
 }
 
 pub async fn get_ids<T: GetIDFull>(db: &DB, query: Option<Document>) -> Vec<i64> {
@@ -100,7 +97,7 @@ pub async fn get_id_strings<T: GetIDFull>(
   };
 
   let mut ids = HashSet::new();
-  let mut res = proxy.get::<Vec<i64>>(url).await.unwrap_or_else(|| vec![]);
+  let res = proxy.get::<Vec<i64>>(url).await.unwrap_or_else(Vec::new);
 
   for id in res {
     let id_str = id.to_string();
@@ -120,8 +117,7 @@ pub async fn get_id_strings<T: GetIDFull>(
       tmp.push(id);
     } else {
       result.push(tmp.join(","));
-      tmp = vec![];
-      tmp.push(id);
+      tmp = vec![id];
     }
   }
   if !tmp.is_empty() {
@@ -160,10 +156,8 @@ pub async fn get_endpoint_data<T: GetIDFull + 'static>(base_url: &str, id_strs: 
 
   let mut result = vec![];
 
-  for x in requests.join_all().await {
-    if let Some(mut y) = x {
-      result.append(&mut y);
-    }
+  for mut x in (requests.join_all().await).into_iter().flatten() {
+    result.append(&mut x);
   }
   result
 }

@@ -198,7 +198,7 @@ impl DB {
   pub async fn set_item_bulk<T: GetIDFull>(
     &self, items: &Vec<T>, ordered: bool, set_on_insert: Option<&Document>, last_update: bool,
   ) -> Result<(), Box<dyn Error>> {
-    let mut bulk_items = self.prepare_update(items, set_on_insert, last_update);
+    let bulk_items = self.prepare_update(items, set_on_insert, last_update);
 
     if !bulk_items.is_empty() {
       match self.client.bulk_write(bulk_items).ordered(ordered).await {

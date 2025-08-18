@@ -1,11 +1,10 @@
-use chrono;
-use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, TimeZone, Timelike, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
 use datawars2_api::utils::database::{DB, GetID, GetIDTypes, TableDetails};
 use datawars2_api::utils::database_tables::{AllInfo, Cutoff, MarketBase, MarketHour, MarketMerged, MarketMinute};
 use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
-use std::borrow::Borrow;
+
 use std::collections::HashMap;
 use std::env;
 use std::fmt::Debug;
@@ -74,7 +73,7 @@ async fn main() {
   db.down().await;
 }
 
-async fn process_min_to_hours(db: &DB, ids: &Vec<i64>) {
+async fn process_min_to_hours(db: &DB, ids: &[i64]) {
   let chunk_size = 500;
   // 500 ids at a time
 
@@ -90,7 +89,7 @@ async fn process_min_to_hours(db: &DB, ids: &Vec<i64>) {
 
     for id in chunk {
       let db2 = db.clone();
-      let id2 = id.clone();
+      let id2 = *id;
       // all this will have to be moved into its own thread or something
       requests.spawn(async move {
         let mut hours_sub: Vec<MarketHour> = vec![];
@@ -181,7 +180,7 @@ fn std_deviation_f64(details: &MinMaxAvg, data: &[f64]) -> Option<f64> {
       let variance = data
         .iter()
         .map(|value| {
-          let diff = data_mean - value.borrow();
+          let diff = data_mean - value;
 
           diff * diff
         })
@@ -213,8 +212,7 @@ fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   };
 
   for item in data {
-    let item_tmp = item.borrow();
-    let item_i64 = *item_tmp;
+    let item_i64 = *item;
     result.sum += item_i64;
 
     if item_i64 > result.max {
@@ -242,8 +240,7 @@ fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
   };
 
   for item in data {
-    let item_tmp = item.borrow();
-    let item_i64 = *item_tmp as i64;
+    let item_i64 = *item as i64;
     result.sum += item_i64;
 
     if item_i64 > result.max {
@@ -316,10 +313,12 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &
   let mut tmp = match existing_items.get(id) {
     Some(x) => x.to_owned(),
     None => {
-      let mut tmp = MarketMerged::default();
-      tmp.id = id.to_owned();
-      tmp.item_id = to_merge.item_id;
-      tmp.date = date.to_owned();
+      let mut tmp = MarketMerged {
+        id: id.to_owned(),
+        item_id: to_merge.item_id,
+        date: date.to_owned(),
+        ..Default::default()
+      };
 
       if let Some(x) = delete_date {
         tmp.delete_date = x;
@@ -464,17 +463,18 @@ fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, second
   date
 }
 
-fn compress_minute(market_data: &Vec<MarketMinute>) -> Vec<MarketMerged> {
+fn compress_minute(market_data: &[MarketMinute]) -> Vec<MarketMerged> {
   let mut tmp_data = Vec::new();
 
   for (i, item) in market_data.iter().enumerate() {
-    let mut tmp_data_item = MarketMerged::default();
-    tmp_data_item.id = format!("{}_{}_minute", item.date, item.item_id);
-    tmp_data_item.item_id = item.item_id;
-    tmp_data_item.date = item.date.clone();
-    tmp_data_item.keep = false;
-
-    tmp_data_item.count += 1;
+    let mut tmp_data_item = MarketMerged {
+      id: format!("{}_{}_minute", item.date, item.item_id),
+      item_id: item.item_id,
+      date: item.date.clone(),
+      keep: false,
+      count: 1,
+      ..Default::default()
+    };
 
     if item.buy_quantity > 0 {
       tmp_data_item.buy_count += 1;
@@ -629,23 +629,23 @@ fn calculate_sold(total: i64, cutoff: i64) -> (i64, i64, i64) {
     // then if cutoff is negative then roughly that many sold
     if cutoff <= 0 {
       // then if cutoff is negative then roughly that many sold
-      sold += cutoff * -1;
+      sold += -cutoff;
 
       if total > cutoff {
         // if more sold than the total change then some were listed
-        listed += (cutoff * -1) + total;
+        listed += (-cutoff) + total;
       } else {
-        delisted += (total * -1) - (cutoff * -1);
+        delisted += (-total) - (-cutoff);
       }
     }
 
     if cutoff > 0 {
-      if (total * -1) > cutoff {
-        listed += total * -1;
-        delisted += (total * -1) + cutoff;
+      if (-total) > cutoff {
+        listed += -total;
+        delisted += (-total) + cutoff;
       } else {
         listed += cutoff;
-        delisted += (total * -1) + cutoff;
+        delisted += (-total) + cutoff;
       }
     }
   }
@@ -654,7 +654,7 @@ fn calculate_sold(total: i64, cutoff: i64) -> (i64, i64, i64) {
   if total > 0 {
     if cutoff <= 0 {
       // then if cutoff is negative then roughly that many sold
-      sold += cutoff * -1;
+      sold += -cutoff;
       // then if that many sold then there more listed
       listed += total - cutoff;
     }
