@@ -1,6 +1,6 @@
 use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
 use datawars2_api::utils::database::{DB, GetID, GetIDTypes, TableDetails};
-use datawars2_api::utils::database_tables::{AllInfo, Cutoff, MarketBase, MarketHour, MarketMerged, MarketMinute};
+use datawars2_api::utils::database_tables::{AllInfo, AllInfoDay, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute};
 use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
@@ -66,6 +66,13 @@ async fn main() {
       process_min_to_hours(&db, &ids).await;
 
       // delete the old minutes
+    }
+
+    "hour" => {
+      // process the minutes
+      process_hours_to_days(&db, &ids).await;
+
+      // delete the old hours
     }
     &_ => {}
   }
@@ -145,6 +152,199 @@ async fn process_min_to_hours(db: &DB, ids: &[i64]) {
   }
 
   database_entries.join_all().await;
+}
+
+async fn process_hours_to_days(db: &DB, ids: &[i64]) {
+  let chunk_size = 500;
+  // 500 ids at a time
+
+  // to allow the database to happen parallel
+  let mut database_entries = JoinSet::new();
+
+  for (i, chunk) in ids.chunks(chunk_size).enumerate() {
+    println!("process_hours_to_days {i} {}", ids.len() / chunk_size);
+
+    let mut days = vec![];
+    let mut all_info = vec![];
+
+    let mut requests = JoinSet::new();
+
+    for id in chunk {
+      let db2 = db.clone();
+      let id2 = *id;
+      // all this will have to be moved into its own thread or something
+      requests.spawn(async move {
+        let now = date_ago(DateAgo::Minutes, 0, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let day_ago_1 = date_ago(DateAgo::Days, 1, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let day_ago_2 = date_ago(DateAgo::Days, 2, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let day_ago_7 = date_ago(DateAgo::Days, 7, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+
+        let mut days_sub = vec![];
+        let mut tmp = HashMap::new();
+        let mut last_day = HashMap::new();
+        let item_data = db2.get_items::<MarketHour>(doc! {"itemID": id2}).await;
+
+        for item in &item_data {
+          let hour_date = date_ago(DateAgo::Days, 0, Some(item.date.clone()), None);
+          let hour_date_str = hour_date.to_rfc3339_opts(SecondsFormat::Secs, true);
+          let hour_id = format!("{}_{}_day", &hour_date_str, item.item_id);
+          let item_owned = item.to_owned();
+          let merged = MarketBase::from(item_owned);
+          merge_smaller(&mut tmp, &merged, &hour_id, &hour_date_str, None);
+
+          if item.date >= day_ago_1 {
+            merge_smaller(&mut last_day, &merged, "1d", &hour_date_str, None);
+          }
+
+          if item.date >= day_ago_2 {
+            merge_smaller(&mut last_day, &merged, "2d", &hour_date_str, None);
+          }
+          if item.date >= day_ago_7 {
+            merge_smaller(&mut last_day, &merged, "7d", &hour_date_str, None);
+          }
+        }
+
+        for item in tmp.values() {
+          let mut item_tmp = item.clone();
+          min_max_average(&mut item_tmp);
+
+          // set these to 0 and ignore?
+          // or change to option?
+          item_tmp.buy_price = 0;
+          item_tmp.sell_price = 0;
+          item_tmp.buy_quantity = 0;
+          item_tmp.sell_quantity = 0;
+
+          let tmp1 = MarketBase::from(item_tmp);
+          let tmp2 = MarketDay::from(tmp1);
+          days_sub.push(tmp2);
+        }
+
+        let mut temp = AllInfoDay {
+          id: id2,
+          last_update: Some(now.to_owned()),
+          ..Default::default()
+        };
+        // dbg!(&last_day);
+        for (day, item) in &last_day {
+          let mut item_tmp = item.clone();
+          min_max_average(&mut item_tmp);
+
+          process_all_info_day(&mut temp, &item_tmp, day);
+        }
+        // dbg!(&temp);
+
+        (days_sub, temp)
+      });
+    }
+
+    for (mut a, b) in requests.join_all().await {
+      days.append(&mut a);
+      all_info.push(b);
+    }
+
+    // dbg!(&days);
+    // dbg!(&all_info);
+    {
+      // combine the two sets and insert into teh database
+      let db2 = db.clone();
+      let mut prepared_1 = db.prepare_update(&days, None, false);
+      let mut prepared_2 = db.prepare_update(&all_info, None, true);
+      prepared_1.append(&mut prepared_2);
+
+      database_entries.spawn(async move {
+        match db2.set_item_bulk_prepared(prepared_1, false).await {
+          Ok(_) => {}
+          Err(e) => {
+            dbg!(e);
+          }
+        };
+      });
+    }
+  }
+
+  database_entries.join_all().await;
+}
+
+fn process_all_info_day(tmp: &mut AllInfoDay, item: &MarketBase, day: &str) {
+  match day {
+    "1d" => {
+      tmp._1d_sell_listed = Some(item.sell_listed);
+      tmp._1d_sell_delisted = Some(item.sell_delisted);
+      tmp._1d_sell_delisted_value = Some(item.sell_delisted_value);
+      tmp._1d_sell_sold = Some(item.sell_sold);
+      tmp._1d_sell_value = Some(item.sell_value);
+      tmp._1d_sell_price_avg = Some(item.sell_price_avg);
+      tmp._1d_sell_price_max = Some(item.sell_price_max);
+      tmp._1d_sell_price_min = Some(item.sell_price_min);
+      tmp._1d_sell_quantity_avg = Some(item.sell_quantity_avg);
+      tmp._1d_sell_quantity_max = Some(item.sell_quantity_max);
+      tmp._1d_sell_quantity_min = Some(item.sell_quantity_min);
+
+      tmp._1d_buy_listed = Some(item.buy_listed);
+      tmp._1d_buy_delisted = Some(item.buy_delisted);
+      tmp._1d_buy_sold = Some(item.buy_sold);
+      tmp._1d_buy_value = Some(item.buy_value);
+      tmp._1d_buy_price_avg = Some(item.buy_price_avg);
+      tmp._1d_buy_price_max = Some(item.buy_price_max);
+      tmp._1d_buy_price_min = Some(item.buy_price_min);
+      tmp._1d_buy_quantity_avg = Some(item.buy_quantity_avg);
+      tmp._1d_buy_quantity_max = Some(item.buy_quantity_max);
+      tmp._1d_buy_quantity_min = Some(item.buy_quantity_min);
+    }
+
+    "2d" => {
+      tmp._2d_sell_listed = Some(item.sell_listed);
+      tmp._2d_sell_delisted = Some(item.sell_delisted);
+      tmp._2d_sell_delisted_value = Some(item.sell_delisted_value);
+      tmp._2d_sell_sold = Some(item.sell_sold);
+      tmp._2d_sell_value = Some(item.sell_value);
+      tmp._2d_sell_price_avg = Some(item.sell_price_avg);
+      tmp._2d_sell_price_max = Some(item.sell_price_max);
+      tmp._2d_sell_price_min = Some(item.sell_price_min);
+      tmp._2d_sell_quantity_avg = Some(item.sell_quantity_avg);
+      tmp._2d_sell_quantity_max = Some(item.sell_quantity_max);
+      tmp._2d_sell_quantity_min = Some(item.sell_quantity_min);
+
+      tmp._2d_buy_listed = Some(item.buy_listed);
+      tmp._2d_buy_delisted = Some(item.buy_delisted);
+      tmp._2d_buy_sold = Some(item.buy_sold);
+      tmp._2d_buy_value = Some(item.buy_value);
+      tmp._2d_buy_price_avg = Some(item.buy_price_avg);
+      tmp._2d_buy_price_max = Some(item.buy_price_max);
+      tmp._2d_buy_price_min = Some(item.buy_price_min);
+      tmp._2d_buy_quantity_avg = Some(item.buy_quantity_avg);
+      tmp._2d_buy_quantity_max = Some(item.buy_quantity_max);
+      tmp._2d_buy_quantity_min = Some(item.buy_quantity_min);
+    }
+
+    "7d" => {
+      tmp._7d_sell_listed = Some(item.sell_listed);
+      tmp._7d_sell_delisted = Some(item.sell_delisted);
+      tmp._7d_sell_delisted_value = Some(item.sell_delisted_value);
+      tmp._7d_sell_sold = Some(item.sell_sold);
+      tmp._7d_sell_value = Some(item.sell_value);
+      tmp._7d_sell_price_avg = Some(item.sell_price_avg);
+      tmp._7d_sell_price_max = Some(item.sell_price_max);
+      tmp._7d_sell_price_min = Some(item.sell_price_min);
+      tmp._7d_sell_quantity_avg = Some(item.sell_quantity_avg);
+      tmp._7d_sell_quantity_max = Some(item.sell_quantity_max);
+      tmp._7d_sell_quantity_min = Some(item.sell_quantity_min);
+
+      tmp._7d_buy_listed = Some(item.buy_listed);
+      tmp._7d_buy_delisted = Some(item.buy_delisted);
+      tmp._7d_buy_sold = Some(item.buy_sold);
+      tmp._7d_buy_value = Some(item.buy_value);
+      tmp._7d_buy_price_avg = Some(item.buy_price_avg);
+      tmp._7d_buy_price_max = Some(item.buy_price_max);
+      tmp._7d_buy_price_min = Some(item.buy_price_min);
+      tmp._7d_buy_quantity_avg = Some(item.buy_quantity_avg);
+      tmp._7d_buy_quantity_max = Some(item.buy_quantity_max);
+      tmp._7d_buy_quantity_min = Some(item.buy_quantity_min);
+    }
+
+    _ => {}
+  }
 }
 
 // from https://rust-lang-nursery.github.io/rust-cookbook/science/mathematics/statistics.html
@@ -275,7 +475,7 @@ fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
   result
 }
 
-fn min_max_average(all_data: &mut MarketMerged) {
+fn min_max_average(all_data: &mut MarketBase) {
   // let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
   {
@@ -335,11 +535,11 @@ fn min_max_average(all_data: &mut MarketMerged) {
   }
 }
 
-fn merge_smaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &MarketMerged, id: &String, date: &String, delete_date: Option<i64>) {
+fn merge_smaller(existing_items: &mut HashMap<String, MarketBase>, to_merge: &MarketBase, id: &str, date: &str, delete_date: Option<i64>) {
   let mut tmp = match existing_items.get(id) {
     Some(x) => x.to_owned(),
     None => {
-      let mut tmp = MarketMerged {
+      let mut tmp = MarketBase {
         id: id.to_owned(),
         item_id: to_merge.item_id,
         date: date.to_owned(),
@@ -451,7 +651,7 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &
     tmp.sell_price_array_avg_sd.push(to_merge.sell_price_avg);
   }
 
-  existing_items.insert(id.clone(), tmp);
+  existing_items.insert(id.to_string(), tmp);
 }
 
 enum DateAgo {
@@ -505,11 +705,11 @@ fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, second
   date
 }
 
-fn compress_minute(market_data: &[MarketMinute]) -> Vec<MarketMerged> {
+fn compress_minute(market_data: &[MarketMinute]) -> Vec<MarketBase> {
   let mut tmp_data = Vec::new();
 
   for (i, item) in market_data.iter().enumerate() {
-    let mut tmp_data_item = MarketMerged {
+    let mut tmp_data_item = MarketBase {
       id: format!("{}_{}_minute", item.date, item.item_id),
       item_id: item.item_id,
       date: item.date.clone(),
@@ -564,7 +764,7 @@ struct CalculateSold {
 }
 
 fn calculate_sold_controller(
-  tmp: &mut MarketMerged, market_data_current: &MarketMinute, market_data_last: &MarketMinute, category: CalculateSoldControllerCategory,
+  tmp: &mut MarketBase, market_data_current: &MarketMinute, market_data_last: &MarketMinute, category: CalculateSoldControllerCategory,
 ) {
   let diff = match category {
     CalculateSoldControllerCategory::Buy => CalculateSold {
