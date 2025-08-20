@@ -1610,20 +1610,28 @@ pub struct MarketBase {
   pub sell_quantity: i64,
 
   #[substruct(MarketMerged)]
-  pub buy_quantity_array_min_max: Vec<i64>,
+  pub buy_quantity_array_min: Vec<i64>,
+  #[substruct(MarketMerged)]
+  pub buy_quantity_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
   pub buy_quantity_array_avg_sd: Vec<f64>,
   #[substruct(MarketMerged)]
-  pub buy_price_array_min_max: Vec<i64>,
+  pub buy_price_array_min: Vec<i64>,
+  #[substruct(MarketMerged)]
+  pub buy_price_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
   pub buy_price_array_avg_sd: Vec<f64>,
 
   #[substruct(MarketMerged)]
-  pub sell_price_array_min_max: Vec<i64>,
+  pub sell_price_array_min: Vec<i64>,
+  #[substruct(MarketMerged)]
+  pub sell_price_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
   pub sell_price_array_avg_sd: Vec<f64>,
   #[substruct(MarketMerged)]
-  pub sell_quantity_array_min_max: Vec<i64>,
+  pub sell_quantity_array_min: Vec<i64>,
+  #[substruct(MarketMerged)]
+  pub sell_quantity_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
   pub sell_quantity_array_avg_sd: Vec<f64>,
   #[substruct(MarketMerged)]

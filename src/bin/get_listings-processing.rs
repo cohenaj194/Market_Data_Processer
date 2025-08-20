@@ -204,7 +204,7 @@ struct MinMaxAvg {
 fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   let mut result = MinMaxAvg {
     sum: 0,
-    count: data.len(),
+    count: 0,
     min: i64::MAX,
     max: i64::MIN,
     avg: None,
@@ -212,6 +212,11 @@ fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   };
 
   for item in data {
+    if item <= &0 {
+      continue;
+    }
+    result.count += 1;
+
     let item_i64 = *item;
     result.sum += item_i64;
 
@@ -226,13 +231,17 @@ fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   result.avg = mean(&result);
   result.std = std_deviation(&result, data);
 
+  if result.min == i64::MAX {
+    result.min = 0;
+  }
+
   result
 }
 
 fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
   let mut result = MinMaxAvg {
     sum: 0,
-    count: data.len(),
+    count: 0,
     min: i64::MAX,
     max: i64::MIN,
     avg: None,
@@ -240,6 +249,11 @@ fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
   };
 
   for item in data {
+    if item <= &0.0 {
+      continue;
+    }
+    result.count += 1;
+
     let item_i64 = *item as i64;
     result.sum += item_i64;
 
@@ -254,6 +268,10 @@ fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
   result.avg = mean(&result);
   result.std = std_deviation_f64(&result, data);
 
+  if result.min == i64::MAX {
+    result.min = 0;
+  }
+
   result
 }
 
@@ -261,10 +279,12 @@ fn min_max_average(all_data: &mut MarketMerged) {
   // let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
   {
-    let processed = min_max_avg_i64(&all_data.buy_price_array_min_max);
+    let processed = min_max_avg_i64(&all_data.buy_price_array_min);
     all_data.buy_price_min = processed.min;
+    all_data.buy_price_array_min = vec![];
+    let processed = min_max_avg_i64(&all_data.buy_price_array_max);
     all_data.buy_price_max = processed.max;
-    all_data.buy_price_array_min_max = vec![];
+    all_data.buy_price_array_max = vec![];
 
     let processed = min_max_avg_f64(&all_data.buy_price_array_avg_sd);
     all_data.buy_price_avg = processed.avg.unwrap_or_default();
@@ -273,10 +293,12 @@ fn min_max_average(all_data: &mut MarketMerged) {
   }
 
   {
-    let processed = min_max_avg_i64(&all_data.sell_price_array_min_max);
+    let processed = min_max_avg_i64(&all_data.sell_price_array_min);
     all_data.sell_price_min = processed.min;
+    all_data.sell_price_array_min = vec![];
+    let processed = min_max_avg_i64(&all_data.sell_price_array_max);
     all_data.sell_price_max = processed.max;
-    all_data.sell_price_array_min_max = vec![];
+    all_data.sell_price_array_max = vec![];
 
     let processed = min_max_avg_f64(&all_data.sell_price_array_avg_sd);
     all_data.sell_price_avg = processed.avg.unwrap_or_default();
@@ -285,10 +307,12 @@ fn min_max_average(all_data: &mut MarketMerged) {
   }
 
   {
-    let processed = min_max_avg_i64(&all_data.buy_quantity_array_min_max);
+    let processed = min_max_avg_i64(&all_data.buy_quantity_array_min);
     all_data.buy_quantity_min = processed.min;
+    all_data.buy_quantity_array_min = vec![];
+    let processed = min_max_avg_i64(&all_data.buy_quantity_array_max);
     all_data.buy_quantity_max = processed.max;
-    all_data.buy_quantity_array_min_max = vec![];
+    all_data.buy_quantity_array_max = vec![];
 
     let processed = min_max_avg_f64(&all_data.buy_quantity_array_avg_sd);
     all_data.buy_quantity_avg = processed.avg.unwrap_or_default();
@@ -297,10 +321,12 @@ fn min_max_average(all_data: &mut MarketMerged) {
   }
 
   {
-    let processed = min_max_avg_i64(&all_data.sell_quantity_array_min_max);
+    let processed = min_max_avg_i64(&all_data.sell_quantity_array_min);
     all_data.sell_quantity_min = processed.min;
+    all_data.sell_quantity_array_min = vec![];
+    let processed = min_max_avg_i64(&all_data.sell_quantity_array_max);
     all_data.sell_quantity_max = processed.max;
-    all_data.sell_quantity_array_min_max = vec![];
+    all_data.sell_quantity_array_max = vec![];
 
     let processed = min_max_avg_f64(&all_data.sell_quantity_array_avg_sd);
     all_data.sell_quantity_avg = processed.avg.unwrap_or_default();
@@ -330,46 +356,62 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &
 
   {
     if to_merge.buy_quantity != 0 {
-      tmp.buy_quantity_array_min_max.push(to_merge.buy_quantity);
+      tmp.buy_quantity_array_min.push(to_merge.buy_quantity);
+      tmp.buy_quantity_array_max.push(to_merge.buy_quantity);
       tmp.buy_quantity_array_avg_sd.push(to_merge.buy_quantity as f64);
     }
 
     if to_merge.buy_price != 0 {
-      tmp.buy_price_array_min_max.push(to_merge.buy_price);
+      tmp.buy_price_array_min.push(to_merge.buy_price);
+      tmp.buy_price_array_max.push(to_merge.buy_price);
       tmp.buy_price_array_avg_sd.push(to_merge.buy_price as f64);
     }
 
-    for item in &to_merge.buy_quantity_array_min_max {
-      tmp.buy_quantity_array_min_max.push(item.to_owned());
+    for item in &to_merge.buy_quantity_array_min {
+      tmp.buy_quantity_array_min.push(item.to_owned());
+    }
+    for item in &to_merge.buy_quantity_array_max {
+      tmp.buy_quantity_array_max.push(item.to_owned());
     }
     for item in &to_merge.buy_quantity_array_avg_sd {
       tmp.buy_quantity_array_avg_sd.push(item.to_owned());
     }
-    for item in &to_merge.buy_price_array_min_max {
-      tmp.buy_price_array_min_max.push(item.to_owned());
+    for item in &to_merge.buy_price_array_min {
+      tmp.buy_price_array_min.push(item.to_owned());
+    }
+    for item in &to_merge.buy_price_array_max {
+      tmp.buy_price_array_max.push(item.to_owned());
     }
     for item in &to_merge.buy_price_array_avg_sd {
       tmp.buy_price_array_avg_sd.push(item.to_owned());
     }
 
     if to_merge.sell_quantity != 0 {
-      tmp.sell_quantity_array_min_max.push(to_merge.sell_quantity);
+      tmp.sell_quantity_array_min.push(to_merge.sell_quantity);
+      tmp.sell_quantity_array_max.push(to_merge.sell_quantity);
       tmp.sell_quantity_array_avg_sd.push(to_merge.sell_quantity as f64);
     }
 
     if to_merge.sell_price != 0 {
-      tmp.sell_price_array_min_max.push(to_merge.sell_price);
+      tmp.sell_price_array_min.push(to_merge.sell_price);
+      tmp.sell_price_array_max.push(to_merge.sell_price);
       tmp.sell_price_array_avg_sd.push(to_merge.sell_price as f64);
     }
 
-    for item in &to_merge.sell_quantity_array_min_max {
-      tmp.sell_quantity_array_min_max.push(item.to_owned());
+    for item in &to_merge.sell_quantity_array_min {
+      tmp.sell_quantity_array_min.push(item.to_owned());
+    }
+    for item in &to_merge.sell_quantity_array_max {
+      tmp.sell_quantity_array_max.push(item.to_owned());
     }
     for item in &to_merge.sell_quantity_array_avg_sd {
       tmp.sell_quantity_array_avg_sd.push(item.to_owned());
     }
-    for item in &to_merge.sell_price_array_min_max {
-      tmp.sell_price_array_min_max.push(item.to_owned());
+    for item in &to_merge.sell_price_array_min {
+      tmp.sell_price_array_min.push(item.to_owned());
+    }
+    for item in &to_merge.sell_price_array_max {
+      tmp.sell_price_array_max.push(item.to_owned());
     }
     for item in &to_merge.sell_price_array_avg_sd {
       tmp.sell_price_array_avg_sd.push(item.to_owned());
@@ -392,20 +434,20 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketMerged>, to_merge: &
   }
 
   {
-    tmp.buy_quantity_array_min_max.push(to_merge.buy_quantity_min);
-    tmp.buy_quantity_array_min_max.push(to_merge.buy_quantity_max);
+    tmp.buy_quantity_array_min.push(to_merge.buy_quantity_min);
+    tmp.buy_quantity_array_max.push(to_merge.buy_quantity_max);
     tmp.buy_quantity_array_avg_sd.push(to_merge.buy_quantity_avg);
 
-    tmp.buy_price_array_min_max.push(to_merge.buy_price_min);
-    tmp.buy_price_array_min_max.push(to_merge.buy_price_max);
+    tmp.buy_price_array_min.push(to_merge.buy_price_min);
+    tmp.buy_price_array_max.push(to_merge.buy_price_max);
     tmp.buy_price_array_avg_sd.push(to_merge.buy_price_avg);
 
-    tmp.sell_quantity_array_min_max.push(to_merge.sell_quantity_min);
-    tmp.sell_quantity_array_min_max.push(to_merge.sell_quantity_max);
+    tmp.sell_quantity_array_min.push(to_merge.sell_quantity_min);
+    tmp.sell_quantity_array_max.push(to_merge.sell_quantity_max);
     tmp.sell_quantity_array_avg_sd.push(to_merge.sell_quantity_avg);
 
-    tmp.sell_price_array_min_max.push(to_merge.sell_price_min);
-    tmp.sell_price_array_min_max.push(to_merge.sell_price_max);
+    tmp.sell_price_array_min.push(to_merge.sell_price_min);
+    tmp.sell_price_array_max.push(to_merge.sell_price_max);
     tmp.sell_price_array_avg_sd.push(to_merge.sell_price_avg);
   }
 
