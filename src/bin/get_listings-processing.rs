@@ -1,6 +1,8 @@
 use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
 use datawars2_api::utils::database::{DB, GetID, GetIDTypes, TableDetails};
-use datawars2_api::utils::database_tables::{AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute};
+use datawars2_api::utils::database_tables::{
+  AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute, MarketTotal,
+};
 use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
@@ -47,7 +49,7 @@ impl GetID for ListingsApi {
 async fn main() {
   let args: Vec<String> = env::args().collect();
 
-  let group = if args.len() > 1 { args[1].as_str() } else { "day" };
+  let group = if args.len() > 1 { args[1].as_str() } else { "hour" };
 
   let db = match DB::new().await {
     Ok(x) => x,
@@ -167,6 +169,8 @@ async fn process_hours_to_days(db: &DB, ids: &[i64]) {
   // to allow the database to happen parallel
   let mut database_entries = JoinSet::new();
 
+  let mut totals = HashMap::new();
+
   for (i, chunk) in ids.chunks(chunk_size).enumerate() {
     println!("process_hours_to_days {i} {}", ids.len() / chunk_size);
 
@@ -266,7 +270,23 @@ async fn process_hours_to_days(db: &DB, ids: &[i64]) {
         };
       });
     }
+
+    process_totals(&mut totals, &days);
   }
+
+  let mut totals_vec = vec![];
+  for day in totals.values() {
+    totals_vec.push(day.to_owned());
+  }
+  let db2 = db.clone();
+  database_entries.spawn(async move {
+    match db2.set_item_bulk(&totals_vec, false, None, false).await {
+      Ok(_) => {}
+      Err(e) => {
+        dbg!(e);
+      }
+    };
+  });
 
   database_entries.join_all().await;
 }
@@ -366,6 +386,31 @@ async fn process_days_to_months(db: &DB, ids: &[i64]) {
   }
 
   database_entries.join_all().await;
+}
+
+fn process_totals(totals: &mut HashMap<String, MarketTotal>, days: &Vec<MarketDay>) {
+  for day in days {
+    let mut entry = match totals.get(&day.date) {
+      Some(x) => x.to_owned(),
+      None => MarketTotal {
+        date: day.date.clone(),
+        ..Default::default()
+      },
+    };
+
+    entry.count += 1;
+    entry.sell_sold += day.sell_sold;
+    entry.buy_sold += day.buy_sold;
+    entry.sell_value += day.sell_value;
+    entry.buy_value += day.buy_value;
+    entry.sell_listed += day.sell_listed;
+    entry.buy_listed += day.buy_listed;
+    entry.sell_delisted += day.sell_delisted;
+    entry.buy_delisted += day.buy_delisted;
+    entry.sell_delisted_value += day.sell_delisted_value;
+
+    totals.insert(day.date.to_owned(), entry.to_owned());
+  }
 }
 
 fn process_all_info_day(tmp: &mut AllInfoDay, item: &MarketBase, day: &str) {
