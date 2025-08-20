@@ -127,8 +127,7 @@ async fn process_min_to_hours(db: &DB, ids: &[i64]) {
           item_tmp.buy_quantity = 0;
           item_tmp.sell_quantity = 0;
 
-          let tmp1 = MarketBase::from(item_tmp);
-          let tmp2 = MarketHour::from(tmp1);
+          let tmp2 = MarketHour::from(item_tmp);
           hours_sub.push(tmp2);
         }
         hours_sub
@@ -215,8 +214,7 @@ async fn process_hours_to_days(db: &DB, ids: &[i64]) {
           item_tmp.buy_quantity = 0;
           item_tmp.sell_quantity = 0;
 
-          let tmp1 = MarketBase::from(item_tmp);
-          let tmp2 = MarketDay::from(tmp1);
+          let tmp2 = MarketDay::from(item_tmp);
           days_sub.push(tmp2);
         }
 

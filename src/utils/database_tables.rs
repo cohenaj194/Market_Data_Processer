@@ -156,9 +156,6 @@ pub struct GemStoreCatalog {
 }
 
 impl GemStoreCatalog {
-  fn new() -> Self {
-    Self::default()
-  }
 
   pub fn merge(self, other: &Self) -> Self {
     let mut result = self;
