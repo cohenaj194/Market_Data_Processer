@@ -62,12 +62,15 @@ async fn main() {
   let ids = get_ids::<AllInfo>(&db, Some(doc! {"marketable": true})).await;
   let ids = vec![19721];
 
+  let epoch = date_ago(DateAgo::Minutes, 0, None, None).timestamp();
+
   match group {
     "min" => {
       // process the minutes
       process_min_to_hours(&db, &ids).await;
 
       // delete the old minutes
+      db.delete_bulk::<MarketMinute>(doc!{ "deleteDate": { "$lt": epoch } }).await;
     }
 
     "hour" => {
@@ -75,6 +78,7 @@ async fn main() {
       process_hours_to_days(&db, &ids).await;
 
       // delete the old hours
+      db.delete_bulk::<MarketHour>(doc!{ "deleteDate": { "$lt": epoch } }).await;
     }
 
     "day" => {

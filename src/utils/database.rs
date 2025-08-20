@@ -228,4 +228,18 @@ impl DB {
 
     Ok(())
   }
+
+  pub async fn delete_bulk<T: GetIDFull>(&self, filter: Document){
+    let details = T::get_table_details();
+    let collection: Collection<T> = self.db.collection(&details.table);
+
+    match collection.delete_many(filter).await {
+      Ok(_x) => {
+        // dbg!(_x);
+      }
+      Err(e) => {
+        dbg!(e);
+      }
+    }
+  }
 }
