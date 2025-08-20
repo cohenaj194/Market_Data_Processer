@@ -1,6 +1,6 @@
 use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
 use datawars2_api::utils::database::{DB, GetID, GetIDTypes, TableDetails};
-use datawars2_api::utils::database_tables::{AllInfo, AllInfoDay, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute};
+use datawars2_api::utils::database_tables::{AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute};
 use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
@@ -47,7 +47,7 @@ impl GetID for ListingsApi {
 async fn main() {
   let args: Vec<String> = env::args().collect();
 
-  let group = if args.len() > 1 { args[1].as_str() } else { "min" };
+  let group = if args.len() > 1 { args[1].as_str() } else { "day" };
 
   let db = match DB::new().await {
     Ok(x) => x,
@@ -58,7 +58,7 @@ async fn main() {
   };
 
   let ids = get_ids::<AllInfo>(&db, Some(doc! {"marketable": true})).await;
-  // let ids = vec![19721];
+  let ids = vec![19721];
 
   match group {
     "min" => {
@@ -71,6 +71,13 @@ async fn main() {
     "hour" => {
       // process the minutes
       process_hours_to_days(&db, &ids).await;
+
+      // delete the old hours
+    }
+
+    "day" => {
+      // process the minutes
+      process_days_to_months(&db, &ids).await;
 
       // delete the old hours
     }
@@ -264,6 +271,103 @@ async fn process_hours_to_days(db: &DB, ids: &[i64]) {
   database_entries.join_all().await;
 }
 
+async fn process_days_to_months(db: &DB, ids: &[i64]) {
+  let chunk_size = 500;
+  // 500 ids at a time
+
+  // to allow the database to happen parallel
+  let mut database_entries = JoinSet::new();
+
+  for (i, chunk) in ids.chunks(chunk_size).enumerate() {
+    println!("process_days_to_months {i} {}", ids.len() / chunk_size);
+
+    let mut all_info = vec![];
+
+    let mut requests = JoinSet::new();
+
+    for id in chunk {
+      let db2 = db.clone();
+      let id2 = *id;
+      // all this will have to be moved into its own thread or something
+      requests.spawn(async move {
+        let now = date_ago(DateAgo::Minutes, 0, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let month_ago_1 = date_ago(DateAgo::Days, 30, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let month_ago_3 = date_ago(DateAgo::Days, 90, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let month_ago_12 = date_ago(DateAgo::Days, 365, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+
+        let mut last_day = HashMap::new();
+
+        let filter = doc! {
+          "itemID": id2,
+          "date": {
+            "$gte": month_ago_12.to_owned()
+          }
+        };
+        // dbg!(&filter);
+
+        let item_data = db2.get_items::<MarketDay>(filter).await;
+
+        for item in &item_data {
+          let hour_date = date_ago(DateAgo::Days, 0, Some(item.date.clone()), Some(1));
+          let hour_date_str = hour_date.to_rfc3339_opts(SecondsFormat::Secs, true);
+
+          let item_owned = item.to_owned();
+          let merged = MarketBase::from(item_owned);
+
+          if item.date >= month_ago_1 {
+            merge_smaller(&mut last_day, &merged, "1m", &hour_date_str, None);
+          }
+
+          if item.date >= month_ago_3 {
+            merge_smaller(&mut last_day, &merged, "3m", &hour_date_str, None);
+          }
+          if item.date >= month_ago_12 {
+            merge_smaller(&mut last_day, &merged, "12m", &hour_date_str, None);
+          }
+        }
+
+        let mut temp = AllInfoMonth {
+          id: id2,
+          last_update: Some(now.to_owned()),
+          ..Default::default()
+        };
+        // dbg!(&last_day);
+        for (day, item) in &last_day {
+          let mut item_tmp = item.clone();
+          min_max_average(&mut item_tmp);
+
+          process_all_info_month(&mut temp, &item_tmp, day);
+        }
+
+        temp
+      });
+    }
+
+    for a in requests.join_all().await {
+      all_info.push(a);
+    }
+
+    // dbg!(&days);
+    // dbg!(&all_info);
+    {
+      // combine the two sets and insert into teh database
+      let db2 = db.clone();
+      let prepared_1 = db.prepare_update(&all_info, None, true);
+
+      database_entries.spawn(async move {
+        match db2.set_item_bulk_prepared(prepared_1, false).await {
+          Ok(_) => {}
+          Err(e) => {
+            dbg!(e);
+          }
+        };
+      });
+    }
+  }
+
+  database_entries.join_all().await;
+}
+
 fn process_all_info_day(tmp: &mut AllInfoDay, item: &MarketBase, day: &str) {
   match day {
     "1d" => {
@@ -339,6 +443,87 @@ fn process_all_info_day(tmp: &mut AllInfoDay, item: &MarketBase, day: &str) {
       tmp._7d_buy_quantity_avg = Some(item.buy_quantity_avg);
       tmp._7d_buy_quantity_max = Some(item.buy_quantity_max);
       tmp._7d_buy_quantity_min = Some(item.buy_quantity_min);
+    }
+
+    _ => {}
+  }
+}
+
+fn process_all_info_month(tmp: &mut AllInfoMonth, item: &MarketBase, month: &str) {
+  match month {
+    "1m" => {
+      tmp._1m_sell_listed = Some(item.sell_listed);
+      tmp._1m_sell_delisted = Some(item.sell_delisted);
+      tmp._1m_sell_delisted_value = Some(item.sell_delisted_value);
+      tmp._1m_sell_sold = Some(item.sell_sold);
+      tmp._1m_sell_value = Some(item.sell_value);
+      tmp._1m_sell_price_avg = Some(item.sell_price_avg);
+      tmp._1m_sell_price_max = Some(item.sell_price_max);
+      tmp._1m_sell_price_min = Some(item.sell_price_min);
+      tmp._1m_sell_quantity_avg = Some(item.sell_quantity_avg);
+      tmp._1m_sell_quantity_max = Some(item.sell_quantity_max);
+      tmp._1m_sell_quantity_min = Some(item.sell_quantity_min);
+
+      tmp._1m_buy_listed = Some(item.buy_listed);
+      tmp._1m_buy_delisted = Some(item.buy_delisted);
+      tmp._1m_buy_sold = Some(item.buy_sold);
+      tmp._1m_buy_value = Some(item.buy_value);
+      tmp._1m_buy_price_avg = Some(item.buy_price_avg);
+      tmp._1m_buy_price_max = Some(item.buy_price_max);
+      tmp._1m_buy_price_min = Some(item.buy_price_min);
+      tmp._1m_buy_quantity_avg = Some(item.buy_quantity_avg);
+      tmp._1m_buy_quantity_max = Some(item.buy_quantity_max);
+      tmp._1m_buy_quantity_min = Some(item.buy_quantity_min);
+    }
+
+    "3m" => {
+      tmp._3m_sell_listed = Some(item.sell_listed);
+      tmp._3m_sell_delisted = Some(item.sell_delisted);
+      tmp._3m_sell_delisted_value = Some(item.sell_delisted_value);
+      tmp._3m_sell_sold = Some(item.sell_sold);
+      tmp._3m_sell_value = Some(item.sell_value);
+      tmp._3m_sell_price_avg = Some(item.sell_price_avg);
+      tmp._3m_sell_price_max = Some(item.sell_price_max);
+      tmp._3m_sell_price_min = Some(item.sell_price_min);
+      tmp._3m_sell_quantity_avg = Some(item.sell_quantity_avg);
+      tmp._3m_sell_quantity_max = Some(item.sell_quantity_max);
+      tmp._3m_sell_quantity_min = Some(item.sell_quantity_min);
+
+      tmp._3m_buy_listed = Some(item.buy_listed);
+      tmp._3m_buy_delisted = Some(item.buy_delisted);
+      tmp._3m_buy_sold = Some(item.buy_sold);
+      tmp._3m_buy_value = Some(item.buy_value);
+      tmp._3m_buy_price_avg = Some(item.buy_price_avg);
+      tmp._3m_buy_price_max = Some(item.buy_price_max);
+      tmp._3m_buy_price_min = Some(item.buy_price_min);
+      tmp._3m_buy_quantity_avg = Some(item.buy_quantity_avg);
+      tmp._3m_buy_quantity_max = Some(item.buy_quantity_max);
+      tmp._3m_buy_quantity_min = Some(item.buy_quantity_min);
+    }
+
+    "12m" => {
+      tmp._12m_sell_listed = Some(item.sell_listed);
+      tmp._12m_sell_delisted = Some(item.sell_delisted);
+      tmp._12m_sell_delisted_value = Some(item.sell_delisted_value);
+      tmp._12m_sell_sold = Some(item.sell_sold);
+      tmp._12m_sell_value = Some(item.sell_value);
+      tmp._12m_sell_price_avg = Some(item.sell_price_avg);
+      tmp._12m_sell_price_max = Some(item.sell_price_max);
+      tmp._12m_sell_price_min = Some(item.sell_price_min);
+      tmp._12m_sell_quantity_avg = Some(item.sell_quantity_avg);
+      tmp._12m_sell_quantity_max = Some(item.sell_quantity_max);
+      tmp._12m_sell_quantity_min = Some(item.sell_quantity_min);
+
+      tmp._12m_buy_listed = Some(item.buy_listed);
+      tmp._12m_buy_delisted = Some(item.buy_delisted);
+      tmp._12m_buy_sold = Some(item.buy_sold);
+      tmp._12m_buy_value = Some(item.buy_value);
+      tmp._12m_buy_price_avg = Some(item.buy_price_avg);
+      tmp._12m_buy_price_max = Some(item.buy_price_max);
+      tmp._12m_buy_price_min = Some(item.buy_price_min);
+      tmp._12m_buy_quantity_avg = Some(item.buy_quantity_avg);
+      tmp._12m_buy_quantity_max = Some(item.buy_quantity_max);
+      tmp._12m_buy_quantity_min = Some(item.buy_quantity_min);
     }
 
     _ => {}
@@ -697,7 +882,7 @@ fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, second
   }
 
   if let Some(x) = seconds {
-    date = date.sub(TimeDelta::seconds(x));
+    date = date.sub(TimeDelta::seconds(-x));
   }
 
   date

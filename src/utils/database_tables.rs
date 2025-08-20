@@ -156,7 +156,6 @@ pub struct GemStoreCatalog {
 }
 
 impl GemStoreCatalog {
-
   pub fn merge(self, other: &Self) -> Self {
     let mut result = self;
 
@@ -950,12 +949,12 @@ pub struct AllInfoSnipeIt {
   pub sell_price: i64,
 }
 
-#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoDay)]
+#[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoDay, AllInfoMonth)]
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct AllInfo {
   // always available
-  #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoDay)]
+  #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoDay, AllInfoMonth)]
   pub id: i64,
 
   // from the flags on teh official wiki
@@ -1072,7 +1071,7 @@ pub struct AllInfo {
 
   #[serde(rename = "firstAdded")]
   pub first_added: Option<String>,
-  #[substruct(AllInfoMarketInsertListings, AllInfoDay)]
+  #[substruct(AllInfoMarketInsertListings, AllInfoDay, AllInfoMonth)]
   #[serde(rename = "lastUpdate")]
   pub last_update: Option<String>,
 
@@ -1131,137 +1130,200 @@ pub struct AllInfo {
   #[substruct(AllInfoMarketExisting, AllInfoMarketInsertListings)]
   pub sell_cutoff_price: Option<Cutoff>,
 
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_delisted")]
-  _12m_buy_delisted: Option<i64>,
+  pub _12m_buy_delisted: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_listed")]
-  _12m_buy_listed: Option<i64>,
+  pub _12m_buy_listed: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_sold")]
-  _12m_buy_sold: Option<i64>,
+  pub _12m_buy_sold: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_value")]
-  _12m_buy_value: Option<i64>,
+  pub _12m_buy_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_price_avg")]
-  _12m_buy_price_avg: Option<f64>,
+  pub _12m_buy_price_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_price_max")]
-  _12m_buy_price_max: Option<i64>,
+  pub _12m_buy_price_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_price_min")]
-  _12m_buy_price_min: Option<i64>,
+  pub _12m_buy_price_min: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_quantity_avg")]
-  _12m_buy_quantity_avg: Option<f64>,
+  pub _12m_buy_quantity_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_quantity_max")]
-  _12m_buy_quantity_max: Option<i64>,
+  pub _12m_buy_quantity_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_buy_quantity_min")]
-  _12m_buy_quantity_min: Option<i64>,
+  pub _12m_buy_quantity_min: Option<i64>,
 
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_delisted")]
-  _12m_sell_delisted: Option<i64>,
+  pub _12m_sell_delisted: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_delisted_value")]
   pub _12m_sell_delisted_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_listed")]
-  _12m_sell_listed: Option<i64>,
+  pub _12m_sell_listed: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_sold")]
-  _12m_sell_sold: Option<i64>,
+  pub _12m_sell_sold: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_value")]
-  _12m_sell_value: Option<i64>,
+  pub _12m_sell_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_price_avg")]
-  _12m_sell_price_avg: Option<f64>,
+  pub _12m_sell_price_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_price_max")]
-  _12m_sell_price_max: Option<i64>,
+  pub _12m_sell_price_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_price_min")]
-  _12m_sell_price_min: Option<i64>,
+  pub _12m_sell_price_min: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_quantity_avg")]
-  _12m_sell_quantity_avg: Option<f64>,
+  pub _12m_sell_quantity_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_quantity_max")]
-  _12m_sell_quantity_max: Option<i64>,
+  pub _12m_sell_quantity_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "12m_sell_quantity_min")]
-  _12m_sell_quantity_min: Option<i64>,
+  pub _12m_sell_quantity_min: Option<i64>,
 
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_delisted")]
-  _3m_buy_delisted: Option<i64>,
+  pub _3m_buy_delisted: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_listed")]
-  _3m_buy_listed: Option<i64>,
+  pub _3m_buy_listed: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_sold")]
-  _3m_buy_sold: Option<i64>,
+  pub _3m_buy_sold: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_value")]
-  _3m_buy_value: Option<i64>,
+  pub _3m_buy_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_price_avg")]
-  _3m_buy_price_avg: Option<f64>,
+  pub _3m_buy_price_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_price_max")]
-  _3m_buy_price_max: Option<i64>,
+  pub _3m_buy_price_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_price_min")]
-  _3m_buy_price_min: Option<i64>,
+  pub _3m_buy_price_min: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_quantity_avg")]
-  _3m_buy_quantity_avg: Option<f64>,
+  pub _3m_buy_quantity_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_quantity_max")]
-  _3m_buy_quantity_max: Option<i64>,
+  pub _3m_buy_quantity_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_buy_quantity_min")]
-  _3m_buy_quantity_min: Option<i64>,
+  pub _3m_buy_quantity_min: Option<i64>,
 
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_delisted")]
-  _3m_sell_delisted: Option<i64>,
+  pub _3m_sell_delisted: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_delisted_value")]
   pub _3m_sell_delisted_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_listed")]
-  _3m_sell_listed: Option<i64>,
+  pub _3m_sell_listed: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_sold")]
-  _3m_sell_sold: Option<i64>,
+  pub _3m_sell_sold: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_value")]
-  _3m_sell_value: Option<i64>,
+  pub _3m_sell_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_price_avg")]
-  _3m_sell_price_avg: Option<f64>,
+  pub _3m_sell_price_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_price_max")]
-  _3m_sell_price_max: Option<i64>,
+  pub _3m_sell_price_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_price_min")]
-  _3m_sell_price_min: Option<i64>,
+  pub _3m_sell_price_min: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_quantity_avg")]
-  _3m_sell_quantity_avg: Option<f64>,
+  pub _3m_sell_quantity_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_quantity_max")]
-  _3m_sell_quantity_max: Option<i64>,
+  pub _3m_sell_quantity_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "3m_sell_quantity_min")]
-  _3m_sell_quantity_min: Option<i64>,
+  pub _3m_sell_quantity_min: Option<i64>,
 
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_delisted")]
-  _1m_buy_delisted: Option<i64>,
+  pub _1m_buy_delisted: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_listed")]
-  _1m_buy_listed: Option<i64>,
+  pub _1m_buy_listed: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_sold")]
-  _1m_buy_sold: Option<i64>,
+  pub _1m_buy_sold: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_value")]
-  _1m_buy_value: Option<i64>,
+  pub _1m_buy_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_price_avg")]
-  _1m_buy_price_avg: Option<f64>,
+  pub _1m_buy_price_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_price_max")]
-  _1m_buy_price_max: Option<i64>,
+  pub _1m_buy_price_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_price_min")]
-  _1m_buy_price_min: Option<i64>,
+  pub _1m_buy_price_min: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_quantity_avg")]
-  _1m_buy_quantity_avg: Option<f64>,
+  pub _1m_buy_quantity_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_quantity_max")]
-  _1m_buy_quantity_max: Option<i64>,
+  pub _1m_buy_quantity_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_buy_quantity_min")]
-  _1m_buy_quantity_min: Option<i64>,
+  pub _1m_buy_quantity_min: Option<i64>,
 
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_delisted")]
-  _1m_sell_delisted: Option<i64>,
+  pub _1m_sell_delisted: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_delisted_value")]
   pub _1m_sell_delisted_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_listed")]
-  _1m_sell_listed: Option<i64>,
+  pub _1m_sell_listed: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_sold")]
-  _1m_sell_sold: Option<i64>,
+  pub _1m_sell_sold: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_value")]
-  _1m_sell_value: Option<i64>,
+  pub _1m_sell_value: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_price_avg")]
-  _1m_sell_price_avg: Option<f64>,
+  pub _1m_sell_price_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_price_max")]
-  _1m_sell_price_max: Option<i64>,
+  pub _1m_sell_price_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_price_min")]
-  _1m_sell_price_min: Option<i64>,
+  pub _1m_sell_price_min: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_quantity_avg")]
-  _1m_sell_quantity_avg: Option<f64>,
+  pub _1m_sell_quantity_avg: Option<f64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_quantity_max")]
-  _1m_sell_quantity_max: Option<i64>,
+  pub _1m_sell_quantity_max: Option<i64>,
+  #[substruct(AllInfoMonth)]
   #[serde(rename = "1m_sell_quantity_min")]
-  _1m_sell_quantity_min: Option<i64>,
+  pub _1m_sell_quantity_min: Option<i64>,
 
   #[substruct(AllInfoDay)]
   #[serde(rename = "7d_buy_delisted")]
@@ -1563,6 +1625,20 @@ impl GetID for AllInfoDay {
   }
 }
 
+impl GetID for AllInfoMonth {
+  fn get_index_value(&self) -> GetIDTypes {
+    GetIDTypes::I(self.id)
+  }
+
+  fn get_table_details() -> TableDetails {
+    all_info_table_details()
+  }
+
+  fn new() -> Self {
+    Self::default()
+  }
+}
+
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
 pub struct MarketMinute {
@@ -1732,6 +1808,45 @@ impl From<MarketHour> for MarketBase {
     Self {
       id: value.id,
       delete_date: value.delete_date,
+      date: value.date,
+      item_id: value.item_id,
+      count: value.count,
+      buy_count: value.buy_count,
+      buy_delisted: value.buy_delisted,
+      buy_listed: value.buy_listed,
+      buy_price_avg: value.buy_price_avg,
+      buy_price_max: value.buy_price_max,
+      buy_price_min: value.buy_price_min,
+      buy_price_stdev: value.buy_price_stdev,
+      buy_quantity_avg: value.buy_quantity_avg,
+      buy_quantity_max: value.buy_quantity_max,
+      buy_quantity_min: value.buy_quantity_min,
+      buy_quantity_stdev: value.buy_quantity_stdev,
+      buy_sold: value.buy_sold,
+      buy_value: value.buy_value,
+      sell_count: value.sell_count,
+      sell_delisted: value.sell_delisted,
+      sell_delisted_value: value.sell_delisted_value,
+      sell_listed: value.sell_listed,
+      sell_price_avg: value.sell_price_avg,
+      sell_price_max: value.sell_price_max,
+      sell_price_min: value.sell_price_min,
+      sell_price_stdev: value.sell_price_stdev,
+      sell_quantity_avg: value.sell_quantity_avg,
+      sell_quantity_max: value.sell_quantity_max,
+      sell_quantity_min: value.sell_quantity_min,
+      sell_quantity_stdev: value.sell_quantity_stdev,
+      sell_sold: value.sell_sold,
+      sell_value: value.sell_value,
+      ..Default::default()
+    }
+  }
+}
+
+impl From<MarketDay> for MarketBase {
+  fn from(value: MarketDay) -> Self {
+    Self {
+      id: value.id,
       date: value.date,
       item_id: value.item_id,
       count: value.count,
