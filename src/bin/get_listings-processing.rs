@@ -1,55 +1,22 @@
 use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
-use datawars2_api::utils::database::{DB, GetID, GetIDTypes, TableDetails};
+use datawars2_api::utils::database::DB;
 use datawars2_api::utils::database_tables::{
   AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute, MarketTotal,
 };
 use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get};
 use mongodb::bson::doc;
-use serde::{Deserialize, Serialize};
 
 use std::collections::HashMap;
 use std::env;
-use std::fmt::Debug;
+
 use std::ops::Sub;
 use tokio::task::JoinSet;
-
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
-#[serde(default)]
-struct ListingsApiSubListings {
-  listings: i64,
-  unit_price: i64,
-  quantity: i64,
-}
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
-#[serde(default)]
-struct ListingsApi {
-  id: i64,
-  buys: Vec<ListingsApiSubListings>,
-  sells: Vec<ListingsApiSubListings>,
-}
-impl GetID for ListingsApi {
-  fn get_index_value(&self) -> GetIDTypes {
-    GetIDTypes::I(self.id)
-  }
-
-  fn get_table_details() -> TableDetails {
-    TableDetails {
-      index: "id".to_string(),
-      table: "Recipes".to_string(),
-      indexes: vec!["id".to_string()],
-    }
-  }
-
-  fn new() -> Self {
-    Self::default()
-  }
-}
 
 #[tokio::main]
 async fn main() {
   let args: Vec<String> = env::args().collect();
 
-  let group = if args.len() > 1 { args[1].as_str() } else { "hour" };
+  let group = if args.len() > 1 { args[1].as_str() } else { "min" };
 
   let db = match DB::new().await {
     Ok(x) => x,
@@ -60,7 +27,7 @@ async fn main() {
   };
 
   let ids = get_ids::<AllInfo>(&db, Some(doc! {"marketable": true})).await;
-  let ids = vec![19721];
+  // let ids = vec![19721];
 
   let epoch = date_ago(DateAgo::Minutes, 0, None, None).timestamp();
 
@@ -70,7 +37,7 @@ async fn main() {
       process_min_to_hours(&db, &ids).await;
 
       // delete the old minutes
-      db.delete_bulk::<MarketMinute>(doc!{ "deleteDate": { "$lt": epoch } }).await;
+      db.delete_bulk::<MarketMinute>(doc! { "deleteDate": { "$lt": epoch } }).await;
     }
 
     "hour" => {
@@ -78,14 +45,12 @@ async fn main() {
       process_hours_to_days(&db, &ids).await;
 
       // delete the old hours
-      db.delete_bulk::<MarketHour>(doc!{ "deleteDate": { "$lt": epoch } }).await;
+      db.delete_bulk::<MarketHour>(doc! { "deleteDate": { "$lt": epoch } }).await;
     }
 
     "day" => {
       // process the minutes
       process_days_to_months(&db, &ids).await;
-
-      // delete the old hours
     }
     &_ => {}
   }

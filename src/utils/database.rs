@@ -229,7 +229,7 @@ impl DB {
     Ok(())
   }
 
-  pub async fn delete_bulk<T: GetIDFull>(&self, filter: Document){
+  pub async fn delete_bulk<T: GetIDFull>(&self, filter: Document) {
     let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
 
