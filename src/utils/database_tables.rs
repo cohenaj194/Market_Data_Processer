@@ -1793,7 +1793,7 @@ impl GetID for MarketDay {
   fn get_table_details() -> TableDetails {
     TableDetails {
       index: "id".to_string(),
-      table: "Market_Hour".to_string(),
+      table: "Market_Day".to_string(),
       indexes: vec!["id".to_string(), "date".to_string(), "itemID".to_string()],
     }
   }
