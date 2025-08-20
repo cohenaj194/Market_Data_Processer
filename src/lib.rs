@@ -4,12 +4,51 @@ use crate::utils::database::{DB, GetIDFull, GetIDTypes};
 use crate::utils::database_tables::Cutoff;
 use crate::utils::proxy::Proxy;
 use chrono::{DateTime, SecondsFormat, Utc};
+use dotenv::dotenv;
 use mongodb::bson::{Document, doc};
 use regex::Regex;
 use std::collections::HashSet;
+use std::env;
 use tokio::task::JoinSet;
 
 pub mod utils;
+
+pub struct ConfigDB {
+  pub database: String,
+  pub location: String,
+  pub user: String,
+  pub pass: String,
+}
+pub struct Config {
+  pub db: ConfigDB,
+  pub port: i64,
+  pub proxy: String,
+  pub environment: String,
+}
+pub fn get_env() -> Config {
+  dotenv().ok();
+
+  // database stuff
+  let database = env::var("DB_TEST").expect("DB not set in .env");
+  let location = env::var("DB_LOCATION").expect("DB_LOCATION not set in .env");
+  let user = env::var("DB_USER").expect("DB_USER not set in .env");
+  let pass = env::var("DB_PASS").expect("DB_PASS not set in .env");
+
+  let port = env::var("PORT").expect("PORT not set in .env");
+  let environment = env::var("ENVIROMENT").expect("ENVIROMENT not set in .env");
+  let proxy = env::var("PROXY").expect("PROXY not set in .env");
+  Config {
+    db: ConfigDB {
+      database,
+      location,
+      user,
+      pass,
+    },
+    port: port.parse().unwrap_or_default(),
+    proxy,
+    environment,
+  }
+}
 
 pub async fn get_build(proxy: &Proxy) -> Option<i64> {
   // cannot use https for this as they don't have a valid cert set up

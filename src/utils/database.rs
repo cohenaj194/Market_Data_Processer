@@ -1,14 +1,13 @@
 use crate::utils::database_tables::Tables;
 use crate::utils::database_tables::get_tables;
 use chrono::{DateTime, SecondsFormat, Utc};
-use dotenv::dotenv;
+use datawars2_api::get_env;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
 use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
 use mongodb::{Client, Collection, Database, IndexModel, bson};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use std::env;
 use std::error::Error;
 use std::fmt::Debug;
 
@@ -68,18 +67,14 @@ async fn get_tables_sub2<T: GetIDFull>(_: &T, db: &Database) {
 
 impl DB {
   pub async fn new() -> Result<Self, Box<dyn Error>> {
-    dotenv().ok();
+    let config = get_env();
 
-    let database = env::var("DB_TEST").expect("DB not set in .env");
-    let location = env::var("DB_LOCATION").expect("DB_LOCATION not set in .env");
-    let user = env::var("DB_USER").expect("DB_USER not set in .env");
-    let pass = env::var("DB_PASS").expect("DB_PASS not set in .env");
-
-    let mut opts = ClientOptions::parse(format!("mongodb+srv://{user}:{pass}@{location}/admin?ssl=false")).await?;
+    let connection = format!("mongodb+srv://{}:{}@{}/admin?ssl=false", config.db.user, config.db.pass, config.db.location);
+    let mut opts = ClientOptions::parse(connection).await?;
     opts.app_name = Some(String::from("Dw2"));
     let client = Client::with_options(opts)?;
 
-    let db = client.database(&database);
+    let db = client.database(&config.db.database);
 
     // clunky I know
     for table in get_tables() {
