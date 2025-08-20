@@ -927,13 +927,13 @@ fn compress_minute(market_data: &[MarketMinute]) -> Vec<MarketBase> {
       tmp_data_item.sell_price += item.sell_price;
     }
 
-    if i > 0 {
-      if let Some(x) = market_data.get(i - 1) {
-        tmp_data_item.keep = true;
+    if i > 0
+      && let Some(x) = market_data.get(i - 1)
+    {
+      tmp_data_item.keep = true;
 
-        calculate_sold_controller(&mut tmp_data_item, item, x, CalculateSoldControllerCategory::Sell);
-        calculate_sold_controller(&mut tmp_data_item, item, x, CalculateSoldControllerCategory::Buy);
-      }
+      calculate_sold_controller(&mut tmp_data_item, item, x, CalculateSoldControllerCategory::Sell);
+      calculate_sold_controller(&mut tmp_data_item, item, x, CalculateSoldControllerCategory::Buy);
     }
 
     tmp_data.push(tmp_data_item);

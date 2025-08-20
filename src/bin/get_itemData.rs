@@ -155,10 +155,10 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
       item_data.upgrade1 = suffix_item_id;
 
       // because this arrives in as a sting we got to convert it to a number
-      if let Some(x) = secondary_suffix_item_id {
-        if let Ok(y) = x.parse() {
-          item_data.upgrade2 = Some(y);
-        }
+      if let Some(x) = secondary_suffix_item_id
+        && let Ok(y) = x.parse()
+      {
+        item_data.upgrade2 = Some(y);
       }
 
       item_data.weight = weight_class;
@@ -194,14 +194,13 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
       }
     }
 
-    if let Some(description) = &item.description {
-      if let Some(caps) = re.captures(description) {
-        if let Some(charm) = caps.name("id") {
-          let charm_str = charm.as_str();
-          let charm_string = charm_str.to_string();
-          item_data.charm = Some(charm_string);
-        }
-      };
+    if let Some(description) = &item.description
+      && let Some(caps) = re.captures(description)
+      && let Some(charm) = caps.name("id")
+    {
+      let charm_str = charm.as_str();
+      let charm_string = charm_str.to_string();
+      item_data.charm = Some(charm_string);
     }
 
     result.push(item_data);
