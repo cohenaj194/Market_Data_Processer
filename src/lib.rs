@@ -11,19 +11,25 @@ use std::collections::HashSet;
 use std::env;
 use tokio::task::JoinSet;
 
+pub mod routes;
 pub mod utils;
 
+#[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub struct ConfigDB {
   pub database: String,
   pub location: String,
   pub user: String,
   pub pass: String,
 }
+
+#[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub struct Config {
   pub db: ConfigDB,
   pub port: i64,
   pub proxy: String,
   pub environment: String,
+  pub name: String,
+  pub version: String,
 }
 pub fn get_env() -> Config {
   dotenv().ok();
@@ -37,6 +43,9 @@ pub fn get_env() -> Config {
   let port = env::var("PORT").expect("PORT not set in .env");
   let environment = env::var("ENVIROMENT").expect("ENVIROMENT not set in .env");
   let proxy = env::var("PROXY").expect("PROXY not set in .env");
+
+  let version = env!("CARGO_PKG_VERSION");
+  let name = env!("CARGO_PKG_NAME");
   Config {
     db: ConfigDB {
       database,
@@ -47,6 +56,8 @@ pub fn get_env() -> Config {
     port: port.parse().unwrap_or_default(),
     proxy,
     environment,
+    name: name.to_string(),
+    version: version.to_string(),
   }
 }
 

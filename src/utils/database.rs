@@ -1,7 +1,7 @@
 use crate::utils::database_tables::Tables;
 use crate::utils::database_tables::get_tables;
 use chrono::{DateTime, SecondsFormat, Utc};
-use datawars2_api::get_env;
+use crate::get_env;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
 use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
@@ -126,6 +126,33 @@ impl DB {
   pub async fn get_items<T: GetIDFull>(&self, filter: Document) -> Vec<T> {
     let details = T::get_table_details();
     let collection: Collection<T> = self.db.collection(&details.table);
+
+    match collection.find(filter).await {
+      Ok(mut cursor) => {
+        let mut result = vec![];
+        while let Some(doc) = cursor.next().await {
+          match doc {
+            Ok(a) => {
+              result.push(a);
+            }
+            Err(e) => {
+              dbg!(e);
+            }
+          }
+        }
+
+        result
+      }
+      Err(e) => {
+        dbg!(e);
+        vec![]
+      }
+    }
+  }
+
+  pub async fn get_items_doc<T: GetIDFull>(&self, filter: Document) -> Vec<Document> {
+    let details = T::get_table_details();
+    let collection: Collection<Document> = self.db.collection(&details.table);
 
     match collection.find(filter).await {
       Ok(mut cursor) => {

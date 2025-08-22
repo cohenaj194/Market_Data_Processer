@@ -1,6 +1,14 @@
 pub mod utils;
-use crate::utils::proxy::Proxy;
+
+use datawars2_api::utils::database::DB;
+
+use axum::Router;
+use axum::routing::{get};
+
 use serde::{Deserialize, Serialize};
+
+use datawars2_api::{get_env, Config};
+use datawars2_api::routes::achievements::achievements;
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Build {
@@ -9,9 +17,31 @@ struct Build {
 
 #[tokio::main]
 async fn main() {
-  println!("Hello, world!");
+  let config = get_env();
 
-  let proxy = Proxy::new("testing").await;
-  dbg!(proxy.get::<Build>("https://api.guildwars2.com/v2/build").await);
-  dbg!(proxy.get::<Vec<String>>("https://api.guildwars2.com/v2/quaggans").await);
+  let db = match DB::new().await {
+    Ok(x) => x,
+    Err(e) => {
+      dbg!(e);
+      return;
+    }
+  };
+
+  // run our app with hyper, listening globally on port 1097
+  let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", &config.port)).await.unwrap();
+  axum::serve(listener, app(db, config)).await.unwrap();
+}
+
+fn app(db: DB, config: Config) -> Router {
+  println!(
+    "[info]: {} {} ready to accept connections on port {} in {} environment.",
+    &config.name, &config.version, &config.port, &config.environment
+  );
+
+  Router::new()
+    // `GET /` goes to `root`
+    .route("/", get(achievements::json))
+    // pass this in for everythign to us
+      .with_state(db)
+      .with_state(config)
 }
