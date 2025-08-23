@@ -1,7 +1,7 @@
+use crate::get_env;
 use crate::utils::database_tables::Tables;
 use crate::utils::database_tables::get_tables;
 use chrono::{DateTime, SecondsFormat, Utc};
-use crate::get_env;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
 use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
@@ -155,11 +155,12 @@ impl DB {
     let collection: Collection<Document> = self.db.collection(&details.table);
 
     match collection
-        .find(query.filter.clone())
-        .projection(query.projection.clone())
-        .sort(query.sort.clone())
-        .limit(query.limit)
-        .await {
+      .find(query.filter.clone())
+      .projection(query.projection.clone())
+      .sort(query.sort.clone())
+      .limit(query.limit)
+      .await
+    {
       Ok(mut cursor) => {
         let mut result = vec![];
         while let Some(doc) = cursor.next().await {

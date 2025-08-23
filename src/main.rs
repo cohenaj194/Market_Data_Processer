@@ -3,12 +3,12 @@ pub mod utils;
 use datawars2_api::utils::database::DB;
 
 use axum::Router;
-use axum::routing::{get};
+use axum::routing::get;
 
 use serde::{Deserialize, Serialize};
 
-use datawars2_api::{get_env, Config};
-use datawars2_api::routes::achievements::achievements;
+use datawars2_api::routes::achievements;
+use datawars2_api::{Config, get_env};
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Build {
@@ -42,6 +42,6 @@ fn app(db: DB, config: Config) -> Router {
     // `GET /` goes to `root`
     .route("/gw2/v1/achievements/json", get(achievements::json))
     // pass this in for everythign to us
-      .with_state(db)
-      .with_state(config)
+    .with_state(db)
+    .with_state(config)
 }
