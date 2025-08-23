@@ -5,9 +5,10 @@ use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
+use struct_field_names_as_array::FieldNamesAsSlice;
 use substruct::substruct;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, FieldNamesAsSlice)]
 pub struct Build {
   pub id: i64,
   pub iso: String,
@@ -34,7 +35,7 @@ impl GetID for Build {
 }
 
 #[substruct(GemPriceCoins, GemPriceGems)]
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 pub struct GemPrice {
   #[substruct(GemPriceCoins, GemPriceGems)]
   pub iso: String,
@@ -102,7 +103,7 @@ struct GemStoreCategoriesChildLifespansElement {
   end: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct GemStoreCatalog {
   pub uuid: String,
@@ -245,7 +246,7 @@ impl GetID for GemStoreCatalog {
   }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct GemStoreCategories {
   pub uuid: String,
@@ -285,7 +286,7 @@ impl GetID for GemStoreCategories {
   }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, FieldNamesAsSlice)]
 pub struct GemStoreIndex {
   pub build: i64,
   #[serde(default)]
@@ -312,7 +313,7 @@ impl GetID for GemStoreIndex {
   }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 pub struct Currency {
   id: i64,
   description: String,
@@ -366,7 +367,7 @@ struct AchievementsBits {
   text: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct Achievement {
   id: i64,
@@ -427,7 +428,7 @@ struct SkinsDetails {
   dye_slots: Option<SkinsDetailsDyeSlots>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct Skin {
   id: i64,
@@ -472,7 +473,7 @@ struct ItemStatsAttributes {
   value: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct ItemStat {
   pub id: i64,
@@ -782,7 +783,7 @@ pub enum ItemDetails {
   },
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct Item {
   pub id: i64,
@@ -851,7 +852,7 @@ struct RecipesIngredients {
   item_id: i64,
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct Recipe {
   id: i64,
@@ -950,7 +951,7 @@ pub struct AllInfoSnipeIt {
 }
 
 #[substruct(AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoDay, AllInfoMonth)]
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct AllInfo {
   // always available
@@ -1639,7 +1640,7 @@ impl GetID for AllInfoMonth {
   }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct MarketMinute {
   pub id: String,
@@ -1691,7 +1692,7 @@ impl GetID for MarketMinute {
 }
 
 #[substruct(MarketHour, MarketDay, MarketMerged)]
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct MarketBase {
   // always available
@@ -1918,7 +1919,7 @@ impl GetID for MarketDay {
   }
 }
 
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct MarketTotal {
   pub date: String,

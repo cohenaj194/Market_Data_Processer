@@ -38,3 +38,5 @@ substruct = "0.1"
 regex = "1.11"
 axum = "0.8.4"
 axum-extra = { version = "0.10.1", features = ["erased-json"] }
+axum-streams = { version = "0.23", features=["json", "csv", "protobuf", "text", "arrow"] }
+struct-field-names-as-array = "0.3.0"

@@ -1,11 +1,11 @@
 use crate::utils::database::{DB, GetIDFull, GetItemsDoc};
 use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use axum_extra::response::ErasedJson;
 use chrono::{DateTime, SecondsFormat, Utc};
 use mongodb::bson::{Document, doc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use axum::response::IntoResponse;
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct QueryPermitted {
@@ -246,4 +246,15 @@ pub async fn json_sub<T: GetIDFull>(
   let query = query_sorter(&params, &defaults, &permitted);
   let result = db.get_items_doc::<T>(&query).await;
   if query.beautify { Ok(ErasedJson::pretty(result)) } else { Ok(ErasedJson::new(result)) }
+}
+
+pub fn key_sub<T: GetIDFull>() -> Result<impl IntoResponse, (StatusCode, String)> {
+  let mut result = vec![];
+  for item in T::FIELD_NAMES_AS_SLICE {
+    if item != &"_id" {
+      result.push(item.to_string());
+    }
+  }
+  result.sort();
+  Ok(ErasedJson::pretty(result))
 }

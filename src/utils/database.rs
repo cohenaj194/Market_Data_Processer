@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::error::Error;
 use std::fmt::Debug;
+use struct_field_names_as_array::FieldNamesAsSlice;
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub enum GetIDTypes {
@@ -38,8 +39,8 @@ pub trait GetID {
 }
 
 // thanks to https://users.rust-lang.org/t/is-there-a-way-to-combine-generic-trait-bounds/49233/2
-pub trait GetIDFull: GetID + DeserializeOwned + Serialize + Send + Sync + Debug + Clone {}
-impl<T: GetID + DeserializeOwned + Serialize + Send + Sync + Debug + Clone> GetIDFull for T {}
+pub trait GetIDFull: GetID + DeserializeOwned + Serialize + Send + Sync + Debug + Clone + FieldNamesAsSlice {}
+impl<T: GetID + DeserializeOwned + Serialize + Send + Sync + Debug + Clone + FieldNamesAsSlice> GetIDFull for T {}
 
 #[derive(Clone, Debug)]
 pub struct DB {

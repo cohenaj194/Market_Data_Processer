@@ -9,6 +9,7 @@ use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use struct_field_names_as_array::FieldNamesAsSlice;
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
@@ -17,7 +18,7 @@ struct ListingsApiSubListings {
   unit_price: i64,
   quantity: i64,
 }
-#[derive(Serialize, Deserialize, Debug, Default, Clone)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 struct ListingsApi {
   id: i64,
