@@ -2,6 +2,7 @@ use crate::get_env;
 use crate::utils::database_tables::Tables;
 use crate::utils::database_tables::get_tables;
 use chrono::{DateTime, SecondsFormat, Utc};
+use futures::Stream;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
 use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
@@ -11,6 +12,7 @@ use serde::de::DeserializeOwned;
 use std::error::Error;
 use std::fmt::Debug;
 use struct_field_names_as_array::FieldNamesAsSlice;
+use trpl::ReceiverStream;
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub enum GetIDTypes {
@@ -182,6 +184,38 @@ impl DB {
         vec![]
       }
     }
+  }
+
+  pub async fn get_items_doc_stream<T: GetIDFull>(db: DB, query: GetItemsDoc) -> impl Stream<Item = Document> {
+    let (tx, rx) = trpl::channel();
+    let details = T::get_table_details();
+    let collection: Collection<Document> = db.db.collection(&details.table);
+
+    match collection
+      .find(query.filter.clone())
+      .projection(query.projection.clone())
+      .sort(query.sort.clone())
+      .limit(query.limit)
+      .await
+    {
+      Ok(mut cursor) => {
+        while let Some(doc) = cursor.next().await {
+          match doc {
+            Ok(a) => {
+              tx.send(a).unwrap();
+            }
+            Err(e) => {
+              dbg!(e);
+            }
+          }
+        }
+      }
+      Err(e) => {
+        dbg!(e);
+      }
+    }
+
+    ReceiverStream::new(rx)
   }
 
   pub fn prepare_update<T: GetIDFull>(&self, items: &Vec<T>, set_on_insert: Option<&Document>, last_update: bool) -> Vec<WriteModel> {

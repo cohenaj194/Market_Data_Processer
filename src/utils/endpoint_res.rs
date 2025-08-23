@@ -2,6 +2,7 @@ use crate::utils::database::{DB, GetIDFull, GetItemsDoc};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum_extra::response::ErasedJson;
+use axum_streams::StreamBodyAs;
 use chrono::{DateTime, SecondsFormat, Utc};
 use mongodb::bson::{Document, doc};
 use serde::{Deserialize, Serialize};
@@ -240,12 +241,11 @@ pub fn query_sorter(params: &HashMap<String, String>, defaults: &QueryDefaults, 
   result
 }
 
-pub async fn json_sub<T: GetIDFull>(
+pub async fn json_sub<T: GetIDFull + 'static>(
   db: DB, params: HashMap<String, String>, defaults: QueryDefaults, permitted: QueryPermitted,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
   let query = query_sorter(&params, &defaults, &permitted);
-  let result = db.get_items_doc::<T>(&query).await;
-  if query.beautify { Ok(ErasedJson::pretty(result)) } else { Ok(ErasedJson::new(result)) }
+  Ok(StreamBodyAs::json_array(DB::get_items_doc_stream::<T>(db.clone(), query).await))
 }
 
 pub fn key_sub<T: GetIDFull>() -> Result<impl IntoResponse, (StatusCode, String)> {
