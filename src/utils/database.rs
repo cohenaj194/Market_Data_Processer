@@ -150,11 +150,16 @@ impl DB {
     }
   }
 
-  pub async fn get_items_doc<T: GetIDFull>(&self, filter: Document) -> Vec<Document> {
+  pub async fn get_items_doc<T: GetIDFull>(&self, query: &GetItemsDoc) -> Vec<Document> {
     let details = T::get_table_details();
     let collection: Collection<Document> = self.db.collection(&details.table);
 
-    match collection.find(filter).await {
+    match collection
+        .find(query.filter.clone())
+        .projection(query.projection.clone())
+        .sort(query.sort.clone())
+        .limit(query.limit)
+        .await {
       Ok(mut cursor) => {
         let mut result = vec![];
         while let Some(doc) = cursor.next().await {
@@ -264,4 +269,13 @@ impl DB {
       }
     }
   }
+}
+
+pub struct GetItemsDoc {
+  pub filter: Document,
+  pub projection: Document,
+  pub sort: Document,
+  pub beautify: bool,
+  pub fields: String,
+  pub limit: i64,
 }

@@ -40,7 +40,7 @@ fn app(db: DB, config: Config) -> Router {
 
   Router::new()
     // `GET /` goes to `root`
-    .route("/", get(achievements::json))
+    .route("/gw2/v1/achievements/json", get(achievements::json))
     // pass this in for everythign to us
       .with_state(db)
       .with_state(config)
