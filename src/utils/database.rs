@@ -2,15 +2,17 @@ use crate::get_env;
 use crate::utils::database_tables::Tables;
 use crate::utils::database_tables::get_tables;
 use chrono::{DateTime, SecondsFormat, Utc};
+
 use futures::Stream;
 use futures::stream::StreamExt;
 use mongodb::bson::{Bson, Document, doc};
 use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
 use mongodb::{Client, Collection, Database, IndexModel, bson};
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fmt::Debug;
+
 use struct_field_names_as_array::FieldNamesAsSlice;
 use trpl::ReceiverStream;
 
@@ -202,7 +204,14 @@ impl DB {
         while let Some(doc) = cursor.next().await {
           match doc {
             Ok(a) => {
-              tx.send(a).unwrap();
+              match tx.send(a) {
+                Ok(_e) => {
+                  // dbg!(_e);
+                }
+                Err(e) => {
+                  dbg!(e);
+                }
+              };
             }
             Err(e) => {
               dbg!(e);
@@ -307,6 +316,7 @@ impl DB {
   }
 }
 
+#[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct GetItemsDoc {
   pub filter: Document,
   pub projection: Document,

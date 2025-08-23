@@ -1,12 +1,17 @@
 use crate::utils::database::{DB, GetIDFull, GetItemsDoc};
-use axum::http::StatusCode;
+use axum::http::header::{self};
+use axum::http::{StatusCode, Uri};
 use axum::response::IntoResponse;
 use axum_extra::response::ErasedJson;
 use axum_streams::StreamBodyAs;
 use chrono::{DateTime, SecondsFormat, Utc};
+
+use futures::{Stream, StreamExt};
 use mongodb::bson::{Document, doc};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::HashMap;
+use trpl::ReceiverStream;
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 pub struct QueryPermitted {
@@ -246,6 +251,89 @@ pub async fn json_sub<T: GetIDFull + 'static>(
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
   let query = query_sorter(&params, &defaults, &permitted);
   Ok(StreamBodyAs::json_array(DB::get_items_doc_stream::<T>(db.clone(), query).await))
+}
+
+pub async fn csv_sub<T: GetIDFull + 'static>(
+  db: DB, params: HashMap<String, String>, uri: Uri, defaults: QueryDefaults, permitted: QueryPermitted,
+) -> Result<impl IntoResponse, (StatusCode, String)> {
+  let query = query_sorter(&params, &defaults, &permitted);
+
+  let stream = DB::get_items_doc_stream::<T>(db.clone(), query.clone()).await;
+  let csv = doc_to_csv(stream, query.fields.clone()).await;
+
+  let path = uri.path();
+  let filename = path.replace('/', "_").replace("_csv", ".csv");
+  let content_disposition = format!("attachment; filename=api-datawars2-ie{filename}");
+  let h = [(header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, content_disposition)];
+
+  Ok((h, StreamBodyAs::text(csv)))
+}
+
+async fn doc_to_csv(mut documents: impl Stream<Item = Document> + Unpin, fields: String) -> impl Stream<Item = String> {
+  let (tx, rx) = trpl::channel();
+
+  // the header
+  match tx.send(format!("{}\n", fields.clone())) {
+    Ok(_e) => {
+      // dbg!(_e);
+    }
+    Err(e) => {
+      dbg!(e);
+    }
+  };
+
+  let mut headers = vec![];
+  for header in fields.split(',') {
+    headers.push(header.to_string());
+  }
+
+  while let Some(x) = documents.next().await {
+    let mut row = String::new();
+
+    if let Ok(Value::Object(values)) = serde_json::to_value(&x) {
+      // iterate through each value
+      let mut first = true;
+      for header in &headers {
+        if first {
+          // for the next time
+          first = false;
+        } else {
+          row.push(',');
+        }
+
+        if let Some(value) = values.get(header) {
+          let entry = match value {
+            Value::Null => String::from(""),
+            Value::Bool(x) => {
+              format!("{x}")
+            }
+            Value::Number(x) => {
+              format!("{x}")
+            }
+            Value::String(x) => x.to_owned(),
+            Value::Array(_) => String::from(""),
+            Value::Object(_) => String::from(""),
+          };
+
+          // may need to do some validation of the text to ensure that its not needing any quiotes
+
+          row.push_str(entry.as_str());
+        }
+      }
+      row.push('\n');
+      // finish up with a new line
+      match tx.send(row) {
+        Ok(_e) => {
+          // dbg!(_e);
+        }
+        Err(e) => {
+          dbg!(e);
+        }
+      };
+    }
+  }
+
+  ReceiverStream::new(rx)
 }
 
 pub fn key_sub<T: GetIDFull>() -> Result<impl IntoResponse, (StatusCode, String)> {
