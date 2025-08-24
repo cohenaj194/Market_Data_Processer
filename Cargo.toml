@@ -1,0 +1,43 @@
+[package]
+name = "datawars2_api"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "get_build"
+
+[[bin]]
+name = "get_gems"
+
+[[bin]]
+name = "get_gemstore"
+
+[[bin]]
+name = "get_general"
+
+[[bin]]
+name = "get_itemData"
+
+[[bin]]
+name = "get_listings"
+
+[[bin]]
+name = "get_listings-processing"
+
+[dependencies]
+serde = "1"
+serde_json = "1"
+surf = "2.3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "full"] }
+mongodb = "3.2"
+dotenv = "0.15"
+futures = "0.3"
+chrono = "0.4"
+visdom = "1.0"
+substruct = "0.1"
+regex = "1.11"
+axum = "0.8.4"
+axum-extra = { version = "0.10.1", features = ["erased-json", "json-lines"] }
+axum-streams = { version = "0.23", features=["json", "csv", "protobuf", "text", "arrow"] }
+struct-field-names-as-array = "0.3.0"
+trpl = "0.2.0"
