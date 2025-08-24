@@ -1,15 +1,14 @@
-use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
+use chrono::SecondsFormat;
 use datawars2_api::utils::database::DB;
 use datawars2_api::utils::database_tables::{
   AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute, MarketTotal,
 };
-use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get};
+use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get, DateAgo};
 use mongodb::bson::doc;
 
 use std::collections::HashMap;
 use std::env;
 
-use std::ops::Sub;
 use tokio::task::JoinSet;
 
 #[tokio::main]
@@ -29,7 +28,7 @@ async fn main() {
   let ids = get_ids::<AllInfo>(&db, Some(doc! {"marketable": true})).await;
   // let ids = vec![19721];
 
-  let epoch = date_ago(DateAgo::Minutes, 0, None, None).timestamp();
+  let epoch = datawars2_api::date_ago(DateAgo::Minutes, 0, None, None).timestamp();
 
   match group {
     "min" => {
@@ -86,10 +85,10 @@ async fn process_min_to_hours(db: &DB, ids: &[i64]) {
 
         for item in &compress_minute(&item_data) {
           // dbg!(&item);
-          let hour_date = date_ago(DateAgo::Hours, 0, Some(item.date.clone()), None);
+          let hour_date = datawars2_api::date_ago(DateAgo::Hours, 0, Some(item.date.clone()), None);
           let hour_date_str = hour_date.to_rfc3339_opts(SecondsFormat::Secs, true);
           let hour_id = format!("{}_{}_hour", &hour_date_str, item.item_id);
-          let delete_date = date_ago(DateAgo::Days, -8, None, None);
+          let delete_date = datawars2_api::date_ago(DateAgo::Days, -8, None, None);
           merge_smaller(&mut tmp, item, &hour_id, &hour_date_str, Some(delete_date.timestamp()));
         }
 
@@ -153,10 +152,10 @@ async fn process_hours_to_days(db: &DB, ids: &[i64]) {
       let id2 = *id;
       // all this will have to be moved into its own thread or something
       requests.spawn(async move {
-        let now = date_ago(DateAgo::Minutes, 0, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
-        let day_ago_1 = date_ago(DateAgo::Days, 1, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
-        let day_ago_2 = date_ago(DateAgo::Days, 2, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
-        let day_ago_7 = date_ago(DateAgo::Days, 7, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let now = datawars2_api::date_ago(DateAgo::Minutes, 0, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let day_ago_1 = datawars2_api::date_ago(DateAgo::Days, 1, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let day_ago_2 = datawars2_api::date_ago(DateAgo::Days, 2, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let day_ago_7 = datawars2_api::date_ago(DateAgo::Days, 7, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
 
         let mut days_sub = vec![];
         let mut tmp = HashMap::new();
@@ -164,7 +163,7 @@ async fn process_hours_to_days(db: &DB, ids: &[i64]) {
         let item_data = db2.get_items::<MarketHour>(doc! {"itemID": id2}).await;
 
         for item in &item_data {
-          let hour_date = date_ago(DateAgo::Days, 0, Some(item.date.clone()), None);
+          let hour_date = datawars2_api::date_ago(DateAgo::Days, 0, Some(item.date.clone()), None);
           let hour_date_str = hour_date.to_rfc3339_opts(SecondsFormat::Secs, true);
           let hour_id = format!("{}_{}_day", &hour_date_str, item.item_id);
           let item_owned = item.to_owned();
@@ -279,10 +278,10 @@ async fn process_days_to_months(db: &DB, ids: &[i64]) {
       let id2 = *id;
       // all this will have to be moved into its own thread or something
       requests.spawn(async move {
-        let now = date_ago(DateAgo::Minutes, 0, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
-        let month_ago_1 = date_ago(DateAgo::Days, 30, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
-        let month_ago_3 = date_ago(DateAgo::Days, 90, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
-        let month_ago_12 = date_ago(DateAgo::Days, 365, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let now = datawars2_api::date_ago(DateAgo::Minutes, 0, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let month_ago_1 = datawars2_api::date_ago(DateAgo::Days, 30, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let month_ago_3 = datawars2_api::date_ago(DateAgo::Days, 90, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+        let month_ago_12 = datawars2_api::date_ago(DateAgo::Days, 365, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
 
         let mut last_day = HashMap::new();
 
@@ -297,7 +296,7 @@ async fn process_days_to_months(db: &DB, ids: &[i64]) {
         let item_data = db2.get_items::<MarketDay>(filter).await;
 
         for item in &item_data {
-          let hour_date = date_ago(DateAgo::Days, 0, Some(item.date.clone()), Some(1));
+          let hour_date = datawars2_api::date_ago(DateAgo::Days, 0, Some(item.date.clone()), Some(1));
           let hour_date_str = hour_date.to_rfc3339_opts(SecondsFormat::Secs, true);
 
           let item_owned = item.to_owned();
@@ -849,57 +848,6 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketBase>, to_merge: &Ma
   }
 
   existing_items.insert(id.to_string(), tmp);
-}
-
-enum DateAgo {
-  Minutes,
-  Hours,
-  Days,
-}
-fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, seconds: Option<i64>) -> DateTime<Utc> {
-  let mut date = match custom_start {
-    None => Utc::now(),
-    Some(x) => x.parse::<DateTime<Utc>>().unwrap_or_else(|e| {
-      dbg!(e);
-      Utc::now()
-    }),
-  };
-
-  let mut date_2 = NaiveDate::from_ymd_opt(date.year(), date.month(), date.day()).unwrap();
-
-  match period {
-    DateAgo::Minutes => {
-      let minute = if quantity as u32 <= date.minute() { date.minute() - quantity as u32 } else { 0 };
-
-      date = match date_2.and_hms_milli_opt(date.hour(), minute, 0, 0) {
-        Some(y) => y.and_utc(),
-        None => date,
-      };
-    }
-    DateAgo::Hours => {
-      let hour = if quantity as u32 <= date.hour() { date.hour() - quantity as u32 } else { 0 };
-
-      date = match date_2.and_hms_milli_opt(hour, 0, 0, 0) {
-        Some(y) => y.and_utc(),
-        None => date,
-      };
-    }
-    DateAgo::Days => {
-      let day = if quantity as u32 <= date.day() { date.day() - quantity as u32 } else { 0 };
-
-      date_2 = date_2.with_day(day).unwrap_or(date_2);
-      date = match date_2.and_hms_milli_opt(0, 0, 0, 0) {
-        Some(y) => y.and_utc(),
-        None => date,
-      };
-    }
-  }
-
-  if let Some(x) = seconds {
-    date = date.sub(TimeDelta::seconds(-x));
-  }
-
-  date
 }
 
 fn compress_minute(market_data: &[MarketMinute]) -> Vec<MarketBase> {

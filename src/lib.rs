@@ -1,14 +1,15 @@
 // proxy
 
-use crate::utils::database::{DB, GetIDFull, GetIDTypes};
+use crate::utils::database::{GetIDFull, GetIDTypes, DB};
 use crate::utils::database_tables::Cutoff;
 use crate::utils::proxy::Proxy;
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
 use dotenv::dotenv;
-use mongodb::bson::{Document, doc};
+use mongodb::bson::{doc, Document};
 use regex::Regex;
 use std::collections::HashSet;
 use std::env;
+use std::ops::Sub;
 use tokio::task::JoinSet;
 
 pub mod routes;
@@ -234,4 +235,56 @@ pub fn progression_cutoff_get(cutoff: &Cutoff, field: &f64) -> i64 {
     0.5 => cutoff._0_5,
     _ => 0,
   }
+}
+
+pub enum DateAgo {
+  Minutes,
+  Hours,
+  Days,
+}
+
+pub fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, seconds: Option<i64>) -> DateTime<Utc> {
+  let mut date = match custom_start {
+    None => Utc::now(),
+    Some(x) => x.parse::<DateTime<Utc>>().unwrap_or_else(|e| {
+      dbg!(e);
+      Utc::now()
+    }),
+  };
+
+  let mut date_2 = NaiveDate::from_ymd_opt(date.year(), date.month(), date.day()).unwrap();
+
+  match period {
+    DateAgo::Minutes => {
+      let minute = if quantity as u32 <= date.minute() { date.minute() - quantity as u32 } else { 0 };
+
+      date = match date_2.and_hms_milli_opt(date.hour(), minute, 0, 0) {
+        Some(y) => y.and_utc(),
+        None => date,
+      };
+    }
+    DateAgo::Hours => {
+      let hour = if quantity as u32 <= date.hour() { date.hour() - quantity as u32 } else { 0 };
+
+      date = match date_2.and_hms_milli_opt(hour, 0, 0, 0) {
+        Some(y) => y.and_utc(),
+        None => date,
+      };
+    }
+    DateAgo::Days => {
+      let day = if quantity as u32 <= date.day() { date.day() - quantity as u32 } else { 0 };
+
+      date_2 = date_2.with_day(day).unwrap_or(date_2);
+      date = match date_2.and_hms_milli_opt(0, 0, 0, 0) {
+        Some(y) => y.and_utc(),
+        None => date,
+      };
+    }
+  }
+
+  if let Some(x) = seconds {
+    date = date.sub(TimeDelta::seconds(-x));
+  }
+
+  date
 }
