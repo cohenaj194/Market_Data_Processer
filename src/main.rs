@@ -40,11 +40,17 @@ fn app(db: DB, config: Config) -> Router {
 
   Router::new()
     // `GET /` goes to `root`
+    // achievents done first as just the easiest
     .route("/gw2/v1/achievements/json", get(achievements::json))
     .route("/gw2/v1/achievements/key", get(achievements::key))
-    .route("/gw2/v1/items/json", get(items::json))
-    .route("/gw2/v1/items/csv", get(items::csv))
-    .route("/gw2/v1/items/g_csv", get(items::g_csv))
+    // the most important section
+    .route("/gw2/v1/items/json", get(items::all_info::json))
+    .route("/gw2/v1/items/csv", get(items::all_info::csv))
+    .route("/gw2/v1/items/g_csv", get(items::all_info::g_csv))
+    .route("/gw2/v1/items/json/{sorting}", get(items::all_info::json_sorted))
+    .route("/gw2/v1/items/keys", get(items::all_info::key))
+    .route("/gw2/v1/item_data/json", get(items::item_data::json))
+    .route("/gw2/v1/item_data/keys", get(items::item_data::key))
     // pass this in for everythign to us
     .with_state(db)
     .with_state(config)
