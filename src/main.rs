@@ -7,6 +7,8 @@ use datawars2_api::{
   utils::database::DB,
 };
 use serde::{Deserialize, Serialize};
+use tower::ServiceBuilder;
+use tower_http::cors::{Any, CorsLayer};
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Build {
@@ -35,6 +37,12 @@ fn app(db: DB, config: Config) -> Router {
     "[info]: {} {} ready to accept connections on port {} in {} environment.",
     &config.name, &config.version, &config.port, &config.environment
   );
+
+  let cors = CorsLayer::new()
+    // allow `GET` and `POST` when accessing the resource
+    .allow_methods(Any)
+    // allow requests from any origin
+    .allow_origin(Any);
 
   Router::new()
     // `GET /` goes to `root`
@@ -93,4 +101,5 @@ fn app(db: DB, config: Config) -> Router {
     // pass this in for everythign to us
     .with_state(db)
     .with_state(config)
+    .layer(ServiceBuilder::new().layer(cors))
 }
