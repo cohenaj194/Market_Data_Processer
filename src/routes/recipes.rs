@@ -1,6 +1,6 @@
 use crate::doc;
-use crate::utils::database_tables::{GemPriceCoins, Recipe, RecipesIngredients};
-use crate::utils::endpoint_res::{csv_sub, doc_to_csv, query_sorter};
+use crate::utils::database_tables::{Recipe, RecipesIngredients};
+use crate::utils::endpoint_res::{doc_to_csv, query_sorter};
 use crate::utils::{
   database::DB,
   endpoint_res::{QueryDefaults, QueryPermitted, json_sub},
@@ -15,13 +15,12 @@ use mongodb::bson;
 use mongodb::bson::Document;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use struct_field_names_as_array::FieldNamesAsSlice;
 use trpl::ReceiverStream;
 
 fn get_details() -> (QueryDefaults, QueryPermitted) {
   (
     QueryDefaults {
-      fields: vec![
+      fields: [
         "id",
         "chat_link",
         "disciplines",

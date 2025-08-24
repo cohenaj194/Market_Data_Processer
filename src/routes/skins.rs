@@ -13,7 +13,7 @@ use std::collections::HashMap;
 fn get_details() -> (QueryDefaults, QueryPermitted) {
   (
     QueryDefaults {
-      fields: vec!["id", "details", "flags", "icon", "name", "rarity", "restrictions", "type"].join(","),
+      fields: ["id", "details", "flags", "icon", "name", "rarity", "restrictions", "type"].join(","),
       find: doc! {},
       sort: doc! {"id": 1},
     },

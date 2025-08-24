@@ -266,7 +266,7 @@ pub mod market_total {
   fn get_details() -> (QueryDefaults, QueryPermitted) {
     (
       QueryDefaults {
-        fields: vec![
+        fields: [
           "date",
           "count",
           "buy_delisted",
