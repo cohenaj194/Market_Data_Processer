@@ -847,29 +847,29 @@ struct RecipesGuildIngredients {
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]
 #[serde(default)]
-struct RecipesIngredients {
-  count: i64,
-  item_id: i64,
+pub struct RecipesIngredients {
+  pub count: i64,
+  pub item_id: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct Recipe {
-  id: i64,
+  pub id: i64,
 
   achievement_id: Option<i64>,
   chat_link: Option<String>,
-  disciplines: Vec<String>,
+  pub disciplines: Vec<String>,
   #[serde(rename = "firstAdded")]
   first_added: Option<String>,
   #[serde(rename = "lastUpdate")]
-  last_update: Option<String>,
+  pub last_update: Option<String>,
   flags: Option<Vec<String>>,
   guild_ingredients: Option<Vec<RecipesGuildIngredients>>,
-  ingredients: Vec<RecipesIngredients>,
+  pub ingredients: Vec<RecipesIngredients>,
   min_rating: Option<i64>,
   name: Option<String>,
-  output_item_count: i64,
+  pub output_item_count: i64,
   pub output_item_id: i64,
   output_upgrade_id: Option<i64>,
   time_to_craft_ms: Option<i64>,

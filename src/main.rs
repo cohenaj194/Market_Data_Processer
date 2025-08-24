@@ -7,7 +7,7 @@ use axum::routing::get;
 
 use serde::{Deserialize, Serialize};
 
-use datawars2_api::routes::{achievements, items};
+use datawars2_api::routes::{achievements, items, recipes};
 use datawars2_api::{Config, get_env};
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -51,6 +51,11 @@ fn app(db: DB, config: Config) -> Router {
     .route("/gw2/v1/items/keys", get(items::all_info::key))
     .route("/gw2/v1/item_data/json", get(items::item_data::json))
     .route("/gw2/v1/item_data/keys", get(items::item_data::key))
+    // reciepes v1 has been depreciated for ages but never removed
+    // v2 has some slight customisations on the csv
+    .route("/gw2/v2/recipes", get(recipes::json))
+    .route("/gw2/v2/recipes/json", get(recipes::json))
+    .route("/gw2/v2/recipes/csv", get(recipes::csv))
     // pass this in for everythign to us
     .with_state(db)
     .with_state(config)

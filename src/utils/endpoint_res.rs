@@ -269,7 +269,7 @@ pub async fn csv_sub<T: GetIDFull + 'static>(
   Ok((h, StreamBodyAs::text(csv)))
 }
 
-async fn doc_to_csv(mut documents: impl Stream<Item = Document> + Unpin, fields: String) -> impl Stream<Item = String> {
+pub async fn doc_to_csv(mut documents: impl Stream<Item = Document> + Unpin, fields: String) -> impl Stream<Item = String> {
   let (tx, rx) = trpl::channel();
 
   // the header
