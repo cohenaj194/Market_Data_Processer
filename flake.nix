@@ -13,22 +13,31 @@
     };
   };
 
-  outputs = { self, nixpkgs, utils, naersk, nixpkgs-mozilla, ... }:
-    utils.lib.eachDefaultSystem (system:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      utils,
+      naersk,
+      nixpkgs-mozilla,
+      ...
+    }:
+    utils.lib.eachDefaultSystem (
+      system:
       let
         # rust specific stuff ehre
-        overrides =
-          (builtins.fromTOML (builtins.readFile ./rust-toolchain.toml));
+        overrides = (builtins.fromTOML (builtins.readFile ./rust-toolchain.toml));
 
         pkgs = (import nixpkgs) {
           inherit system;
 
           overlays = [ (import nixpkgs-mozilla) ];
         };
-        toolchain = (pkgs.rustChannelOf {
-          rustToolchain = ./rust-toolchain.toml;
-          sha256 = "sha256-Qxt8XAuaUR2OMdKbN4u8dBJOhSHxS+uS06Wl9+flVEk=";
-        }).rust;
+        toolchain =
+          (pkgs.rustChannelOf {
+            rustToolchain = ./rust-toolchain.toml;
+            sha256 = "sha256-Qxt8XAuaUR2OMdKbN4u8dBJOhSHxS+uS06Wl9+flVEk=";
+          }).rust;
 
         naersk' = pkgs.callPackage naersk {
           cargo = toolchain;
@@ -56,7 +65,8 @@
         # set the node version here
         nodejs' = pkgs.pkgs.nodejs_20;
 
-      in rec {
+      in
+      rec {
 
         devShell = pkgs.mkShell {
           name = "Dw2 build env";
@@ -76,37 +86,43 @@
           '';
         };
 
-        packages."${package_name}" = let
-          original = pkgs.mkYarnPackage {
+        packages."${package_name}" =
+          let
+            original = pkgs.mkYarnPackage {
+              name = "${package_name}";
+              buildInputs = [ nodejs' ];
+              src = ./.;
+              packageJSON = "${./package.json}";
+              yarnLock = "${./yarn.lock}";
+              buildPhase = "yarn build";
+            };
+            # takes teh outpout and makes it nicer
+          in
+          pkgs.stdenv.mkDerivation {
             name = "${package_name}";
-            buildInputs = [ nodejs' ];
-            src = ./.;
-            packageJSON = "${./package.json}";
-            yarnLock = "${./yarn.lock}";
-            buildPhase = "yarn build";
+            src = original;
+            installPhase = ''
+              mkdir -p $out
+              cp -R $src/libexec/${package_name_alt}/deps/${package_name_alt}/. $out
+              rm $out/node_modules
+              cp -R $src/libexec/${package_name_alt}/node_modules/. $out/node_modules
+            '';
           };
-          # takes teh outpout and makes it nicer
-        in pkgs.stdenv.mkDerivation {
-          name = "${package_name}";
-          src = original;
-          installPhase = ''
-            mkdir -p $out
-            cp -R $src/libexec/${package_name_alt}/deps/${package_name_alt}/. $out
-            rm $out/node_modules
-            cp -R $src/libexec/${package_name_alt}/node_modules/. $out/node_modules
-          '';
-        };
 
         defaultPackage = packages."${package_name}";
 
-        nixosModule = { lib, pkgs, config, ... }:
+        nixosModule =
+          {
+            lib,
+            pkgs,
+            config,
+            ...
+          }:
           with lib;
           let
             cfg = config.services."${package_name}";
 
-            service_name = script:
-              lib.strings.sanitizeDerivationName
-              ("${cfg.prefix}${cfg.user}@${script}");
+            service_name = script: lib.strings.sanitizeDerivationName ("${cfg.prefix}${cfg.user}@${script}");
 
             root_dir = self.defaultPackage."${system}";
 
@@ -116,16 +132,17 @@
                 description = "Dw2 API ${entry.script}";
                 wantedBy = [ ];
                 after = [ ];
-                serviceConfig = {
-                  Type = "oneshot";
-                  DynamicUser = true;
-                  ExecStart =
-                    "${nodejs'}/bin/node ${root_dir}${scripts_path}${entry.script}";
-                  WorkingDirectory = "${root_dir}";
-                  EnvironmentFile = "${cfg.config}";
-                } // lib.optionalAttrs (!(isNull entry.timeout)) {
-                  TimeoutStartSec = "${entry.timeout}";
-                };
+                serviceConfig =
+                  {
+                    Type = "oneshot";
+                    DynamicUser = true;
+                    ExecStart = "${nodejs'}/bin/node ${root_dir}${scripts_path}${entry.script}";
+                    WorkingDirectory = "${root_dir}";
+                    EnvironmentFile = "${cfg.config}";
+                  }
+                  // lib.optionalAttrs (!(isNull entry.timeout)) {
+                    TimeoutStartSec = "${entry.timeout}";
+                  };
               };
             };
 
@@ -204,7 +221,8 @@
 
             ];
 
-          in {
+          in
+          {
             options.services."${package_name}" = {
               enable = mkEnableOption "enable ${package_name}";
 
@@ -233,33 +251,38 @@
 
             config = mkIf cfg.enable {
 
-              systemd.services = lib.mkMerge ([{
-                "${cfg.prefix}${cfg.user}" = {
-                  description = "Dw2 API";
+              systemd.services = lib.mkMerge (
+                [
+                  {
+                    "${cfg.prefix}${cfg.user}" = {
+                      description = "Dw2 API";
 
-                  wantedBy = [ "multi-user.target" ];
-                  after = [ ];
-                  wants = [ ];
-                  serviceConfig = {
-                    # fill figure this out in teh future
-                    DynamicUser = true;
-                    Restart = "always";
-                    ExecStart = "${nodejs'}/bin/node ${root_dir}";
-                    WorkingDirectory = "${root_dir}";
-                    EnvironmentFile = "${cfg.config}";
-                  };
-                };
+                      wantedBy = [ "multi-user.target" ];
+                      after = [ ];
+                      wants = [ ];
+                      serviceConfig = {
+                        # fill figure this out in teh future
+                        DynamicUser = true;
+                        Restart = "always";
+                        ExecStart = "${nodejs'}/bin/node ${root_dir}";
+                        WorkingDirectory = "${root_dir}";
+                        EnvironmentFile = "${cfg.config}";
+                      };
+                    };
 
-                # add the other services
-              }] ++ (lib.lists.forEach scripts serviceGenerator));
+                    # add the other services
+                  }
+                ]
+                ++ (lib.lists.forEach scripts serviceGenerator)
+              );
 
               # timers to run the above services
-              systemd.timers =
-                lib.mkMerge (lib.lists.forEach scripts timerGenerator);
+              systemd.timers = lib.mkMerge (lib.lists.forEach scripts timerGenerator);
 
             };
 
           };
 
-      });
+      }
+    );
 }
