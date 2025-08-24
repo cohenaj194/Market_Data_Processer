@@ -252,31 +252,33 @@ pub fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, se
     }),
   };
 
-  let mut date_2 = NaiveDate::from_ymd_opt(date.year(), date.month(), date.day()).unwrap();
+  let date_2 = NaiveDate::from_ymd_opt(date.year(), date.month(), date.day()).unwrap();
 
   match period {
     DateAgo::Minutes => {
-      let minute = if quantity as u32 <= date.minute() { date.minute() - quantity as u32 } else { 0 };
-
-      date = match date_2.and_hms_milli_opt(date.hour(), minute, 0, 0) {
-        Some(y) => y.and_utc(),
+      date = match date_2.and_hms_milli_opt(date.hour(), date.minute(), 0, 0) {
+        Some(y) => match y.checked_sub_signed(TimeDelta::minutes(quantity)) {
+          None => date,
+          Some(x) => x.and_utc(),
+        },
         None => date,
       };
     }
     DateAgo::Hours => {
-      let hour = if quantity as u32 <= date.hour() { date.hour() - quantity as u32 } else { 0 };
-
-      date = match date_2.and_hms_milli_opt(hour, 0, 0, 0) {
-        Some(y) => y.and_utc(),
+      date = match date_2.and_hms_milli_opt(date.hour(), 0, 0, 0) {
+        Some(y) => match y.checked_sub_signed(TimeDelta::hours(quantity)) {
+          None => date,
+          Some(x) => x.and_utc(),
+        },
         None => date,
       };
     }
     DateAgo::Days => {
-      let day = if quantity as u32 <= date.day() { date.day() - quantity as u32 } else { 0 };
-
-      date_2 = date_2.with_day(day).unwrap_or(date_2);
       date = match date_2.and_hms_milli_opt(0, 0, 0, 0) {
-        Some(y) => y.and_utc(),
+        Some(y) => match y.checked_sub_signed(TimeDelta::days(quantity)) {
+          None => date,
+          Some(x) => x.and_utc(),
+        },
         None => date,
       };
     }
