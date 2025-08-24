@@ -1,11 +1,11 @@
 // proxy
 
-use crate::utils::database::{GetIDFull, GetIDTypes, DB};
+use crate::utils::database::{DB, GetIDFull, GetIDTypes};
 use crate::utils::database_tables::Cutoff;
 use crate::utils::proxy::Proxy;
 use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeDelta, Timelike, Utc};
 use dotenv::dotenv;
-use mongodb::bson::{doc, Document};
+use mongodb::bson::{Document, doc};
 use regex::Regex;
 use std::collections::HashSet;
 use std::env;

@@ -3,7 +3,7 @@ use datawars2_api::utils::database::DB;
 use datawars2_api::utils::database_tables::{
   AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute, MarketTotal,
 };
-use datawars2_api::{get_ids, get_progression_values, progression_cutoff_get, DateAgo};
+use datawars2_api::{DateAgo, get_ids, get_progression_values, progression_cutoff_get};
 use mongodb::bson::doc;
 
 use std::collections::HashMap;
