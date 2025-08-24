@@ -1,26 +1,71 @@
-image: node:latest
+# using better300 as a base
+# https://gitlab.com/silver_rust/better-300/-/blob/main/.gitlab-ci.yml?ref_type=heads
+image: rust:latest
 
 stages:
+  - lint
   - build
-  - test
   - deploy
 
 cache:
+  key: "$CI_JOB_NAME"
   paths:
-    - node_modules/
+    - target/
+
+# Set any required environment variables here
+variables:
+  RUST_BACKTRACE: FULL
 
 
-install_build:
+# clippy and fmt are magic
+# runs on all commits/branches
+lint-clippy:
+  stage: lint
+  script:
+    - rustup component add clippy
+    - rustc --version
+    - cargo version
+    - cargo clippy
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - changes:
+        - src/*
+        - cargo.*
+      when: always
+
+lint-fmt:
+  stage: lint
+  script:
+    - rustup component add rustfmt
+    - rustc --version
+    - cargo version
+    - cargo fmt -- --check
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - changes:
+        - src/*
+        - cargo.*
+      when: always
+
+
+# has to actually compile
+build:
   stage: build
   script:
-    - yarn
-    - yarn build
-  artifacts:
-    paths:
-      - node_modules/
-  only:
-    refs:
-      - main
+    - rustc --version
+    - cargo version
+    - cargo build --verbose
+    - RUST_BACKTRACE=1 cargo test --verbose
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - changes:
+        - src/*
+        - cargo.*
+      when: on_success
+
 
 # from https://docs.gitlab.com/ee/ci/pipelines/multi_project_pipelines.html
 # so simple to deploy now
