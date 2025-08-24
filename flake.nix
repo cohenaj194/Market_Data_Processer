@@ -36,7 +36,7 @@
         toolchain =
           (pkgs.rustChannelOf {
             rustToolchain = ./rust-toolchain.toml;
-            sha256 = "sha256-Qxt8XAuaUR2OMdKbN4u8dBJOhSHxS+uS06Wl9+flVEk=";
+            sha256 = "sha256-+9FmLhAOezBZCOziO0Qct1NOrfpjNsXxc/8I0c7BdKE=";
           }).rust;
 
         naersk' = pkgs.callPackage naersk {
@@ -58,21 +58,14 @@
           rustfmt
         ];
 
-        package_name = "api_dw2";
-        # name in teh package.json
-        package_name_alt = "gw2_api_market_data";
-
-        # set the node version here
-        nodejs' = pkgs.pkgs.nodejs_20;
-
+        package_name = "datawars2_api";
+        package_name_system = "api_dw2";
       in
       rec {
 
         devShell = pkgs.mkShell {
           name = "Dw2 build env";
           nativeBuildInputs = with pkgs; [
-            nodejs'
-            yarn
             rustup
             rustPlatform.bindgenHook
           ];
@@ -86,28 +79,15 @@
           '';
         };
 
-        packages."${package_name}" =
-          let
-            original = pkgs.mkYarnPackage {
-              name = "${package_name}";
-              buildInputs = [ nodejs' ];
-              src = ./.;
-              packageJSON = "${./package.json}";
-              yarnLock = "${./yarn.lock}";
-              buildPhase = "yarn build";
-            };
-            # takes teh outpout and makes it nicer
-          in
-          pkgs.stdenv.mkDerivation {
-            name = "${package_name}";
-            src = original;
-            installPhase = ''
-              mkdir -p $out
-              cp -R $src/libexec/${package_name_alt}/deps/${package_name_alt}/. $out
-              rm $out/node_modules
-              cp -R $src/libexec/${package_name_alt}/node_modules/. $out/node_modules
-            '';
-          };
+        packages."${package_name}" = naersk'.buildPackage {
+          pname = "${package_name}";
+          root = ./.;
+
+          buildInputs = [
+            pkgs.openssl
+            pkgs.pkg-config
+          ];
+        };
 
         defaultPackage = packages."${package_name}";
 
@@ -120,11 +100,9 @@
           }:
           with lib;
           let
-            cfg = config.services."${package_name}";
+            cfg = config.services."${package_name_system}";
 
             service_name = script: lib.strings.sanitizeDerivationName ("${cfg.prefix}${cfg.user}@${script}");
-
-            root_dir = self.defaultPackage."${system}";
 
             # oneshot scripts to run
             serviceGenerator = entry: {
@@ -136,8 +114,7 @@
                   {
                     Type = "oneshot";
                     DynamicUser = true;
-                    ExecStart = "${nodejs'}/bin/node ${root_dir}${scripts_path}${entry.script}";
-                    WorkingDirectory = "${root_dir}";
+                    ExecStart = "${self.defaultPackage."${system}"}/bin/${entry.script}";
                     EnvironmentFile = "${cfg.config}";
                   }
                   // lib.optionalAttrs (!(isNull entry.timeout)) {
@@ -161,60 +138,59 @@
             };
 
             # modify these
-            scripts_path = "/build/src/JS/";
             scripts = [
               # minute
               {
-                script = "controller_build.js";
+                script = "get_build";
                 timer = "*-*-* *:*:00";
                 timeout = null;
               }
               {
-                script = "controller_listings.js";
+                script = "get_listings";
                 timer = "*:0/4";
                 timeout = "180";
               }
               {
-                script = "controller_gems.js";
+                script = "get_gems";
                 timer = "*:0/15";
                 timeout = null;
               }
 
               # hour
               {
-                script = "controller_general.js";
+                script = "get_general";
                 timer = "*:00:00";
                 timeout = null;
               }
               {
-                script = "controller_itemData.js";
+                script = "get_itemData";
                 timer = "*:00:00";
                 timeout = null;
               }
+              #              {
+              #                script = "controller_misc.js";
+              #                timer = "*:00:00";
+              #                timeout = null;
+              #              }
               {
-                script = "controller_misc.js";
-                timer = "*:00:00";
-                timeout = null;
-              }
-              {
-                script = "controller_gemstore.js";
+                script = "get_gemstore";
                 timer = "*:00:00";
                 timeout = null;
               }
 
               # controller_listingsProcessing
               {
-                script = "controller_listingsProcessing.js min";
+                script = "get_listings-processing min";
                 timer = "*:00/15";
                 timeout = null;
               }
               {
-                script = "controller_listingsProcessing.js hour";
+                script = "get_listings-processing hour";
                 timer = "00/4:00";
                 timeout = null;
               }
               {
-                script = "controller_listingsProcessing.js day";
+                script = "get_listings-processing day";
                 timer = "00:30:00";
                 timeout = null;
               }
@@ -223,7 +199,7 @@
 
           in
           {
-            options.services."${package_name}" = {
+            options.services."${package_name_system}" = {
               enable = mkEnableOption "enable ${package_name}";
 
               config = mkOption rec {
@@ -264,8 +240,7 @@
                         # fill figure this out in teh future
                         DynamicUser = true;
                         Restart = "always";
-                        ExecStart = "${nodejs'}/bin/node ${root_dir}";
-                        WorkingDirectory = "${root_dir}";
+                        ExecStart = "${self.defaultPackage."${system}"}/bin/${package_name}";
                         EnvironmentFile = "${cfg.config}";
                       };
                     };
