@@ -161,6 +161,9 @@ pub fn query_sorter(params: &HashMap<String, String>, defaults: &QueryDefaults, 
     };
 
     for field in fields.split(',') {
+      if field.is_empty() {
+        continue;
+      }
       projection.insert(field, 1);
     }
     result.projection = projection;
