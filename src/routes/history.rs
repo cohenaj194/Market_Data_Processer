@@ -1,13 +1,15 @@
-use crate::doc;
-use crate::utils::endpoint_res::csv_sub;
-use crate::utils::{
-  database::DB,
-  endpoint_res::{QueryDefaults, QueryPermitted, json_sub},
+use crate::{
+  doc,
+  utils::{
+    database::DB,
+    endpoint_res::{QueryDefaults, QueryPermitted, csv_sub, json_sub},
+  },
 };
-use axum::extract::{Query, State};
-use axum::http::StatusCode;
-use axum::http::Uri;
-use axum::response::IntoResponse;
+use axum::{
+  extract::{Query, State},
+  http::{StatusCode, Uri},
+  response::IntoResponse,
+};
 use std::collections::HashMap;
 
 fn history_sort(defaults: &mut QueryDefaults, params: &HashMap<String, String>) {
@@ -173,9 +175,10 @@ pub mod market_hour {
 
 pub mod day {
   use super::*;
-  use crate::utils::database_tables::MarketDay;
-  use crate::utils::endpoint_res::query_sorter;
-  use crate::{DateAgo, date_ago};
+  use crate::{
+    DateAgo, date_ago,
+    utils::{database_tables::MarketDay, endpoint_res::query_sorter},
+  };
   use axum_streams::StreamBodyAs;
   use chrono::SecondsFormat;
 

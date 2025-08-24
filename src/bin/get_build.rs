@@ -1,8 +1,8 @@
 use chrono::{DateTime, SecondsFormat, Utc};
-use datawars2_api::get_build;
-use datawars2_api::utils::database::DB;
-use datawars2_api::utils::database_tables::Build;
-use datawars2_api::utils::proxy::Proxy;
+use datawars2_api::{
+  get_build,
+  utils::{database::DB, database_tables::Build, proxy::Proxy},
+};
 use mongodb::bson::doc;
 
 #[tokio::main]

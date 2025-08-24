@@ -1,14 +1,12 @@
 pub mod utils;
 
-use datawars2_api::utils::database::DB;
-
-use axum::Router;
-use axum::routing::get;
-
+use axum::{Router, routing::get};
+use datawars2_api::{
+  Config, get_env,
+  routes::{achievements, build, currencies, gems, gems_store, history, items, recipes, skins, status},
+  utils::database::DB,
+};
 use serde::{Deserialize, Serialize};
-
-use datawars2_api::routes::{achievements, build, currencies, gems, gems_store, history, items, recipes, skins, status};
-use datawars2_api::{Config, get_env};
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Build {

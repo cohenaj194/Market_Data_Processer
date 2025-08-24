@@ -1,14 +1,15 @@
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
-use datawars2_api::utils::database::{DB, GetID, GetIDFull, GetIDTypes, TableDetails};
-use datawars2_api::utils::database_tables::{
-  AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoSnatchIt, AllInfoSnipeIt, Cutoff, MarketMinute,
+use datawars2_api::{
+  get_endpoint_data, get_id_strings, set_on_insert,
+  utils::{
+    database::{DB, GetID, GetIDFull, GetIDTypes, TableDetails},
+    database_tables::{AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoSnatchIt, AllInfoSnipeIt, Cutoff, MarketMinute},
+    proxy::Proxy,
+  },
 };
-use datawars2_api::utils::proxy::Proxy;
-use datawars2_api::{get_endpoint_data, get_id_strings, set_on_insert};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
-use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::{cmp::Ordering, collections::HashMap};
 use struct_field_names_as_array::FieldNamesAsSlice;
 
 #[derive(Serialize, Deserialize, Debug, Default, Clone)]

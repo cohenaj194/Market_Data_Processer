@@ -1,7 +1,11 @@
-use datawars2_api::utils::database::DB;
-use datawars2_api::utils::database_tables::{GemStoreCatalog, GemStoreCategories, GemStoreIndex};
-use datawars2_api::utils::proxy::Proxy;
-use datawars2_api::{get_build, set_on_insert};
+use datawars2_api::{
+  get_build, set_on_insert,
+  utils::{
+    database::DB,
+    database_tables::{GemStoreCatalog, GemStoreCategories, GemStoreIndex},
+    proxy::Proxy,
+  },
+};
 use mongodb::bson::doc;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

@@ -1,6 +1,10 @@
-use datawars2_api::utils::database::DB;
-use datawars2_api::utils::database_tables::{AllInfoStats, Item, ItemDetails, ItemStat};
-use datawars2_api::{get_darths_cdn, set_on_insert};
+use datawars2_api::{
+  get_darths_cdn, set_on_insert,
+  utils::{
+    database::DB,
+    database_tables::{AllInfoStats, Item, ItemDetails, ItemStat},
+  },
+};
 use mongodb::bson::doc;
 use regex::Regex;
 use std::collections::HashMap;

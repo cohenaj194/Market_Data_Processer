@@ -1,18 +1,16 @@
-use crate::get_env;
-use crate::utils::database_tables::Tables;
-use crate::utils::database_tables::get_tables;
+use crate::{
+  get_env,
+  utils::database_tables::{Tables, get_tables},
+};
 use chrono::{DateTime, SecondsFormat, Utc};
-
-use futures::Stream;
-use futures::stream::StreamExt;
-use mongodb::bson::{Bson, Document, doc};
-use mongodb::options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel};
-use mongodb::{Client, Collection, Database, IndexModel, bson};
-use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
-use std::error::Error;
-use std::fmt::Debug;
-
+use futures::{Stream, stream::StreamExt};
+use mongodb::{
+  Client, Collection, Database, IndexModel, bson,
+  bson::{Bson, Document, doc},
+  options::{ClientOptions, IndexOptions, UpdateOneModel, WriteModel},
+};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use std::{error::Error, fmt::Debug};
 use struct_field_names_as_array::FieldNamesAsSlice;
 use trpl::ReceiverStream;
 

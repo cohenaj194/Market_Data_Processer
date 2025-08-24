@@ -1,14 +1,17 @@
-use crate::doc;
-use crate::utils::endpoint_res::csv_sub;
-use crate::utils::{
-  database::DB,
-  endpoint_res::{QueryDefaults, QueryPermitted, json_sub},
+use crate::{
+  doc,
+  utils::{
+    database::DB,
+    endpoint_res::{QueryDefaults, QueryPermitted, csv_sub, json_sub},
+  },
 };
-use axum::extract::{Query, State};
-use axum::http::StatusCode;
-use axum::http::Uri;
-use axum::response::IntoResponse;
+use axum::{
+  extract::{Query, State},
+  http::{StatusCode, Uri},
+  response::IntoResponse,
+};
 use std::collections::HashMap;
+
 fn get_details() -> (QueryDefaults, QueryPermitted) {
   (
     QueryDefaults {

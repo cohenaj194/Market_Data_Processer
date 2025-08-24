@@ -1,11 +1,14 @@
 use crate::utils::database::{DB, GetIDFull, GetItemsDoc};
-use axum::http::header::{self};
-use axum::http::{StatusCode, Uri};
-use axum::response::IntoResponse;
+use axum::{
+  http::{
+    StatusCode, Uri,
+    header::{self},
+  },
+  response::IntoResponse,
+};
 use axum_extra::response::ErasedJson;
 use axum_streams::StreamBodyAs;
 use chrono::{DateTime, SecondsFormat, Utc};
-
 use futures::{Stream, StreamExt};
 use mongodb::bson::{Document, doc};
 use serde::{Deserialize, Serialize};

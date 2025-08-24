@@ -3,8 +3,10 @@
 
 use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
-use std::fmt;
+use std::{
+  collections::{HashMap, HashSet},
+  fmt,
+};
 use struct_field_names_as_array::FieldNamesAsSlice;
 use substruct::substruct;
 

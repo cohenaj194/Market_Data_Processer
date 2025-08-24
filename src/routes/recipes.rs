@@ -1,18 +1,19 @@
-use crate::doc;
-use crate::utils::database_tables::{Recipe, RecipesIngredients};
-use crate::utils::endpoint_res::{doc_to_csv, query_sorter};
-use crate::utils::{
-  database::DB,
-  endpoint_res::{QueryDefaults, QueryPermitted, json_sub},
+use crate::{
+  doc,
+  utils::{
+    database::DB,
+    database_tables::{Recipe, RecipesIngredients},
+    endpoint_res::{QueryDefaults, QueryPermitted, doc_to_csv, json_sub, query_sorter},
+  },
 };
-use axum::extract::{Query, State};
-use axum::http::Uri;
-use axum::http::{StatusCode, header};
-use axum::response::IntoResponse;
+use axum::{
+  extract::{Query, State},
+  http::{StatusCode, Uri, header},
+  response::IntoResponse,
+};
 use axum_streams::StreamBodyAs;
 use futures::{Stream, StreamExt};
-use mongodb::bson;
-use mongodb::bson::Document;
+use mongodb::{bson, bson::Document};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use trpl::ReceiverStream;

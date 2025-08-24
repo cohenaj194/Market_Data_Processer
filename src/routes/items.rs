@@ -1,8 +1,12 @@
-use crate::utils::database::DB;
-use crate::utils::endpoint_res::{QueryDefaults, QueryPermitted, csv_sub, json_sub, key_sub};
-use axum::extract::{Path, Query, State};
-use axum::http::{StatusCode, Uri};
-use axum::response::IntoResponse;
+use crate::utils::{
+  database::DB,
+  endpoint_res::{QueryDefaults, QueryPermitted, csv_sub, json_sub, key_sub},
+};
+use axum::{
+  extract::{Path, Query, State},
+  http::{StatusCode, Uri},
+  response::IntoResponse,
+};
 use mongodb::bson::doc;
 use std::collections::HashMap;
 

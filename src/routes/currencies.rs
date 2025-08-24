@@ -1,13 +1,16 @@
-use crate::doc;
-use crate::utils::database_tables::Currency;
-use crate::utils::endpoint_res::key_sub;
-use crate::utils::{
-  database::DB,
-  endpoint_res::{QueryDefaults, QueryPermitted, json_sub},
+use crate::{
+  doc,
+  utils::{
+    database::DB,
+    database_tables::Currency,
+    endpoint_res::{QueryDefaults, QueryPermitted, json_sub, key_sub},
+  },
 };
-use axum::extract::{Query, State};
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
+use axum::{
+  extract::{Query, State},
+  http::StatusCode,
+  response::IntoResponse,
+};
 use std::collections::HashMap;
 
 fn get_details() -> (QueryDefaults, QueryPermitted) {

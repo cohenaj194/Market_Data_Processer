@@ -1,10 +1,16 @@
-use datawars2_api::set_on_insert;
-use datawars2_api::utils::database::{DB, GetIDFull};
-use datawars2_api::utils::database_tables::{Achievement, AllInfoLocale, AllInfoRecipe, Currency, Item, ItemStat, Recipe, Skin};
-use datawars2_api::utils::proxy::Proxy;
+use datawars2_api::{
+  set_on_insert,
+  utils::{
+    database::{DB, GetIDFull},
+    database_tables::{Achievement, AllInfoLocale, AllInfoRecipe, Currency, Item, ItemStat, Recipe, Skin},
+    proxy::Proxy,
+  },
+};
 use mongodb::bson::{Bson, Document, doc};
-use std::collections::{HashMap, HashSet};
-use std::env;
+use std::{
+  collections::{HashMap, HashSet},
+  env,
+};
 
 #[tokio::main]
 async fn main() {
