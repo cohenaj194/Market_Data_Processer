@@ -43,3 +43,4 @@ struct-field-names-as-array = "0.3.0"
 trpl = "0.2.0"
 tower-http = { version = "0.6.6", features = ["cors"] }
 tower = "0.5.2"
+serde_with = "3.14.0"

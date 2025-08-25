@@ -1,4 +1,4 @@
-use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, SecondsFormat, Utc};
 use datawars2_api::{
   get_endpoint_data, get_id_strings, set_on_insert,
   utils::{
@@ -264,14 +264,14 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
       buy_min: data_raw.sells[0].unit_price,
       buy_max: price_point.unit_price,
       quantity: snipe_it_quantity_temp,
-      avg_buy_price: snipe_it_value_temp / snipe_it_quantity_temp,
+      avg_buy_price: snipe_it_value_temp as f64 / snipe_it_quantity_temp as f64,
       sell_price: price_point.unit_price,
     });
   }
 
   snipe_it_tmp_array.sort_by(|a, b| {
-    let a_sorting = (a.buy_max - a.avg_buy_price) as f64 / (a.quantity * a.quantity) as f64;
-    let b_sorting = (b.buy_max - b.avg_buy_price) as f64 / (b.quantity * b.quantity) as f64;
+    let a_sorting = (a.buy_max as f64 - a.avg_buy_price) / (a.quantity * a.quantity) as f64;
+    let b_sorting = (b.buy_max as f64 - b.avg_buy_price) / (b.quantity * b.quantity) as f64;
 
     a_sorting.partial_cmp(&b_sorting).unwrap_or(Ordering::Equal)
   });
@@ -312,13 +312,12 @@ fn process_data_raw(data_raw: &ListingsApi, existing: Option<&AllInfoMarketExist
   tmp.roi = ((profit / tmp.buy_price as f64) * 10000.0).round() / 10000.0;
   tmp.profit = profit as i64;
 
-  let past = now.checked_sub_signed(TimeDelta::hours(-3)).unwrap_or_else(Utc::now);
   let market_data = MarketMinute {
     id: format!("{}_{}", tmp.last_update, tmp.id),
     date: tmp.last_update.to_owned(),
-    delete_date: past.timestamp(),
+    // delete_date: past.timestamp(),
     item_id: tmp.id,
-    iso: tmp.last_update.to_owned(),
+    // iso: tmp.last_update.to_owned(),
     last_update: tmp.last_update.to_owned(),
     buy_listings: tmp.buy_listings,
     buy_price: tmp.buy_price,

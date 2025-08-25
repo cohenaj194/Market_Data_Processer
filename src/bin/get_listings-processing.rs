@@ -3,7 +3,7 @@ use datawars2_api::{
   DateAgo, get_ids, get_progression_values, progression_cutoff_get,
   utils::{
     database::DB,
-    database_tables::{AllInfo, AllInfoDay, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute, MarketTotal},
+    database_tables::{AllInfoDay, AllInfoID, AllInfoMonth, Cutoff, MarketBase, MarketDay, MarketHour, MarketMinute, MarketTotal},
   },
 };
 use mongodb::bson::doc;
@@ -24,26 +24,27 @@ async fn main() {
     }
   };
 
-  let ids = get_ids::<AllInfo>(&db, Some(doc! {"marketable": true})).await;
+  let ids = get_ids::<AllInfoID>(&db, Some(doc! {"marketable": true})).await;
   // let ids = vec![19721];
-
-  let epoch = datawars2_api::date_ago(DateAgo::Minutes, 0, None, None).timestamp();
 
   match group {
     "min" => {
       // process the minutes
       process_min_to_hours(&db, &ids).await;
 
+      let delete_date = datawars2_api::date_ago(DateAgo::Hours, 3, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
       // delete the old minutes
-      db.delete_bulk::<MarketMinute>(doc! { "deleteDate": { "$lt": epoch } }).await;
+      db.delete_bulk::<MarketMinute>(doc! { "date": { "$lt": delete_date } }).await;
     }
 
     "hour" => {
       // process the minutes
       process_hours_to_days(&db, &ids).await;
 
+      let delete_date = datawars2_api::date_ago(DateAgo::Days, 8, None, None).to_rfc3339_opts(SecondsFormat::Secs, true);
+
       // delete the old hours
-      db.delete_bulk::<MarketHour>(doc! { "deleteDate": { "$lt": epoch } }).await;
+      db.delete_bulk::<MarketHour>(doc! { "date": { "$lt": delete_date } }).await;
     }
 
     "day" => {
@@ -730,23 +731,15 @@ fn min_max_average(all_data: &mut MarketBase) {
   }
 }
 
-fn merge_smaller(existing_items: &mut HashMap<String, MarketBase>, to_merge: &MarketBase, id: &str, date: &str, delete_date: Option<i64>) {
+fn merge_smaller(existing_items: &mut HashMap<String, MarketBase>, to_merge: &MarketBase, id: &str, date: &str, _delete_date: Option<i64>) {
   let mut tmp = match existing_items.get(id) {
     Some(x) => x.to_owned(),
-    None => {
-      let mut tmp = MarketBase {
-        id: id.to_owned(),
-        item_id: to_merge.item_id,
-        date: date.to_owned(),
-        ..Default::default()
-      };
-
-      if let Some(x) = delete_date {
-        tmp.delete_date = x;
-      }
-
-      tmp
-    }
+    None => MarketBase {
+      id: id.to_owned(),
+      item_id: to_merge.item_id,
+      date: date.to_owned(),
+      ..Default::default()
+    },
   };
 
   {
