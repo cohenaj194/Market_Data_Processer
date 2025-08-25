@@ -1799,6 +1799,7 @@ impl GetID for MarketMinute {
 }
 
 #[substruct(MarketHour, MarketDay, MarketMerged)]
+#[serde_as]
 #[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct MarketBase {
@@ -1823,52 +1824,71 @@ pub struct MarketBase {
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub buy_listed: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_price_avg: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_price_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_price_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_price_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_quantity_avg: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_quantity_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_quantity_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_quantity_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub buy_sold: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub buy_value: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_count: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_delisted: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_delisted_value: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_listed: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_price_avg: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_price_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_price_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_price_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_quantity_avg: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_quantity_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_quantity_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_quantity_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_sold: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
+  #[serde_as(deserialize_as = "DefaultOnError")]
   pub sell_value: i64,
 
   // for MarketMerged

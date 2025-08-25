@@ -28,6 +28,7 @@ impl From<GetIDTypes> for Bson {
   }
 }
 
+#[derive(Debug)]
 pub struct TableDetails {
   pub index: String,
   pub table: String,
@@ -124,6 +125,47 @@ impl DB {
       dbg!(e);
       None
     })
+  }
+
+  /// Testing if items are correct when pulling them from teh DB
+  pub async fn get_items_test<T: GetIDFull>(&self, filter: Document) -> Vec<T> {
+    let details = T::get_table_details();
+    let collection: Collection<Document> = self.db.collection(&details.table);
+
+    match collection.find(filter.clone()).await {
+      Ok(mut cursor) => {
+        let mut result = vec![];
+        while let Some(doc) = cursor.next().await {
+          match doc.clone() {
+            Ok(a) => match bson::from_document::<T>(a.clone()) {
+              Ok(a) => {
+                result.push(a);
+              }
+              Err(e) => {
+                dbg!(e);
+                dbg!(&a);
+                dbg!(&details);
+                dbg!(&filter);
+                std::process::exit(0);
+              }
+            },
+            Err(e) => {
+              dbg!(e);
+              dbg!(&doc);
+              dbg!(&details);
+              dbg!(&filter);
+              std::process::exit(0);
+            }
+          }
+        }
+
+        result
+      }
+      Err(e) => {
+        dbg!(e);
+        vec![]
+      }
+    }
   }
 
   pub async fn get_items<T: GetIDFull>(&self, filter: Document) -> Vec<T> {
