@@ -322,6 +322,23 @@ pub async fn doc_to_csv(mut documents: impl Stream<Item = Document> + Unpin, fie
             Value::Object(_) => String::from(""),
           };
 
+          let entry = match (entry.contains(","), entry.contains('"')) {
+            (false, false) => entry,
+            (_, _) => {
+              let mut tmp = String::from('"');
+              for c in entry.chars() {
+                if c == '"' {
+                  // as per the spec all double quotes mut be prepended
+                  tmp.push('"');
+                }
+                tmp.push(c);
+              }
+              // close it out with another double quote to make teh line quoted
+              tmp.push('"');
+              tmp
+            }
+          };
+
           // may need to do some validation of the text to ensure that its not needing any quiotes
 
           row.push_str(entry.as_str());
