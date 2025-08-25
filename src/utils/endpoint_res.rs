@@ -112,6 +112,7 @@ fn filter_sorter(filter: &str) -> Option<Document> {
       }
       &_ => {
         result.insert(field.to_owned(), search_term.to_owned());
+        modified = true;
       }
     }
   }
