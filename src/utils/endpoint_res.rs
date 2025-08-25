@@ -67,11 +67,11 @@ fn filter_sorter(filter: &str) -> Option<Document> {
 
     let lowercase = search_term.to_ascii_lowercase();
     match lowercase.as_str() {
-      "TRUE" => {
+      "true" => {
         result.insert(field.to_owned(), true);
         modified = true;
       }
-      "FALSE" => {
+      "false" => {
         result.insert(field.to_owned(), false);
         modified = true;
       }
