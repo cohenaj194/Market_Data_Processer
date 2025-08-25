@@ -174,7 +174,8 @@ pub fn query_sorter(params: &HashMap<String, String>, defaults: &QueryDefaults, 
   {
     let mut ids = vec![];
     for id in x.split(',') {
-      if let Ok(y) = id.parse::<i64>() {
+      let trimmed = id.trim();
+      if let Ok(y) = trimmed.parse::<i64>() {
         ids.push(doc! {"id": y});
       }
     }
