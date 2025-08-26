@@ -60,7 +60,26 @@ pub async fn json(State(db): State<DB>, Query(params): Query<HashMap<String, Str
 pub async fn csv(State(db): State<DB>, Query(params): Query<HashMap<String, String>>, uri: Uri) -> Result<impl IntoResponse, (StatusCode, String)> {
   let (defaults, permitted) = get_details();
 
-  let query = query_sorter(&params, &defaults, &permitted);
+  let mut query = query_sorter(&params, &defaults, &permitted);
+
+  query.fields = [
+    "id",
+    "createdBy",
+    "output",
+    "outputQuantity",
+    "lastUpdate",
+    "item_1_id",
+    "item_1_quantity",
+    "item_2_id",
+    "item_2_quantity",
+    "item_3_id",
+    "item_3_quantity",
+    "item_4_id",
+    "item_4_quantity",
+    "item_5_id",
+    "item_5_quantity",
+  ]
+  .join(",");
 
   let stream = DB::get_items_doc_stream::<Recipe>(db.clone(), query.clone()).await;
 
