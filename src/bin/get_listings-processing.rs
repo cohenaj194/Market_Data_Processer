@@ -546,7 +546,7 @@ fn process_all_info_month(tmp: &mut AllInfoMonth, item: &MarketBase, month: &str
 // from https://rust-lang-nursery.github.io/rust-cookbook/science/mathematics/statistics.html
 fn mean(data: &MinMaxAvg) -> Option<f64> {
   match data.count {
-    positive if positive > 0 => Some(data.sum as f64 / data.count as f64),
+    positive if positive > 0 => Some(data.sum / data.count as f64),
     _ => None,
   }
 }
@@ -569,28 +569,8 @@ fn std_deviation(details: &MinMaxAvg, data: &[i64]) -> Option<f64> {
     _ => None,
   }
 }
-
-fn std_deviation_f64(details: &MinMaxAvg, data: &[f64]) -> Option<f64> {
-  match (details.avg, details.count) {
-    (Some(data_mean), count) if count > 0 => {
-      let variance = data
-        .iter()
-        .map(|value| {
-          let diff = data_mean - value;
-
-          diff * diff
-        })
-        .sum::<f64>()
-        / count as f64;
-
-      Some(variance.sqrt())
-    }
-    _ => None,
-  }
-}
-
 struct MinMaxAvg {
-  sum: i64,
+  sum: f64,
   count: usize,
   min: i64,
   max: i64,
@@ -599,7 +579,7 @@ struct MinMaxAvg {
 }
 fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   let mut result = MinMaxAvg {
-    sum: 0,
+    sum: 0.0,
     count: 0,
     min: i64::MAX,
     max: i64::MIN,
@@ -614,7 +594,7 @@ fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
     result.count += 1;
 
     let item_i64 = *item;
-    result.sum += item_i64;
+    result.sum += item_i64 as f64;
 
     if item_i64 > result.max {
       result.max = item_i64;
@@ -634,43 +614,6 @@ fn min_max_avg_i64(data: &[i64]) -> MinMaxAvg {
   result
 }
 
-fn min_max_avg_f64(data: &[f64]) -> MinMaxAvg {
-  let mut result = MinMaxAvg {
-    sum: 0,
-    count: 0,
-    min: i64::MAX,
-    max: i64::MIN,
-    avg: None,
-    std: None,
-  };
-
-  for item in data {
-    if item <= &0.0 {
-      continue;
-    }
-    result.count += 1;
-
-    let item_i64 = *item as i64;
-    result.sum += item_i64;
-
-    if item_i64 > result.max {
-      result.max = item_i64;
-    }
-    if item_i64 < result.min {
-      result.min = item_i64;
-    }
-  }
-
-  result.avg = mean(&result);
-  result.std = std_deviation_f64(&result, data);
-
-  if result.min == i64::MAX {
-    result.min = 0;
-  }
-
-  result
-}
-
 fn min_max_average(all_data: &mut MarketBase) {
   // let fields = ["buy_price", "sell_price","buy_quantity", "sell_quantity" ]
 
@@ -682,8 +625,8 @@ fn min_max_average(all_data: &mut MarketBase) {
     all_data.buy_price_max = processed.max;
     all_data.buy_price_array_max = vec![];
 
-    let processed = min_max_avg_f64(&all_data.buy_price_array_avg_sd);
-    all_data.buy_price_avg = processed.avg.unwrap_or_default();
+    let processed = min_max_avg_i64(&all_data.buy_price_array_avg_sd);
+    all_data.buy_price_avg = processed.avg.unwrap_or_default() as i64;
     all_data.buy_price_stdev = processed.std.unwrap_or_default();
     all_data.buy_price_array_avg_sd = vec![];
   }
@@ -696,8 +639,8 @@ fn min_max_average(all_data: &mut MarketBase) {
     all_data.sell_price_max = processed.max;
     all_data.sell_price_array_max = vec![];
 
-    let processed = min_max_avg_f64(&all_data.sell_price_array_avg_sd);
-    all_data.sell_price_avg = processed.avg.unwrap_or_default();
+    let processed = min_max_avg_i64(&all_data.sell_price_array_avg_sd);
+    all_data.sell_price_avg = processed.avg.unwrap_or_default() as i64;
     all_data.sell_price_stdev = processed.std.unwrap_or_default();
     all_data.sell_price_array_avg_sd = vec![];
   }
@@ -710,8 +653,8 @@ fn min_max_average(all_data: &mut MarketBase) {
     all_data.buy_quantity_max = processed.max;
     all_data.buy_quantity_array_max = vec![];
 
-    let processed = min_max_avg_f64(&all_data.buy_quantity_array_avg_sd);
-    all_data.buy_quantity_avg = processed.avg.unwrap_or_default();
+    let processed = min_max_avg_i64(&all_data.buy_quantity_array_avg_sd);
+    all_data.buy_quantity_avg = processed.avg.unwrap_or_default() as i64;
     all_data.buy_quantity_stdev = processed.std.unwrap_or_default();
     all_data.buy_quantity_array_avg_sd = vec![];
   }
@@ -724,8 +667,8 @@ fn min_max_average(all_data: &mut MarketBase) {
     all_data.sell_quantity_max = processed.max;
     all_data.sell_quantity_array_max = vec![];
 
-    let processed = min_max_avg_f64(&all_data.sell_quantity_array_avg_sd);
-    all_data.sell_quantity_avg = processed.avg.unwrap_or_default();
+    let processed = min_max_avg_i64(&all_data.sell_quantity_array_avg_sd);
+    all_data.sell_quantity_avg = processed.avg.unwrap_or_default() as i64;
     all_data.sell_quantity_stdev = processed.std.unwrap_or_default();
     all_data.sell_quantity_array_avg_sd = vec![];
   }
@@ -746,13 +689,13 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketBase>, to_merge: &Ma
     if to_merge.buy_quantity != 0 {
       tmp.buy_quantity_array_min.push(to_merge.buy_quantity);
       tmp.buy_quantity_array_max.push(to_merge.buy_quantity);
-      tmp.buy_quantity_array_avg_sd.push(to_merge.buy_quantity as f64);
+      tmp.buy_quantity_array_avg_sd.push(to_merge.buy_quantity);
     }
 
     if to_merge.buy_price != 0 {
       tmp.buy_price_array_min.push(to_merge.buy_price);
       tmp.buy_price_array_max.push(to_merge.buy_price);
-      tmp.buy_price_array_avg_sd.push(to_merge.buy_price as f64);
+      tmp.buy_price_array_avg_sd.push(to_merge.buy_price);
     }
 
     for item in &to_merge.buy_quantity_array_min {
@@ -777,13 +720,13 @@ fn merge_smaller(existing_items: &mut HashMap<String, MarketBase>, to_merge: &Ma
     if to_merge.sell_quantity != 0 {
       tmp.sell_quantity_array_min.push(to_merge.sell_quantity);
       tmp.sell_quantity_array_max.push(to_merge.sell_quantity);
-      tmp.sell_quantity_array_avg_sd.push(to_merge.sell_quantity as f64);
+      tmp.sell_quantity_array_avg_sd.push(to_merge.sell_quantity);
     }
 
     if to_merge.sell_price != 0 {
       tmp.sell_price_array_min.push(to_merge.sell_price);
       tmp.sell_price_array_max.push(to_merge.sell_price);
-      tmp.sell_price_array_avg_sd.push(to_merge.sell_price as f64);
+      tmp.sell_price_array_avg_sd.push(to_merge.sell_price);
     }
 
     for item in &to_merge.sell_quantity_array_min {

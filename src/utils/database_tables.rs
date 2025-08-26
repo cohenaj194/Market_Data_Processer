@@ -2,8 +2,7 @@
 // #![allow(dead_code)]
 
 use crate::utils::database::{GetID, GetIDFull, GetIDTypes, TableDetails};
-use serde::{Deserialize, Serialize};
-use serde_with::{DefaultOnError, serde_as};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::{
   collections::{HashMap, HashSet},
   fmt,
@@ -953,8 +952,55 @@ pub struct AllInfoSnipeIt {
   pub sell_price: i64,
 }
 
+pub fn deserialize_f64_as_option_i64<'de, D>(d: D) -> Result<Option<i64>, D::Error>
+where
+  D: Deserializer<'de>,
+{
+  if let Ok(x) = f64::deserialize(d) {
+    return Ok(Some(x as i64));
+  }
+
+  // reset it to 0
+  Ok(Some(0))
+}
+
+pub fn deserialize_f64_as_i64<'de, D>(d: D) -> Result<i64, D::Error>
+where
+  D: Deserializer<'de>,
+{
+  if let Ok(x) = f64::deserialize(d) {
+    return Ok(x as i64);
+  }
+
+  // reset it to 0
+  Ok(0)
+}
+
+pub fn deserialize_f64_as_option_f64<'de, D>(d: D) -> Result<Option<f64>, D::Error>
+where
+  D: Deserializer<'de>,
+{
+  if let Ok(x) = f64::deserialize(d) {
+    return Ok(Some(x));
+  }
+
+  // reset it to 0
+  Ok(Some(0.0))
+}
+
+pub fn deserialize_f64_as_f64<'de, D>(d: D) -> Result<f64, D::Error>
+where
+  D: Deserializer<'de>,
+{
+  if let Ok(x) = f64::deserialize(d) {
+    return Ok(x);
+  }
+
+  // reset it to 0
+  Ok(0.0)
+}
+
 #[substruct(AllInfoID, AllInfoLocale, AllInfoRecipe, AllInfoStats, AllInfoMarketExisting, AllInfoMarketInsertListings, AllInfoDay, AllInfoMonth)]
-#[serde_as]
 #[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct AllInfo {
@@ -1145,31 +1191,31 @@ pub struct AllInfo {
   #[serde(rename = "12m_buy_sold")]
   pub _12m_buy_sold: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_value")]
   pub _12m_buy_value: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_price_avg")]
-  pub _12m_buy_price_avg: Option<f64>,
+  pub _12m_buy_price_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_price_max")]
   pub _12m_buy_price_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_price_min")]
   pub _12m_buy_price_min: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_quantity_avg")]
-  pub _12m_buy_quantity_avg: Option<f64>,
+  pub _12m_buy_quantity_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_quantity_max")]
   pub _12m_buy_quantity_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_buy_quantity_min")]
   pub _12m_buy_quantity_min: Option<i64>,
 
@@ -1177,7 +1223,7 @@ pub struct AllInfo {
   #[serde(rename = "12m_sell_delisted")]
   pub _12m_sell_delisted: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_delisted_value")]
   pub _12m_sell_delisted_value: Option<i64>,
   #[substruct(AllInfoMonth)]
@@ -1187,31 +1233,31 @@ pub struct AllInfo {
   #[serde(rename = "12m_sell_sold")]
   pub _12m_sell_sold: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_value")]
   pub _12m_sell_value: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_price_avg")]
-  pub _12m_sell_price_avg: Option<f64>,
+  pub _12m_sell_price_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_price_max")]
   pub _12m_sell_price_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_price_min")]
   pub _12m_sell_price_min: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_quantity_avg")]
-  pub _12m_sell_quantity_avg: Option<f64>,
+  pub _12m_sell_quantity_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_quantity_max")]
   pub _12m_sell_quantity_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "12m_sell_quantity_min")]
   pub _12m_sell_quantity_min: Option<i64>,
 
@@ -1225,31 +1271,31 @@ pub struct AllInfo {
   #[serde(rename = "3m_buy_sold")]
   pub _3m_buy_sold: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_value")]
   pub _3m_buy_value: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_price_avg")]
-  pub _3m_buy_price_avg: Option<f64>,
+  pub _3m_buy_price_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_price_max")]
   pub _3m_buy_price_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_price_min")]
   pub _3m_buy_price_min: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_quantity_avg")]
-  pub _3m_buy_quantity_avg: Option<f64>,
+  pub _3m_buy_quantity_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_quantity_max")]
   pub _3m_buy_quantity_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_buy_quantity_min")]
   pub _3m_buy_quantity_min: Option<i64>,
 
@@ -1257,7 +1303,7 @@ pub struct AllInfo {
   #[serde(rename = "3m_sell_delisted")]
   pub _3m_sell_delisted: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_delisted_value")]
   pub _3m_sell_delisted_value: Option<i64>,
   #[substruct(AllInfoMonth)]
@@ -1267,31 +1313,31 @@ pub struct AllInfo {
   #[serde(rename = "3m_sell_sold")]
   pub _3m_sell_sold: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_value")]
   pub _3m_sell_value: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_price_avg")]
-  pub _3m_sell_price_avg: Option<f64>,
+  pub _3m_sell_price_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_price_max")]
   pub _3m_sell_price_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_price_min")]
   pub _3m_sell_price_min: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_quantity_avg")]
-  pub _3m_sell_quantity_avg: Option<f64>,
+  pub _3m_sell_quantity_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_quantity_max")]
   pub _3m_sell_quantity_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "3m_sell_quantity_min")]
   pub _3m_sell_quantity_min: Option<i64>,
 
@@ -1305,31 +1351,31 @@ pub struct AllInfo {
   #[serde(rename = "1m_buy_sold")]
   pub _1m_buy_sold: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_value")]
   pub _1m_buy_value: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_price_avg")]
-  pub _1m_buy_price_avg: Option<f64>,
+  pub _1m_buy_price_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_price_max")]
   pub _1m_buy_price_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_price_min")]
   pub _1m_buy_price_min: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_quantity_avg")]
-  pub _1m_buy_quantity_avg: Option<f64>,
+  pub _1m_buy_quantity_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_quantity_max")]
   pub _1m_buy_quantity_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_buy_quantity_min")]
   pub _1m_buy_quantity_min: Option<i64>,
 
@@ -1337,7 +1383,7 @@ pub struct AllInfo {
   #[serde(rename = "1m_sell_delisted")]
   pub _1m_sell_delisted: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_delisted_value")]
   pub _1m_sell_delisted_value: Option<i64>,
   #[substruct(AllInfoMonth)]
@@ -1347,31 +1393,31 @@ pub struct AllInfo {
   #[serde(rename = "1m_sell_sold")]
   pub _1m_sell_sold: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_value")]
   pub _1m_sell_value: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_price_avg")]
-  pub _1m_sell_price_avg: Option<f64>,
+  pub _1m_sell_price_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_price_max")]
   pub _1m_sell_price_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_price_min")]
   pub _1m_sell_price_min: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_quantity_avg")]
-  pub _1m_sell_quantity_avg: Option<f64>,
+  pub _1m_sell_quantity_avg: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_quantity_max")]
   pub _1m_sell_quantity_max: Option<i64>,
   #[substruct(AllInfoMonth)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1m_sell_quantity_min")]
   pub _1m_sell_quantity_min: Option<i64>,
 
@@ -1385,31 +1431,31 @@ pub struct AllInfo {
   #[serde(rename = "7d_buy_sold")]
   pub _7d_buy_sold: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_value")]
   pub _7d_buy_value: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_price_avg")]
-  pub _7d_buy_price_avg: Option<f64>,
+  pub _7d_buy_price_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_price_max")]
   pub _7d_buy_price_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_price_min")]
   pub _7d_buy_price_min: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_quantity_avg")]
-  pub _7d_buy_quantity_avg: Option<f64>,
+  pub _7d_buy_quantity_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_quantity_max")]
   pub _7d_buy_quantity_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_buy_quantity_min")]
   pub _7d_buy_quantity_min: Option<i64>,
 
@@ -1417,7 +1463,7 @@ pub struct AllInfo {
   #[serde(rename = "7d_sell_delisted")]
   pub _7d_sell_delisted: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_delisted_value")]
   pub _7d_sell_delisted_value: Option<i64>,
   #[substruct(AllInfoDay)]
@@ -1427,31 +1473,31 @@ pub struct AllInfo {
   #[serde(rename = "7d_sell_sold")]
   pub _7d_sell_sold: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_value")]
   pub _7d_sell_value: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_price_avg")]
-  pub _7d_sell_price_avg: Option<f64>,
+  pub _7d_sell_price_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_price_max")]
   pub _7d_sell_price_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_price_min")]
   pub _7d_sell_price_min: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_quantity_avg")]
-  pub _7d_sell_quantity_avg: Option<f64>,
+  pub _7d_sell_quantity_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_quantity_max")]
   pub _7d_sell_quantity_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "7d_sell_quantity_min")]
   pub _7d_sell_quantity_min: Option<i64>,
 
@@ -1465,31 +1511,31 @@ pub struct AllInfo {
   #[serde(rename = "2d_buy_sold")]
   pub _2d_buy_sold: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_value")]
   pub _2d_buy_value: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_price_avg")]
-  pub _2d_buy_price_avg: Option<f64>,
+  pub _2d_buy_price_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_price_max")]
   pub _2d_buy_price_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_price_min")]
   pub _2d_buy_price_min: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_quantity_avg")]
-  pub _2d_buy_quantity_avg: Option<f64>,
+  pub _2d_buy_quantity_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_quantity_max")]
   pub _2d_buy_quantity_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_buy_quantity_min")]
   pub _2d_buy_quantity_min: Option<i64>,
 
@@ -1497,7 +1543,7 @@ pub struct AllInfo {
   #[serde(rename = "2d_sell_delisted")]
   pub _2d_sell_delisted: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_delisted_value")]
   pub _2d_sell_delisted_value: Option<i64>,
   #[substruct(AllInfoDay)]
@@ -1507,31 +1553,31 @@ pub struct AllInfo {
   #[serde(rename = "2d_sell_sold")]
   pub _2d_sell_sold: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_value")]
   pub _2d_sell_value: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_price_avg")]
-  pub _2d_sell_price_avg: Option<f64>,
+  pub _2d_sell_price_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_price_max")]
   pub _2d_sell_price_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_price_min")]
   pub _2d_sell_price_min: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_quantity_avg")]
-  pub _2d_sell_quantity_avg: Option<f64>,
+  pub _2d_sell_quantity_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_quantity_max")]
   pub _2d_sell_quantity_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "2d_sell_quantity_min")]
   pub _2d_sell_quantity_min: Option<i64>,
 
@@ -1545,31 +1591,31 @@ pub struct AllInfo {
   #[serde(rename = "1d_buy_sold")]
   pub _1d_buy_sold: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_value")]
   pub _1d_buy_value: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_price_avg")]
-  pub _1d_buy_price_avg: Option<f64>,
+  pub _1d_buy_price_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_price_max")]
   pub _1d_buy_price_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_price_min")]
   pub _1d_buy_price_min: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_quantity_avg")]
-  pub _1d_buy_quantity_avg: Option<f64>,
+  pub _1d_buy_quantity_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_quantity_max")]
   pub _1d_buy_quantity_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_buy_quantity_min")]
   pub _1d_buy_quantity_min: Option<i64>,
 
@@ -1577,7 +1623,7 @@ pub struct AllInfo {
   #[serde(rename = "1d_sell_delisted")]
   pub _1d_sell_delisted: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_delisted_value")]
   pub _1d_sell_delisted_value: Option<i64>,
   #[substruct(AllInfoDay)]
@@ -1587,31 +1633,31 @@ pub struct AllInfo {
   #[serde(rename = "1d_sell_sold")]
   pub _1d_sell_sold: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_value")]
   pub _1d_sell_value: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_price_avg")]
-  pub _1d_sell_price_avg: Option<f64>,
+  pub _1d_sell_price_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_price_max")]
   pub _1d_sell_price_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_price_min")]
   pub _1d_sell_price_min: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_quantity_avg")]
-  pub _1d_sell_quantity_avg: Option<f64>,
+  pub _1d_sell_quantity_avg: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_quantity_max")]
   pub _1d_sell_quantity_max: Option<i64>,
   #[substruct(AllInfoDay)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_option_i64")]
   #[serde(rename = "1d_sell_quantity_min")]
   pub _1d_sell_quantity_min: Option<i64>,
 }
@@ -1799,7 +1845,6 @@ impl GetID for MarketMinute {
 }
 
 #[substruct(MarketHour, MarketDay, MarketMerged)]
-#[serde_as]
 #[derive(Serialize, Deserialize, Debug, Default, Clone, FieldNamesAsSlice)]
 #[serde(default)]
 pub struct MarketBase {
@@ -1824,71 +1869,71 @@ pub struct MarketBase {
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub buy_listed: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
-  pub buy_price_avg: f64,
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
+  pub buy_price_avg: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub buy_price_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub buy_price_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_f64")]
   pub buy_price_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
-  pub buy_quantity_avg: f64,
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
+  pub buy_quantity_avg: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub buy_quantity_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub buy_quantity_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_f64")]
   pub buy_quantity_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub buy_sold: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub buy_value: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_count: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_delisted: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub sell_delisted_value: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_listed: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
-  pub sell_price_avg: f64,
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
+  pub sell_price_avg: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub sell_price_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub sell_price_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_f64")]
   pub sell_price_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
-  pub sell_quantity_avg: f64,
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
+  pub sell_quantity_avg: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub sell_quantity_max: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub sell_quantity_min: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_f64")]
   pub sell_quantity_stdev: f64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
   pub sell_sold: i64,
   #[substruct(MarketHour, MarketDay, MarketMerged)]
-  #[serde_as(deserialize_as = "DefaultOnError")]
+  #[serde(deserialize_with = "deserialize_f64_as_i64")]
   pub sell_value: i64,
 
   // for MarketMerged
@@ -1906,26 +1951,26 @@ pub struct MarketBase {
   #[substruct(MarketMerged)]
   pub buy_quantity_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
-  pub buy_quantity_array_avg_sd: Vec<f64>,
+  pub buy_quantity_array_avg_sd: Vec<i64>,
   #[substruct(MarketMerged)]
   pub buy_price_array_min: Vec<i64>,
   #[substruct(MarketMerged)]
   pub buy_price_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
-  pub buy_price_array_avg_sd: Vec<f64>,
+  pub buy_price_array_avg_sd: Vec<i64>,
 
   #[substruct(MarketMerged)]
   pub sell_price_array_min: Vec<i64>,
   #[substruct(MarketMerged)]
   pub sell_price_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
-  pub sell_price_array_avg_sd: Vec<f64>,
+  pub sell_price_array_avg_sd: Vec<i64>,
   #[substruct(MarketMerged)]
   pub sell_quantity_array_min: Vec<i64>,
   #[substruct(MarketMerged)]
   pub sell_quantity_array_max: Vec<i64>,
   #[substruct(MarketMerged)]
-  pub sell_quantity_array_avg_sd: Vec<f64>,
+  pub sell_quantity_array_avg_sd: Vec<i64>,
   #[substruct(MarketMerged)]
   pub keep: bool,
 }
