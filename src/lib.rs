@@ -90,7 +90,12 @@ pub fn set_on_insert(field: &str) -> Document {
   first_added
 }
 
-pub fn get_darths_cdn(url: &str) -> Option<String> {
+pub fn get_darths_cdn(url_raw: &Option<String>) -> Option<String> {
+  let url = match url_raw {
+    None => {return None;}
+    Some(x) => {x}
+  };
+
   // we only need the ID of teh image
   let re = Regex::new(r"https://render\.guildwars2\.com/file/(?<id>.*?)\.png").unwrap();
 

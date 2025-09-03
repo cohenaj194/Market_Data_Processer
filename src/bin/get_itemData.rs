@@ -58,13 +58,13 @@ fn process_item_data(items: &Vec<Item>, stats: &HashMap<i64, ItemStat>, existing
       Some(x) => x.to_owned(),
     };
 
-    let icon = item.item_type.to_owned();
+    let icon = item.icon.to_owned();
 
     item_data.id = item.id;
     item_data.name = Some(item.name.to_owned());
     item_data.level = Some(item.level);
     item_data.img = get_darths_cdn(&icon);
-    item_data.img_official = Some(icon);
+    item_data.img_official = icon;
     item_data.item_type = Some(item.item_type.to_owned());
     item_data.rarity = Some(item.rarity.to_owned());
     item_data.vendor_value = Some(item.vendor_value);
