@@ -297,3 +297,26 @@ pub fn date_ago(period: DateAgo, quantity: i64, custom_start: Option<String>, se
 
   date
 }
+
+#[cfg(test)]
+mod tests {
+  // Note this useful idiom: importing names from outer (for mod tests) scope.
+  use super::*;
+
+  #[test]
+  fn darth_1() {
+    assert_eq!(get_darths_cdn(&None), None);
+  }
+
+  #[test]
+  fn darth_2() {
+    assert_eq!(get_darths_cdn(&Some(String::from("Armor"))), None);
+  }
+  #[test]
+  fn darth_3() {
+    assert_eq!(
+      get_darths_cdn(&Some(String::from("https://render.guildwars2.com/file/18CE5D78317265000CF3C23ED76AB3CEE86BA60E/65941.png"))),
+      Some(String::from("https://icons-gw2.darthmaim-cdn.com/18CE5D78317265000CF3C23ED76AB3CEE86BA60E/65941-32px.png"))
+    );
+  }
+}
