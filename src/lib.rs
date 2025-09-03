@@ -92,8 +92,10 @@ pub fn set_on_insert(field: &str) -> Document {
 
 pub fn get_darths_cdn(url_raw: &Option<String>) -> Option<String> {
   let url = match url_raw {
-    None => {return None;}
-    Some(x) => {x}
+    None => {
+      return None;
+    }
+    Some(x) => x,
   };
 
   // we only need the ID of teh image
