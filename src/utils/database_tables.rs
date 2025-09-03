@@ -697,7 +697,7 @@ pub enum ItemDetails {
     weight_class: String,
     defense: i64,
     infusion_slots: Vec<InfusionSlots>,
-    attribute_adjustment: f64,
+    attribute_adjustment: Option<f64>,
     infix_upgrade: Option<InfixUpgrade>,
     suffix_item_id: Option<i64>,
     secondary_suffix_item_id: String,
