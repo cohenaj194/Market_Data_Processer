@@ -24,6 +24,7 @@ name = "get_listings"
 [[bin]]
 name = "get_listings-processing"
 
+
 [dependencies]
 serde = "1"
 serde_json = "1"
