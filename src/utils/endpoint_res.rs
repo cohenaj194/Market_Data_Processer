@@ -206,7 +206,11 @@ pub fn query_sorter(params: &HashMap<String, String>, defaults: &QueryDefaults, 
   if permitted.start
     && let Some(x) = params.get("start")
   {
-    let date = x
+    let mut tmp_x = x.clone();
+    if x.len() == 10 {
+      tmp_x = format!("{x}T00:00:01Z")
+    }
+    let date = tmp_x
       .parse::<DateTime<Utc>>()
       .unwrap_or_else(|e| {
         dbg!(e);
@@ -220,7 +224,11 @@ pub fn query_sorter(params: &HashMap<String, String>, defaults: &QueryDefaults, 
   if permitted.end
     && let Some(x) = params.get("end")
   {
-    let date = x
+    let mut tmp_x = x.clone();
+    if x.len() == 10 {
+      tmp_x = format!("{x}T00:00:01Z")
+    }
+    let date = tmp_x
       .parse::<DateTime<Utc>>()
       .unwrap_or_else(|e| {
         dbg!(e);
