@@ -37,7 +37,7 @@ fn get_details() -> (QueryDefaults, QueryPermitted) {
       ]
       .join(","),
       find: doc! {"id": {"$gte":0}},
-      sort: doc! {"iso": -1},
+      sort: doc! {"id": 1},
     },
     QueryPermitted {
       beautify: true,
@@ -103,8 +103,9 @@ struct RecipeCSV {
   #[serde(rename = "createdBy")]
   created_by: String,
   output: i64,
+  // can be decimal due to mystic forge recipes
   #[serde(rename = "outputQuantity")]
-  output_quantity: i64,
+  output_quantity: f64,
   #[serde(rename = "lastUpdate")]
   last_update: String,
 

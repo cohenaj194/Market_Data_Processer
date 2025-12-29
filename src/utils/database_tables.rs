@@ -871,7 +871,7 @@ pub struct Recipe {
   pub ingredients: Vec<RecipesIngredients>,
   min_rating: Option<i64>,
   name: Option<String>,
-  pub output_item_count: i64,
+  pub output_item_count: f64,
   pub output_item_id: i64,
   output_upgrade_id: Option<i64>,
   time_to_craft_ms: Option<i64>,
