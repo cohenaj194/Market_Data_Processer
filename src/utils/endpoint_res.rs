@@ -373,7 +373,12 @@ pub fn key_sub<T: GetIDFull>() -> Result<impl IntoResponse, (StatusCode, String)
   let mut result = vec![];
   for item in T::FIELD_NAMES_AS_SLICE {
     if item != &"_id" {
-      result.push(item.to_string());
+      // strip the leading _ which was added to allow for fields with leading numbers
+      let tmp = match item.strip_prefix('_') {
+        None => item,
+        Some(x) => x,
+      };
+      result.push(tmp.to_string());
     }
   }
   result.sort();
